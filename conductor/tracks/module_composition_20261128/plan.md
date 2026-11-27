@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS
 
-Owner: /root/repo_boundary_review. Branch: codex/aegis-module-composition-20261128. Parent coordinates publication.
+Owner: /root. Initial implementation: /root/repo_boundary_review. Branch: codex/aegis-module-composition-20261128. Parent coordinates publication.
 
 - [x] T1 Route assembled capture data outside immutable application files. (AC1, AC2, AC4)
   - **Files**: cli/launch.py; portable/packaging.py; tests/test_portable_packaging.py; tests/test_module_storage.py (new); this track's metadata and evidence; conductor/backlog.md; conductor/tracks.md.
@@ -239,7 +239,21 @@ The composition regression starts the actual packaged station after relocation, 
 These checks establish the storage and process contracts on the recorded test runtime. Hosted checks and acceptance on a target account remain separate evidence. No recorder, coding-agent execution policy or enterprise application-control acceptance is implied.
 ~~~~
 
-- [ ] T3 Receive independent review and hosted acceptance. (AC4)
+- [ ] T3 Repair packaged launch verification from the accepted Ponytail review. (AC4, AC5)
+  - **Files**: cli/launch.py; cli/verify_bundle.py; tests/test_module_storage.py; docs/MODULE_INTEGRATION.md; conductor/backlog.md; this track's spec, plan, metadata and evidence.
+  - **Change**: The owner explicitly accepted the 28 November review by saying "Incorporate your recommendations." At the existing `if args.verify:` branch, route an assembled app's verification to `portable.packaging.verify()` with the enclosing package root. Recognize the package layout even when its manifest is missing; preserve source-checkout checksum verification. In cli/verify_bundle.py replace the empty-manifest warning and success with a failure. Extend the existing actual-process storage regression to launch unchanged packages with --verify and add bounded tampered/missing-file/missing-manifest refusals plus a source empty-manifest control. Document the two verification contexts. No new verifier or dependency.
+  - **Verify**:
+    ```bash
+    python3 -B -m unittest tests.test_module_storage tests.test_module_mcp tests.test_portable_packaging -v
+    python3 -B scripts/gate.py test
+    python3 -B scripts/gate.py leak
+    python3 -B cli/launch.py --help
+    python3 -m py_compile cli/launch.py cli/verify_bundle.py tests/test_module_storage.py
+    ```
+  - **Done when**: An unchanged assembled package starts with --verify; tampered/missing immutable files and missing/empty manifests refuse before serving. Recorded source-checkout verification still uses the legacy checksum contract and refuses an empty template. Baseline and independent review outcomes are explicit.
+  - **Do not**: Relax hashes, HTTP controls, source provenance or hosted gates; modify another track, native versions or workflows; perform a push or merge.
+
+- [ ] T4 Receive independent review and hosted acceptance. (AC4)
   - **Files**: This track's plan, metadata and evidence only.
   - **Change**: Parent records exact-head reviewer findings, required checks and integration disposition.
   - **Verify**: Read the published commit's required checks and independent review evidence; distinguish hosted runner acceptance from target-account acceptance.
