@@ -72,8 +72,11 @@ Rows below are not selectable until moved into **Approved**.
 
 | priority | track_id | task | status | owner | blocked_by |
 | --- | --- | --- | --- | --- | --- |
+| P2 | aegis_desktop_study_20261127 | Validate an Aegis desktop study pilot | open | - | - |
 
 ### Proposal notes
+
+Use the existing [web archive](../CONTEXT.md#component-map) as the `archive` module of Aegis and evaluate a separate `study` module on one synthetic desktop workflow with participant-controlled timing, optional selected-window recording, and a reviewed handoff for automating one step.
 
 The HTML declaration compatibility regression identified during platform T2 verification was adopted as a narrowly scoped T2 prerequisite under the user's standing issue-repair instructions, verified in the coordinating chat. Its files and controls are recorded in the existing platform plan; it is no longer an unapproved proposal or a separate document-lifecycle track. Focused cross-version and lifecycle/station checks pass; platform T2 still requires its full baseline and acceptance gates. No test expectation was weakened.
 
