@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis Understanding"
+  short_description: "Build cited knowledge from selected tranches"
+  default_prompt: "Use $aegis-understand to understand this selected tranche and suggest organisation improvements."

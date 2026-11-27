@@ -1,0 +1,45 @@
+# Modular workbench delivery
+
+User acceptance: “incorporate your recommendations”; reusable local search/GraphRAG, filesystem understanding, incremental mail/calendar management, event models/mining/root-cause options, existing solutions and standards, Ponytail, self-improvement/maintenance/healing, and submodules within a monorepo.
+
+## Delivered locally
+
+- [x] Review existing Archive, active work ownership and candidate repositories.
+- [x] Repair Archive's packaged writable storage and isolated MCP startup in a separate branch.
+- [x] Build independent Knowledge, Motion and Forge repositories with meaningful synthetic acceptance tests.
+- [x] Compose actual Git submodules with explicit data roots and capability reporting.
+- [x] Add documented standards/provider boundaries and repository agent workflows.
+- [x] Complete independent parent review and cross-module acceptance.
+- [ ] Complete relocated export acceptance and record final revisions.
+- [ ] Publish Archive draft change through its authorized gate and run hosted head checks.
+- [ ] Create the new parent/module repositories after GitHub authentication, publish child commits, then publish exact parent gitlinks. Do not fabricate hosted URLs before this step.
+
+## Provider and native acceptance milestones
+
+1. Qualify a standard-user Windows machine: approved interpreter, prepared native tools, proxy/certificate policy, executable controls, Codex sandbox, browser runtime and UIA access. Keep an offline profile distinct from a remote-model profile.
+2. Add the thin Rust4PM JSON adapter and test process discovery/conformance against known XES/OCEL fixtures. Qualify Mailweft's native executable and its actual dependency version.
+3. Qualify desktop observation via ActivityWatch and browser/UI providers; preserve pauses, gaps and consent scope. Add open/censored sessions before continuous recording claims.
+4. Add maintained provider SDKs for live mail/calendar acquisition, bounded backfill/delta windows, expiry/resync, provider-native throttling and read-only OAuth scopes. Reuse Knowledge's transactional tranche state.
+5. Add ICS parsing and recurrence expansion through maintained packages, with timezone/DST/exception tests. Define calendar preferences explicitly.
+6. Add reviewed file/mail/calendar actions with destination-specific preconditions, simulation, idempotency and compensation. Use Forge's same execution boundary.
+7. Evaluate larger GraphRAG providers and optional local coding models against representative held-out tasks and actual hardware. Require citation/withdrawal/scope correctness and resource budgets.
+8. Add root-cause experiments, Dapane valuation and Kairos simulation as optional consumers with observed/assumed/simulated labels.
+
+## Improvement loop
+
+Reuse before adding code. Capture one concrete failure, scope the owner module, reproduce it, repair one cause, run the smallest meaningful acceptance check and preserve rollback. Review repair proposals against held-out evidence. Never change source data, native policy, integrity checks or test expectations merely to satisfy an automated score. Scheduled maintenance reports; it does not auto-merge or escalate privileges.
+
+## Findings resolved during independent review
+
+- Forge recorded repeats must return receipts after legitimate input changes; live binding checks apply to new attempts.
+- Archive extraction must reserve the entire receipt-path subtree before writes.
+- File inventories must preserve continuation/error state and refuse silent enumeration failures.
+- Sparse Graph updates must retain absent fields; ambiguous repeated same-page versions must stop for reconciliation.
+- Proposal outputs require bounded counts and typed metadata; every graph edge needs its own citation.
+- Integrity failure must suppress diagnostic child execution, and protected child option abbreviations cannot redirect the data root.
+- Exported application trees must reject linked directories and escaping manifest paths.
+- Maintenance must inspect SQLite with a read-only connection rather than initialize an incomplete schema.
+
+Repository skills were initialized and validated with the skill-creator helpers as project assets (no personal skill installation). A fresh-context agent used the process-improvement skill on the synthetic Motion fixture, verified all four output hashes and 11 event identities, retained the correction trail, and produced a bounded hypothesis/holdout proposal without invoking native providers or editing source. Basic workflow passed; causality and native mining were correctly left unresolved.
+
+Local acceptance uses Python 3.12.14/Linux and Node 24.22.3 for Archive. Archive's declared Python 3.15.2 and actual managed-device behavior remain separate gates. Record claims at the scope the evidence supports.

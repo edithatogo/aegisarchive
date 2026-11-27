@@ -1,0 +1,9 @@
+Aegis Workbench
+Copyright 2026 Aegis Workbench contributors.
+
+This parent repository composes independently licensed submodules.
+Preserve each module's LICENSE, NOTICE and provider notices when distributing it.
+Third-party tools and models are not included in the source export.
+
+The Archive composition branch and Knowledge adapters reuse AegisArchive source
+under its Apache-2.0 license. Forge's own source uses the MIT license.

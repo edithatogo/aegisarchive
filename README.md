@@ -1,0 +1,64 @@
+# Aegis Workbench
+
+A modular local workbench for preserving evidence, understanding files and work, and running explicit automations. This repository is the **superproject/monorepo workspace**. Its components remain separate repositories pinned as real Git submodules.
+
+| Module | Owns | Runnable now |
+| --- | --- | --- |
+| AegisArchive | Capture, WARC/CDX, provenance, text extraction, local model/retrieval primitives | Existing application; composition fixes keep capture state outside immutable code and make isolated MCP startup coherent |
+| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, EML/normalized/Graph-page imports, durable cursors, lexical graph retrieval, optional real embeddings, review-only proposals |
+| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Validated observations, manual corrections, ActivityWatch import, XES/OCEL 2.0 and descriptive reports; hash-gated Mailweft adapter |
+| Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
+
+This is a working local foundation. Live mailbox acquisition, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus GraphRAG, native Rust4PM and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
+
+## Start
+
+Use an approved Python interpreter. The new modules run on Python 3.12+. Archive's selected distribution declares Python 3.15.2; the implementation session exercised Python 3.12.14 and records that qualification gap. No launcher downloads an interpreter or asks for elevated rights.
+
+```sh
+python -I -B workbench.py verify
+python -I -B workbench.py --data-root /private/aegis-data doctor
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- --collection demo import-graph-page modules/aegis-knowledge/examples/calendar-page.json
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- --collection demo propose
+python -I -B workbench.py --data-root /private/aegis-data run motion -- analyse modules/aegis-motion/fixtures/synthetic.json --run-id demo-motion
+python -I -B workbench.py --data-root /private/aegis-data run archive -- --no-browser
+```
+
+The example Graph page is synthetic and does not contact Microsoft. Motion refuses to overwrite an existing run ID. For Archive, the parent maps the suite data root to its `aegisarchive/` child directory. Other modules use their own named directories beneath the suite root.
+
+`START_LINUX.sh` runs the capability doctor. On Windows, set `AEGIS_PYTHON` to an approved interpreter or prepare `runtime/python/python.exe`; then run `START_WINDOWS.cmd`. Executable presence does not prove corporate policy, UIA access, browser permission, hardware suitability or agent sandbox support.
+
+## Portable coding and automation
+
+```sh
+python -I -B workbench.py run forge -- agent --workspace /selected/project --executable /approved/codex --prompt "Explain this project" --output /private/agent-plan.json
+python -I -B workbench.py --data-root /private/aegis-data run forge -- run /private/agent-plan.json
+python -I -B workbench.py --data-root /private/aegis-data run forge -- run /private/agent-plan.json --execute --expect-plan REVIEWED_PLAN_SHA256
+```
+
+Forge fixes Codex's workspace sandbox and non-escalating approval flags. Ordinary commands retain the caller's permissions. Use the pinned Playwright, Robot Framework/RPA.Windows or pywinauto providers for browser/desktop workflows after native qualification. They are not silently installed or run. Local coding can use a permitted remote provider; completely offline coding additionally requires a qualified local inference engine and suitable model. Archive's small retrieval models are not automatically qualified coding models.
+
+## Maintenance and agent workflows
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data maintain
+python -B -m unittest discover -s tests -v
+```
+
+Maintenance reports integrity, capability and collection health. It does not alter personal sources or reset operation receipts. Three repository skills cover maintaining the suite, understanding selected tranches, and evidence-based process improvement. They reuse the same CLI contracts, source revisions and acceptance evidence. The scheduled CI workflow reports drift; it cannot auto-merge repairs or mutate user data.
+
+## Repository and distribution workflow
+
+For a hosted source checkout, clone with `--recurse-submodules`. Parent gitlinks pin exact child commits; updates are reviewed as explicit pin changes. `.gitmodules` uses sibling-relative URLs so repositories may move together between owners or local restores. At initial local handoff, new hosted repositories are still pending authenticated creation; do not infer they exist from the planned names.
+
+For a prepared source distribution, run:
+
+```sh
+python -I -B scripts/build_bundle.py --destination /new/aegis-workbench-export
+```
+
+The exporter reads committed Git content, expands the exact child revisions and records every file hash. The exported workbench verifies without Git. This export contains source, examples and project workflows; it does not include Python, models, browser binaries or native providers. Prepare those separately from official pinned assets in Forge or Archive, with platform acceptance. A file inventory detects modification but is not a publisher signature.
+
+Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
+
+License: Apache-2.0 for this parent. Child repositories and third-party providers retain their own licenses; Forge is MIT. The private archived CareOps Process repository is not included or copied.
