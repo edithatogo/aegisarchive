@@ -78,7 +78,10 @@ The suite data root comes from `--data-root`, then `AEGIS_DATA_ROOT`, then
 `~/.aegis-workbench`. Receipts live in `<root>/forge/operations.sqlite`. One
 transaction reserves the operation before execution. Repeating any recorded
 operation returns its receipt without running it again, including failed,
-timed-out and interrupted operations. There is no automatic retry or ledger
+timed-out and interrupted operations. An exact recorded plan returns that receipt
+even if the operation changed its declared inputs or its workspace was moved.
+The reviewed plan's integrity is always checked; live workspace and input checks
+apply before a new attempt. There is no automatic retry or ledger
 reset. Review effects before creating a genuinely revised plan. Idempotency
 applies within that data root, not across independent copies of its database.
 
@@ -98,7 +101,7 @@ python forge.py doctor
 
 Synthetic tests execute only the local Python interpreter in temporary folders;
 the agent call is replaced with a fixture. They cover plan tampering, changed
-inputs, duplicate operations, explicit command failure, ambiguous execution,
+inputs, receipt retrieval after input changes, duplicate operations, explicit command failure, ambiguous execution,
 fixed agent arguments, hash rejection and unsafe ZIP members. No actual coding
 agent, browser, desktop automation or downloaded bundle has been qualified.
 

@@ -14,7 +14,9 @@ module plan, not a claim that the Gemini Conductor extension has been installed.
 - [x] Codex launch plan with fixed workspace sandbox and managed-config inheritance.
 - [x] Explicit execution bound to reviewed plan, workspace and declared inputs.
 - [x] Persistent operation reservations; no replay after failure or ambiguity.
-- [x] Run synthetic acceptance: `python -m unittest -v`, three tests passed on
+- [x] Retrieve exact recorded receipts after an operation changes its own inputs;
+  reject altered plans and reserve the receipt filename's entire ZIP subtree.
+- [x] Run synthetic acceptance: `python -m unittest -v`, four tests passed on
   Linux x86_64 / Python 3.12.14, 28 November 2026. Tests use temporary inputs,
   the local Python executable and a mocked agent call; no network or native
   provider execution occurred.

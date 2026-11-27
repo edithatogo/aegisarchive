@@ -114,6 +114,7 @@ def make_plan(workspace, argv, inputs=(), timeout=120):
 
 
 def validate_plan(plan, expected=None):
+    """Validate immutable review identity without consulting mutable workspace state."""
     if not isinstance(plan, dict) or set(plan) != PLAN_FIELDS | {"plan_id"}:
         raise ForgeError("invalid_plan")
     body = {key: plan[key] for key in PLAN_FIELDS}
@@ -123,6 +124,10 @@ def validate_plan(plan, expected=None):
         raise ForgeError("plan_changed")
     if not isinstance(plan["inputs"], dict):
         raise ForgeError("invalid_inputs")
+
+
+def validate_bindings(plan):
+    """Require live bindings only for a dry run or a previously unattempted operation."""
     actual = make_plan(plan["workspace"], plan["argv"], list(plan["inputs"]), plan["timeout_seconds"])
     if actual != plan:
         raise ForgeError("workspace_executable_or_input_changed")
@@ -132,8 +137,9 @@ def validate_plan(plan, expected=None):
 def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_root=None):
     if execute and not expected:
         raise ForgeError("reviewed_plan_id_required")
-    workspace = validate_plan(plan, expected)
+    validate_plan(plan, expected)
     if not execute:
+        validate_bindings(plan)
         return {"status": "dry_run", "execution_attempted": False, "plan": plan}
     root = Path(data_root or os.environ.get("AEGIS_DATA_ROOT", Path.home() / ".aegis-workbench")).expanduser().absolute()
     state = root / "forge"
@@ -150,12 +156,13 @@ def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_
         row = db.execute("SELECT receipt FROM operations WHERE id = ?", (plan["plan_id"],)).fetchone()
         if row:
             return {**json.loads(row[0]), "execution_attempted": False, "duplicate": True}
+        validate_bindings(plan)
         receipt = {"plan_id": plan["plan_id"], "status": "running_or_interrupted",
                    "execution_attempted": False, "returncode": None}
         db.execute("INSERT INTO operations VALUES (?, ?)", (plan["plan_id"], json.dumps(receipt)))
         db.commit()
         try:
-            validate_plan(plan, expected)
+            workspace = validate_bindings(plan)
             result = subprocess.run(plan["argv"], cwd=workspace, shell=False,
                                     stdin=None if interactive else subprocess.DEVNULL,
                                     stdout=None if interactive else subprocess.DEVNULL,
@@ -222,7 +229,7 @@ def prepare(archive, artifact, destination, *, execute=False, manifest=MANIFEST)
                            {"CON", "PRN", "AUX", "NUL", *[f"COM{i}" for i in range(1, 10)],
                             *[f"LPT{i}" for i in range(1, 10)]} for part in path.parts)
                     or stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)
-                    or name in names or name == "preparation-receipt.json"):
+                    or name in names or path.parts[0].casefold() == "preparation-receipt.json"):
                 raise ForgeError("unsafe_archive_member")
             names.add(name)
             if not item.is_dir():

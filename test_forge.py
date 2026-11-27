@@ -87,6 +87,24 @@ class ForgeAcceptance(unittest.TestCase):
                              "running_or_interrupted")
             fake.assert_not_called()
 
+    def test_recorded_plan_survives_its_own_input_changes(self):
+        code = "from pathlib import Path; Path('input.txt').write_text('edited'); Path('count.txt').write_text('1')"
+        plan = forge.make_plan(self.workspace, [sys.executable, "-c", code], ["input.txt"])
+        self.assertEqual(self.run_plan(plan, execute=True, expected=plan["plan_id"])["status"], "succeeded")
+        changed = deepcopy(plan)
+        changed["argv"][-1] = "raise SystemExit(0)"
+        with self.assertRaisesRegex(forge.ForgeError, "plan_changed"):
+            self.run_plan(changed, execute=True, expected=plan["plan_id"])
+        with patch.object(forge.subprocess, "run") as fake:
+            receipt = self.run_plan(plan, execute=True, expected=plan["plan_id"])
+            self.assertEqual(receipt["status"], "succeeded")
+            self.assertTrue(receipt["duplicate"])
+            self.assertFalse(receipt["execution_attempted"])
+            # A receipt remains evidence even when its original workspace no longer exists.
+            self.workspace.rename(self.root / "moved-workspace")
+            self.assertTrue(self.run_plan(plan, execute=True, expected=plan["plan_id"])["duplicate"])
+            fake.assert_not_called()
+
     def test_preparation_verifies_bytes_and_rejects_unsafe_members(self):
         archive, manifest = self.root / "tool.zip", self.root / "catalog.json"
 
@@ -108,7 +126,9 @@ class ForgeAcceptance(unittest.TestCase):
         with self.assertRaisesRegex(forge.ForgeError, "archive_hash_mismatch"):
             forge.prepare(archive, "fixture", self.root / "other", execute=True, manifest=manifest)
         for name, symlink in (("../escape", False), ("link", True), ("C:/escape", False),
-                              ("preparation-receipt.json", False)):
+                              ("preparation-receipt.json", False),
+                              ("preparation-receipt.json/payload", False),
+                              ("PREPARATION-RECEIPT.JSON/payload", False)):
             write_archive(name, symlink)
             with self.subTest(name=name), self.assertRaisesRegex(forge.ForgeError, "unsafe_archive_member"):
                 forge.prepare(archive, "fixture", self.root / "other", execute=True, manifest=manifest)
