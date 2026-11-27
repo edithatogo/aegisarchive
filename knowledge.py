@@ -71,7 +71,7 @@ def archive_module(root, name):
 
 
 class Collection:
-    def __init__(self, data_root, name, archive_root):
+    def __init__(self, data_root, name, archive_root, *, read_only=False):
         if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', name):
             raise ValueError('invalid_collection_name')
         self.archive_root = Path(archive_root).resolve()
@@ -80,6 +80,9 @@ class Collection:
             if self.root == source or source in self.root.parents:
                 raise ValueError('data_root_must_be_outside_source')
         self.directory = self.root / 'knowledge' / name
+        if read_only:
+            self.db = sqlite3.connect((self.directory / 'state.sqlite3').as_uri() + '?mode=ro', uri=True, timeout=10)
+            return
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.db = sqlite3.connect(self.directory / 'state.sqlite3', timeout=10)
         self.db.executescript('''
@@ -321,6 +324,10 @@ class Collection:
 
     def health(self):
         check = self.db.execute('PRAGMA quick_check').fetchall()
+        tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        missing = {'records', 'versions', 'checkpoints', 'batches', 'vectors'} - tables
+        if missing:
+            return {'ok': False, 'reason': 'incomplete_schema', 'missing_tables': sorted(missing)}
         stale = self.db.execute('SELECT count(*) FROM vectors v JOIN records r ON r.id=v.id '
                                'WHERE v.revision!=r.revision OR r.active=0').fetchone()[0]
         return {'ok': check == [('ok',)], 'sqlite': [row[0] for row in check],
@@ -506,7 +513,7 @@ def main(argv=None):
     if args.command == 'capabilities':
         print((Path(__file__).parent / 'capabilities.json').read_text())
         return 0
-    collection = Collection(args.data_root, args.collection, args.archive_root)
+    collection = Collection(args.data_root, args.collection, args.archive_root, read_only=args.command == 'health')
     try:
         if args.command == 'health': result = collection.health()
         elif args.command == 'propose': result = collection.proposals()
@@ -518,7 +525,7 @@ def main(argv=None):
         elif args.command == 'embed': result = collection.embed(args.model_directory)
         else: result = collection.search(args.query, args.limit, args.model_directory)
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
-        return 0
+        return 2 if result.get('ok') is False else 0
     finally:
         collection.close()
 

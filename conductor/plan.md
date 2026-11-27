@@ -15,3 +15,5 @@ Accepted scope: the user requested reusable modular local search, hybrid GraphRA
 - [ ] Add a reviewed execution adapter for proposals only after destination-specific preconditions and reversible operations are defined.
 
 Core verification environment: Python 3.12.14 on Linux. This is not a claim that AegisArchive's declared Python 3.15.2 distribution or native portable workflows have been qualified here.
+
+Independent-review corrections: persisted file continuation/errors; explicit enumeration failure; sparse delta merge; explicit repeated-version reconciliation refusal; typed proposal metadata and bounded outputs; edge-level citations. Parent maintenance review additionally found that health initialized an incomplete database. Health now opens SQLite with `mode=ro` and never creates tables or directories. Real subprocess regressions verify byte-for-byte unchanged valid, empty and partial-schema databases. Seven meaningful acceptance tests pass.

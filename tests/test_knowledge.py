@@ -2,6 +2,9 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -175,6 +178,30 @@ class Acceptance(unittest.TestCase):
                 self.assertEqual(len(report['proposals']), 100)
                 self.assertTrue(report['truncated'])
             finally: collection.close()
+
+    def test_health_is_read_only_for_valid_empty_and_partial_databases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            valid = knowledge.Collection(root, 'valid', ARCHIVE)
+            valid.close()
+            for name in ('empty', 'partial'):
+                location = root / 'knowledge' / name
+                location.mkdir(parents=True)
+                database = location / 'state.sqlite3'
+                database.touch()
+                if name == 'partial':
+                    connection = sqlite3.connect(database)
+                    connection.execute('CREATE TABLE incomplete(id TEXT)')
+                    connection.close()
+            for name in ('valid', 'empty', 'partial'):
+                database = root / 'knowledge' / name / 'state.sqlite3'
+                before = database.read_bytes()
+                process = subprocess.run([sys.executable, '-I', '-B', str(ROOT / 'knowledge.py'),
+                    '--data-root', str(root), '--collection', name, 'health'],
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(process.returncode, 0 if name == 'valid' else 2, process.stderr)
+                self.assertEqual(database.read_bytes(), before)
+                self.assertEqual(json.loads(process.stdout)['ok'], name == 'valid')
 
 
 if __name__ == '__main__': unittest.main()
