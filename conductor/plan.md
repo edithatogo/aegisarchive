@@ -20,6 +20,12 @@ module plan, not a claim that the Gemini Conductor extension has been installed.
   Linux x86_64 / Python 3.12.14, 28 November 2026. Tests use temporary inputs,
   the local Python executable and a mocked agent call; no network or native
   provider execution occurred.
+- [x] Ponytail review follow-up, 28 November 2026: use the standard-library
+  `hashlib.file_digest` for streaming hashes, retaining the file/type/size guards
+  and the independent ZIP preflight. This removes three implementation lines.
+  `python3 -B -m unittest -v` passed all four existing acceptance tests with no
+  skips on Linux / Python 3.12.14. No new provider or native qualification is
+  claimed.
 
 ## Open acceptance
 

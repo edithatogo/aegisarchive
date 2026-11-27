@@ -50,11 +50,8 @@ def digest(value):
 def file_hash(path):
     if not path.is_file() or path.stat().st_size > MAX_FILE:
         raise ForgeError("file_missing_or_too_large")
-    result = hashlib.sha256()
     with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            result.update(block)
-    return result.hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def workspace_path(value):
