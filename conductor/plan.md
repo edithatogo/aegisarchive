@@ -10,7 +10,7 @@ User acceptance: “incorporate your recommendations”; reusable local search/G
 - [x] Compose actual Git submodules with explicit data roots and capability reporting.
 - [x] Add documented standards/provider boundaries and repository agent workflows.
 - [x] Complete independent parent review and cross-module acceptance.
-- [ ] Complete relocated export acceptance and record final revisions.
+- [x] Complete relocated export acceptance and record final revisions in the generated manifest.
 - [ ] Publish Archive draft change through its authorized gate and run hosted head checks.
 - [ ] Create the new parent/module repositories after GitHub authentication, publish child commits, then publish exact parent gitlinks. Do not fabricate hosted URLs before this step.
 
