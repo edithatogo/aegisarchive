@@ -1,0 +1,40 @@
+# Track 001 — Motion event exchange
+
+## Implemented increment
+
+- [x] Independent local CLI and separate suite data-root convention.
+- [x] Explicit UTC observations, closed-task lifecycle and bounded input checks.
+- [x] Interval unions, gap/unknown exclusion, waiting, pauses and actor handoffs.
+- [x] Manual correction audit with revalidated effective event view.
+- [x] Case-centric XES and object-centric OCEL 2.0 export.
+- [x] Descriptive completed variants and observational waiting hypotheses.
+- [x] ActivityWatch currentwindow/afkstatus file import with content minimisation.
+- [x] Explicit SHA256-gated Mailweft subprocess route; synthetic transport only.
+- [x] Synthetic end-to-end and negative tests; exact results in verification.md.
+
+## Remaining execution
+
+- [!] Rust4PM native JSON analysis adapter: Cargo unavailable on PATH here; pin
+  source/binary, build on an approved host and run independent input/result cases.
+- [ ] Native Mailweft build/runtime acceptance against real compiled provider.
+- [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
+  standards conformance. Never claim certification from a schema check.
+- [ ] Open/right-censored task snapshot profile and correction-version evolution.
+- [!] Actual Windows/no-admin ActivityWatch capture qualification: target machine,
+  executable policy, app accessibility and permitted data scope are not verified.
+- [!] Browser extension/native-host qualification subject to device policy.
+- [ ] Reviewed task inference from independent human-labelled sessions.
+- [ ] Process-mining conformance through existing Rust4PM APIs and validated
+  references; no new mining engine in this module.
+- [ ] Root-cause hypothesis comparison and independent causal validation; current
+  waiting flags remain descriptive only.
+- [ ] Optional Dapane observed-use/valuation and Kairos simulation adapters.
+- [ ] Resolve the user's precise meaning of CES; preserve XES/OCEL names meanwhile.
+
+## Parent-owned capabilities
+
+Local hybrid/GraphRAG retrieval, file-understanding/organisation proposals,
+incremental email/calendar collection, mailbox rule suggestions, user-reviewed
+command/UI/browser execution and portable coding setup belong to the Workbench
+integration and its other modules. Motion exchanges evidence through explicit
+files and subprocess contracts. This track does not claim those features complete.

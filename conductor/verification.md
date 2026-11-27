@@ -1,0 +1,77 @@
+# Motion 0.1 verification — 28 November 2026
+
+## Runtime checks
+
+Environment: Linux; Python 3.12.14; Git 2.56.1. The runtime has no non-stdlib
+dependencies. These checks do not qualify a managed Windows device.
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Result: 3 tests passed, no skips, exit 0. The real CLI wrote reports and both
+formats under a disposable data root. The independently specified timing fixture
+expects a 1,200-second task: 840 active, 120 waiting, 240 unknown. Overlapping
+sensor records are unioned; a manual endpoint correction and actor handoff are
+retained. A second task adds 60 seconds. A pause/resume variant gives 40 paused
+and 20 active seconds. Missing observations produce zero measured-active time.
+Negative inputs reject missing starts, non-UTC canonical time, unknown task links,
+unpermitted content fields and invalid resume. Existing run overwrite and wrong
+provider hash fail. ActivityWatch input drops sensitive content and creates no
+semantic task. The provider transport fixture is deliberately fake and proves
+only invocation/receipt transport and binary-hash gating.
+
+## External schema checks
+
+The separate qualification command requires optional `jsonschema` and `lxml`;
+neither becomes a runtime dependency. It performs no downloads:
+
+```sh
+python3 tests/validate_external_schemas.py \
+  --ocel-schema /path/to/ocel20-original-schema.json \
+  --xes-schema /path/to/xes-ieee-1849-2016.xsd
+```
+
+Result: positive fixture passed both schemas; a missing OCEL `events` collection
+and missing XES `xes.version` were rejected. Exit 0. Validators: jsonschema 4.26.0,
+lxml 6.1.1. This is one fixture's structural validation, not full standards
+certification, semantic conformance or downstream application acceptance.
+
+Source evidence:
+
+- XES schema: <https://www.xes-standard.org/downloads/xes-ieee-1849-2016.xsd>.
+  SHA256 `e1fa5101dccab735256e211770df5b419732df6685a39e272406822a6b3e4b09`.
+  This is the published IEEE 2016-format XSD; no IEEE 2023 certification claim is
+  made. Both this XSD and the older `xes.xsd` have no target namespace. The first
+  namespaced output failed, as did the initial missing classifier scope. The
+  exporter was corrected to emit the actual schema's namespace-free shape and
+  explicit event classifier scope; the validator was not weakened.
+- The published OCEL schema URL
+  <https://www.ocel-standard.org/2.0/ocel20-schema-json.json> returned HTTP 404.
+  The author's original specification copy at
+  <https://vdaalst.com/publications/p1503.pdf> contains its schema in section 8.2,
+  printed pages 42–44. PDF SHA256:
+  `853ecff0cbe38b4b518b1dbd2d46e52c7ab19c18c91a7b348be466731a9d8fe0`.
+  PyMuPDF extracted that appendix; line numbers/page numbers were removed, the
+  remaining JSON parsed and reindented. Extracted schema SHA256:
+  `506945c9ef22567f45817fb722f4ddc8cbafcdb722dc6832a6dbc17822bd5978`.
+  Its original string-attribute profile is compatible with this export. Broader
+  typed values, OCEL 2.1 and later revisions are not qualified by this check.
+
+Downloaded schemas and publications remain external qualification inputs and are
+not redistributed in this module. The current online
+[OCEL JSON description](https://www.ocel-standard.org/specification/formats/json/)
+was also read. Independent referential-integrity and declared-attribute checks
+are in the synthetic test because schema validation alone does not establish them.
+
+## Native and integration limits
+
+`command -v cargo && cargo --version` exited 1 with no Cargo on PATH. No Rust4PM
+build, mining result or native Mailweft receipt was produced. The inspected exact
+source candidates and licences are in capabilities.json. Executable hashes must
+come from the operator's selected actual binary; source pins are not substitutes.
+
+No real desktop/browser recording, task classification accuracy, mailbox/calendar
+read, email send, source rule change, app automation, device install or policy
+change occurred. Open tasks, capture interruptions and causal reasoning remain
+explicit acceptance work rather than inferred completion.

@@ -1,0 +1,26 @@
+{
+  "module": "aegis-motion",
+  "version": "0.1.0",
+  "entrypoint": "motion.py",
+  "runtime": {"kind": "python-stdlib", "tested": "3.12.14"},
+  "data_root": {"argument": "--data-root", "environment": "AEGIS_DATA_ROOT", "default": "~/.aegis-workbench", "subdirectory": "motion"},
+  "capabilities": [
+    {"id": "manual-lifecycle-and-observations", "status": "implemented_synthetic_verified", "scope": "explicit closed-task JSON inputs; no native recording"},
+    {"id": "interval-accounting", "status": "implemented_synthetic_verified", "scope": "unions, overlaps, explicit unknown gaps, pauses and handoffs"},
+    {"id": "manual-corrections", "status": "implemented_synthetic_verified", "scope": "versioned view with original events and reviewer/reason audit"},
+    {"id": "xes-and-ocel2-export", "status": "implemented_synthetic_verified", "scope": "bounded case-centric XES and OCEL2 JSON; no formal certification"},
+    {"id": "activitywatch-file-import", "status": "implemented_synthetic_verified", "scope": "currentwindow and afkstatus JSON only; no task inference"},
+    {"id": "mailweft-subprocess", "status": "adapter_transport_verified_provider_unqualified", "scope": "explicit convert-evidence command; operator-provided executable SHA256"},
+    {"id": "rust4pm-native-analysis", "status": "optional_not_built", "scope": "exact source candidate inspected; Cargo unavailable on PATH"},
+    {"id": "descriptive-variants-handoffs-waiting", "status": "implemented_synthetic_verified", "scope": "declared case and task labels; no causal proof"},
+    {"id": "native-desktop-browser-capture", "status": "external_device_acceptance_required"},
+    {"id": "mail-calendar-incremental-collection", "status": "parent_integration_not_implemented_here"},
+    {"id": "causal-root-cause-validation", "status": "not_implemented"},
+    {"id": "automated-process-execution", "status": "parent_execution_boundary"}
+  ],
+  "providers": [
+    {"name": "ActivityWatch", "source": "https://github.com/ActivityWatch/activitywatch", "license": "MPL-2.0", "version": null, "version_policy": "operator-declared --provider-version retained per import", "status": "optional_file_adapter_only"},
+    {"name": "Mailweft", "source": "https://github.com/edithatogo/mailweft", "source_commit": "a45d4a8cdbd9a52073cb3acac0ff015dcf420176", "version": "0.7.0", "license": "Apache-2.0", "binary_sha256": "operator-supplied-required", "status": "source_inspected_native_not_executed"},
+    {"name": "Rust4PM", "source": "https://github.com/edithatogo/rust4pm", "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9", "version": "0.6.0", "license": "MIT OR Apache-2.0", "status": "optional_native_adapter_pending"}
+  ]
+}
