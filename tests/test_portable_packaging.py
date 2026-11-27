@@ -58,7 +58,8 @@ class PackagingTests(unittest.TestCase):
         relocated = self.root / 'relocated bundle with spaces'
         self.destination.rename(relocated)
         literal = '$(touch should-not-exist); "literal"'
-        expected = [str(relocated / 'app'), '-X', 'utf8', '-I', '-B', 'cli/launch.py', literal]
+        expected = [str(relocated / 'app'), '-X', 'utf8', '-I', '-B', 'cli/launch.py',
+                    '--data-root', str(relocated / 'data/aegisarchive'), literal]
         for name in ('START_LINUX.sh', 'START_MAC.command'):
             with self.subTest(name=name):
                 output = subprocess.check_output([str(relocated / name), literal],
@@ -78,7 +79,7 @@ class PackagingTests(unittest.TestCase):
         assemble(self.source, self.destination, [asset])
         script = (self.destination / 'START_WINDOWS.cmd').read_text()
         self.assertIn('runtime\\python\\python.exe', script)
-        self.assertIn('-X utf8 -I -B cli/launch.py %*', script)
+        self.assertIn('-X utf8 -I -B cli/launch.py --data-root "%~dp0data\\aegisarchive" %*', script)
         verify(self.destination)
 
     def test_tamper_and_extra_file_fail(self):

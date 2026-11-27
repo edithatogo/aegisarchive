@@ -182,7 +182,7 @@ def find_available_port(start_port=8000, max_attempts=25):
                 continue
     return None
 
-def probe_existing_station(port, timeout=0.5):
+def probe_existing_station(port, timeout=0.5, *, data_root=None):
     """Return True when an AegisArchive station is already serving on port.
 
     Verifies the endpoint identity (not just that the port is busy) so the
@@ -193,7 +193,8 @@ def probe_existing_station(port, timeout=0.5):
             f"http://127.0.0.1:{port}/__station/status", timeout=timeout
         ) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        return isinstance(data, dict) and data.get("station") == "aegisarchive"
+        return (isinstance(data, dict) and data.get("station") == "aegisarchive"
+                and (data_root is None or data.get("data_root") == data_root))
     except Exception:
         return False
 
@@ -207,9 +208,11 @@ def main():
     parser.add_argument("--port", type=int, default=8000, help="Initial port to bind (default: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Do not automatically open the default web browser")
     parser.add_argument("--profile", type=str, default=None, help="Optional path to preset profile JSON to load")
+    parser.add_argument("--data-root", help="Writable archive directory (default: archive/ beside the application)")
     parser.add_argument("--idle-timeout", type=float, default=0.0, help="Minutes of inactivity before automatic shutdown (0 = disabled)")
     parser.add_argument("--verify", action="store_true", help="Verify the bundle checksum manifest before starting (fail-closed)")
     args = parser.parse_args()
+    data_root = os.path.abspath(args.data_root or os.path.join(REPO_ROOT, "archive"))
 
     if args.verify:
         import verify_bundle
@@ -221,7 +224,7 @@ def main():
             print("[Error] Bundle integrity verification failed; refusing to start.")
             sys.exit(rc)
 
-    if probe_existing_station(args.port):
+    if probe_existing_station(args.port, data_root=data_root):
         existing_url = f"http://127.0.0.1:{args.port}/index.html"
         print(f"[Info] An AegisArchive station is already active on port {args.port}.")
         if not args.no_browser:
@@ -250,6 +253,7 @@ def main():
         "port": port,
         "started_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "idle_timeout_min": args.idle_timeout if args.idle_timeout > 0 else None,
+        "data_root": data_root,
     }
     AegisArchiveHandler.last_activity = time.time()
 
@@ -260,7 +264,7 @@ def main():
 
     server = ThreadingHTTPServer(("127.0.0.1", port), AegisArchiveHandler)
 
-    server.capture_bridge = capture_bridge.CaptureBridge(os.path.join(REPO_ROOT, "archive", "capture-logs"), port)
+    server.capture_bridge = capture_bridge.CaptureBridge(os.path.join(data_root, "capture-logs"), port)
 
     print("=" * 66)
     print("  AegisArchive - Server-Preserving Archival Engine")

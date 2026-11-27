@@ -4,7 +4,7 @@
 
 Owner: /root/repo_boundary_review. Branch: codex/aegis-module-composition-20261128. Parent coordinates publication.
 
-- [ ] T1 Route assembled capture data outside immutable application files. (AC1, AC2, AC4)
+- [x] T1 Route assembled capture data outside immutable application files. (AC1, AC2, AC4)
   - **Files**: cli/launch.py; portable/packaging.py; tests/test_portable_packaging.py; tests/test_module_storage.py (new); this track's metadata and evidence; conductor/backlog.md; conductor/tracks.md.
   - **Change**: Add optional --data-root to the launcher, defaulting to its existing archive directory. Pass the absolute selected root to capture storage and the status payload. Reuse an existing station only if its reported data root matches. Generated portable launchers pass the package's data/aegisarchive directory. Include existing NOTICE and CHECKSUMS.sha256 in assembled application files. Update the existing launcher argument expectation without weakening it. Add the exact regression below.
   - **Verify**:
