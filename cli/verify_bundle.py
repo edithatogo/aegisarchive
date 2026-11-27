@@ -81,8 +81,8 @@ def verify(manifest_path, root):
         print(f"[FAIL] {err}")
         return 1
     if not entries:
-        print("[WARN] Manifest contains no entries; nothing to verify.")
-        return 0
+        print("[FAIL] Manifest contains no entries (fail-closed).")
+        return 1
     failures = 0
     for expected, rel in entries:
         full = os.path.join(root, rel)

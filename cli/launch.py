@@ -23,6 +23,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer as _Thread
 from socketserver import TCPServer
 from urllib.parse import unquote
 
+# Local imports must leave the application inventory unchanged, even without -B.
+sys.dont_write_bytecode = True
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if __package__:
     from . import capture_bridge
@@ -215,11 +217,25 @@ def main():
     data_root = os.path.abspath(args.data_root or os.path.join(REPO_ROOT, "archive"))
 
     if args.verify:
-        import verify_bundle
-        rc = verify_bundle.main([
-            "--manifest", os.path.join(REPO_ROOT, "CHECKSUMS.sha256"),
-            "--root", REPO_ROOT,
-        ])
+        package_root = os.path.dirname(REPO_ROOT)
+        packaged = os.path.basename(REPO_ROOT) == "app" and any(
+            os.path.lexists(os.path.join(package_root, name))
+            for name in ("manifest.json", "runtime", "licenses", "data"))
+        if packaged:
+            # The assembled layout must not fall back to a source checksum subset.
+            sys.path.insert(0, REPO_ROOT)
+            from portable.packaging import verify
+            try:
+                verify(package_root)
+                rc = 0
+            except (OSError, ValueError, KeyError, TypeError):
+                rc = 1
+        else:
+            import verify_bundle
+            rc = verify_bundle.main([
+                "--manifest", os.path.join(REPO_ROOT, "CHECKSUMS.sha256"),
+                "--root", REPO_ROOT,
+            ])
         if rc != 0:
             print("[Error] Bundle integrity verification failed; refusing to start.")
             sys.exit(rc)

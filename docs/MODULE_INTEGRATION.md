@@ -23,6 +23,8 @@ Omitting --data-root preserves the standalone source checkout's archive/ directo
 
 Station status reports the selected absolute data root. Startup reuses a live station only when it reports the same root; an existing station with a different root remains running and the new station selects another available port.
 
+Use `--verify` to check integrity before startup or station reuse. Inside an assembled package, the launcher checks the enclosing package's generated `manifest.json` with the existing packaging verifier. An `app/` directory beside a package manifest, runtime, licence or data directory is treated as packaged even if its manifest is missing; it cannot fall back to a source checksum subset. An ordinary source checkout uses its populated `CHECKSUMS.sha256` instead. The shipped empty source template now refuses verification until actual artifact digests are supplied. Both modes fail before serving on a missing, empty or invalid manifest or a changed listed file; package verification also rejects unlisted immutable files.
+
 Explicit file arguments remain file arguments: --data-root is a storage setting, not an operating-system sandbox. In particular, MCP search_archive still accepts an explicit CDX path. Default discovery examines top-level .cdx files in the selected data root; pass the path for a nested capture index.
 
 ## MCP capability boundary
