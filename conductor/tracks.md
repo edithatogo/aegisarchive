@@ -1,5 +1,9 @@
 # AegisArchive Track Registry
 
+- [ ] **Track: Archive module composition**
+  *Status: In progress; explicit data root and isolated MCP; hosted qualification pending.*
+  *Link: [./tracks/module_composition_20261128/index.md](./tracks/module_composition_20261128/index.md)*
+
 - [x] **Track: Opt-in agentic search for saved archives**
   *Status: Completed. Ordinary search remains the default after measured comparison.*
   *Link: [./tracks/agentic_archive_search_20261127/index.md](./tracks/agentic_archive_search_20261127/index.md)*

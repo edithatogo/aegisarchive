@@ -1,0 +1,9 @@
+{
+  "track_id": "module_composition_20261128",
+  "type": "fix",
+  "status": "in_progress",
+  "created_at": "2026-11-27T15:51:13Z",
+  "updated_at": "2026-11-27T15:51:13Z",
+  "description": "Explicit writable data roots and isolated MCP module composition",
+  "dependencies": []
+}
