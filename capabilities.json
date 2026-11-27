@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "module": "aegis-knowledge",
+  "entrypoint": "knowledge.py",
+  "requires": ["aegisarchive:portable.intelligence.Memory", "aegisarchive:portable.document_extract.extract"],
+  "implemented": ["bounded_read_only_file_inventory", "eml_import", "exported_graph_delta_page_import", "transactional_tranches", "opaque_checkpoints", "revision_history", "explicit_tombstones", "scoped_lexical_graph_retrieval", "cited_organisation_proposals", "mail_rule_proposals", "calendar_overlap_proposals"],
+  "optional": ["local_bge_embeddings_via_archive"],
+  "not_implemented": ["live_provider_authentication_or_polling", "filesystem_mutations", "mailbox_or_calendar_mutations", "ics_recurrence_expansion", "llm_entity_extraction", "multitenant_acl_enforcement", "unbounded_corpus_search"],
+  "limits": {"active_records_per_collection": 2000, "records_per_tranche": 2000, "source_bytes": 8388608},
+  "native_acceptance": {"windows_no_admin": "not_run", "macos": "not_run", "linux_standard_library": "synthetic_acceptance"}
+}
