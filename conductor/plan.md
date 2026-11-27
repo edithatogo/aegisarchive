@@ -1,0 +1,32 @@
+# Forge delivery
+
+## Scope
+
+Independent Git module for portable preparation, existing-agent launch and
+reviewed command execution. Parent integration uses its exact commit. This is a
+module plan, not a claim that the Gemini Conductor extension has been installed.
+
+## Implemented source and local synthetic acceptance
+
+- [x] Read-only capability reporting with explicit unqualified capabilities.
+- [x] Direct-provider/source/license pins and four official archive hashes.
+- [x] Offline archive verification and bounded extraction to a new directory.
+- [x] Codex launch plan with fixed workspace sandbox and managed-config inheritance.
+- [x] Explicit execution bound to reviewed plan, workspace and declared inputs.
+- [x] Persistent operation reservations; no replay after failure or ambiguity.
+- [x] Run synthetic acceptance: `python -m unittest -v`, three tests passed on
+  Linux x86_64 / Python 3.12.14, 28 November 2026. Tests use temporary inputs,
+  the local Python executable and a mocked agent call; no network or native
+  provider execution occurred.
+
+## Open acceptance
+
+- [ ] Verify official publisher signatures and fully resolved dependency bundles.
+- [ ] Test standard-user Windows x64/ARM64 preparation and relocation.
+- [ ] Test sandbox implementation and managed application-control policy on target machines.
+- [ ] Qualify Playwright browser and RPA.Windows/pywinauto desktop workflows.
+- [ ] Qualify offline model inference, proxy/certificate profiles and native toolchains.
+- [ ] Add process-tree containment only with native acceptance evidence.
+
+No production installation, real agent session, user-file access or external
+communication is authorized by completion of the synthetic gate.

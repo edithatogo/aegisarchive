@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-28",
+  "runtime_network_downloads": false,
+  "provider_pins_are_not_transitive_dependency_locks": true,
+  "providers": [
+    {
+      "id": "codex",
+      "version": "0.172.0",
+      "kind": "coding-agent",
+      "distribution": "native CLI",
+      "source_repository": "https://github.com/openai/codex",
+      "source_revision": "3d86e43b075adeba2193ec5c22ac92f55afd82e6",
+      "release_url": "https://github.com/openai/codex/releases/tag/rust-v0.172.0",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/LICENSE",
+      "qualification": "selected executable only; native sandbox and managed-device qualification pending",
+      "enabled_by_default": true
+    },
+    {
+      "id": "playwright",
+      "version": "1.65.1",
+      "kind": "browser-automation",
+      "distribution": "npm:playwright",
+      "source_repository": "https://github.com/microsoft/playwright",
+      "source_revision": "bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+      "release_url": "https://github.com/microsoft/playwright/releases/tag/v1.65.1",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/microsoft/playwright/blob/bbd948344ea9a60bf1e6f125c02ca99b2b51593b/LICENSE",
+      "qualification": "optional; browser binaries and enterprise browser policy not qualified",
+      "enabled_by_default": false
+    },
+    {
+      "id": "robotframework",
+      "version": "7.5.1",
+      "kind": "automation-runner",
+      "distribution": "pypi:robotframework",
+      "source_repository": "https://github.com/robotframework/robotframework",
+      "source_revision": "327ad2d38b0d468f03dbca97c7607b6b923730e0",
+      "release_url": "https://github.com/robotframework/robotframework/releases/tag/v7.5.1",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/robotframework/robotframework/blob/327ad2d38b0d468f03dbca97c7607b6b923730e0/LICENSE.txt",
+      "qualification": "optional; not installed or executed by this module",
+      "enabled_by_default": false
+    },
+    {
+      "id": "rpa-windows",
+      "version": "12.0.1",
+      "kind": "windows-ui-automation",
+      "distribution": "pypi:rpaframework-windows",
+      "source_repository": "https://github.com/robocorp/rpaframework",
+      "source_revision": "8cf9b90d15f4b6cbf2da3f5b0bdffaa488d43e15",
+      "release_url": "https://github.com/robocorp/rpaframework/releases/tag/rpaframework-34.1.0",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/robocorp/rpaframework/blob/8cf9b90d15f4b6cbf2da3f5b0bdffaa488d43e15/LICENSE",
+      "qualification": "optional; Windows UIA permissions and native dependencies not qualified",
+      "enabled_by_default": false
+    },
+    {
+      "id": "pywinauto",
+      "version": "0.6.9",
+      "kind": "windows-ui-automation",
+      "distribution": "pypi:pywinauto",
+      "source_repository": "https://github.com/pywinauto/pywinauto",
+      "source_revision": "f6219c000d6d1bd676aec0486517afbac3ba9043",
+      "release_url": "https://github.com/pywinauto/pywinauto/releases/tag/0.6.9",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/pywinauto/pywinauto/blob/f6219c000d6d1bd676aec0486517afbac3ba9043/LICENSE",
+      "qualification": "optional alternative; native desktop qualification pending",
+      "enabled_by_default": false
+    },
+    {
+      "id": "uv",
+      "version": "0.13.10",
+      "kind": "environment-preparation",
+      "distribution": "native CLI",
+      "source_repository": "https://github.com/astral-sh/uv",
+      "source_revision": "e3e7c1eacb980339352a5ad69affcd3b6c206c92",
+      "release_url": "https://github.com/astral-sh/uv/releases/tag/0.13.10",
+      "license": "MIT OR Apache-2.0",
+      "license_source": "https://github.com/astral-sh/uv/blob/e3e7c1eacb980339352a5ad69affcd3b6c206c92/LICENSE-MIT",
+      "qualification": "archive preparation only; Python and dependency bundle acceptance pending",
+      "enabled_by_default": false
+    }
+  ],
+  "artifacts": {
+    "codex-windows-x64": {
+      "provider": "codex",
+      "platform": "Windows",
+      "architecture": "x64",
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-pc-windows-msvc.exe.zip",
+      "sha256": "c4292fc0414fc78682e733ff570ddec377922ebe1a29925a6d5bcc5aeff43ea0",
+      "digest_source": "https://api.github.com/repos/openai/codex/releases/456141969",
+      "format": "zip",
+      "publisher_signature_verified": false
+    },
+    "codex-windows-arm64": {
+      "provider": "codex",
+      "platform": "Windows",
+      "architecture": "arm64",
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-aarch64-pc-windows-msvc.exe.zip",
+      "sha256": "47cbee9581170042bb8cbc946329459933a542abcf4060fa59246316744a60ac",
+      "digest_source": "https://api.github.com/repos/openai/codex/releases/456141969",
+      "format": "zip",
+      "publisher_signature_verified": false
+    },
+    "uv-windows-x64": {
+      "provider": "uv",
+      "platform": "Windows",
+      "architecture": "x64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683",
+      "digest_source": "https://api.github.com/repos/astral-sh/uv/releases/457344342",
+      "format": "zip",
+      "publisher_signature_verified": false
+    },
+    "uv-windows-arm64": {
+      "provider": "uv",
+      "platform": "Windows",
+      "architecture": "arm64",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-pc-windows-msvc.zip",
+      "sha256": "f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e",
+      "digest_source": "https://api.github.com/repos/astral-sh/uv/releases/457344342",
+      "format": "zip",
+      "publisher_signature_verified": false
+    }
+  }
+}
