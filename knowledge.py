@@ -70,6 +70,13 @@ def archive_module(root, name):
     return module
 
 
+def extract_body(extractor, content, mime):
+    result = extractor.extract(content, mime)
+    if result['status'] == 'failed':
+        raise ValueError('body_extraction_failed')
+    return result['text']
+
+
 class Collection:
     def __init__(self, data_root, name, archive_root, *, read_only=False):
         if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', name):
@@ -348,6 +355,8 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False)
     root = Path(root).absolute()
     if root.is_symlink() or not root.is_dir() or not 1 <= limit <= MAX_RECORDS:
         raise ValueError('invalid_scan_root_or_limit')
+    if root.resolve().is_relative_to(collection.root):
+        raise ValueError('scan_root_inside_data_root')
     source = 'files:' + root.as_uri()
     previous_cursor = collection.cursor(source)
     saved = json.loads(previous_cursor) if previous_cursor else {}
@@ -402,14 +411,16 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False)
             'resume_persisted': True, 'missing_is_deleted': False}
 
 
-def eml_record(path):
+def eml_record(path, archive_root):
     path = Path(path).absolute()
     content = read_bytes(path)
     message = BytesParser(policy=policy.default).parsebytes(content)
-    body = message.get_body(preferencelist=('plain',))
+    body = message.get_body(preferencelist=('plain', 'html'))
     text = body.get_content() if body else ''
     if not isinstance(text, str):
         text = ''
+    if body and body.get_content_type() == 'text/html':
+        text = extract_body(archive_module(archive_root, 'document_extract'), text.encode(), 'text/html')
     sender = parseaddr(str(message.get('From', '')))[1]
     message_id = str(message.get('Message-ID', path.as_uri()))
     references = str(message.get('References', '')).split()[-30:]
@@ -455,8 +466,8 @@ def graph_page(collection, envelope):
         if 'body' in item or 'bodyPreview' in item:
             body = item.get('body') or {}
             raw = body.get('content') or item.get('bodyPreview') or ''
-            record['text'] = extractor.extract(raw.encode(), 'text/html'
-                if body.get('contentType', '').lower() == 'html' else 'text/plain')['text'][:262144]
+            record['text'] = extract_body(extractor, raw.encode(), 'text/html'
+                if body.get('contentType', '').lower() == 'html' else 'text/plain')[:262144]
         if 'subject' in item: record['title'] = (item['subject'] or '')[:4096]
         if 'webLink' in item: record['uri'] = item['webLink'] or 'urn:aegis:graph:' + item['id']
         metadata = record['metadata']
@@ -521,7 +532,7 @@ def main(argv=None):
         elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
         elif args.command == 'scan': result = scan(collection, args.root, args.observed_at, limit=args.limit, after=args.after, restart=args.restart)
         elif args.command == 'import-eml': result = collection.ingest(new_batch(collection, args.source,
-            [eml_record(path) for path in args.files], args.observed_at))
+            [eml_record(path, collection.archive_root) for path in args.files], args.observed_at))
         elif args.command == 'embed': result = collection.embed(args.model_directory)
         else: result = collection.search(args.query, args.limit, args.model_directory)
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))

@@ -1,4 +1,5 @@
 import copy
+from email.message import EmailMessage
 import importlib.util
 import json
 from pathlib import Path
@@ -18,6 +19,82 @@ WHEN = '2026-01-01T00:00:00Z'
 
 
 class Acceptance(unittest.TestCase):
+    def test_email_bodies_reuse_extraction_prefer_plain_and_refuse_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            html = EmailMessage()
+            html['Subject'] = 'HTML-only message'
+            html.set_content('<p>htmlsentinel</p>', subtype='html')
+            html_path = root / 'html.eml'; html_path.write_bytes(html.as_bytes())
+            alternative = EmailMessage()
+            alternative['Subject'] = 'Multipart message'
+            alternative.set_content('plainsentinel')
+            alternative.add_alternative('<p>alternativesentinel</p>', subtype='html')
+            alternative_path = root / 'alternative.eml'; alternative_path.write_bytes(alternative.as_bytes())
+            command = [sys.executable, '-I', '-B', str(ROOT / 'knowledge.py'),
+                       '--data-root', str(root / 'data'), '--archive-root', str(ARCHIVE),
+                       'import-eml', '--source', 'synthetic-mail', '--observed-at', WHEN]
+            imported = subprocess.run(command + [str(html_path), str(alternative_path)],
+                                      capture_output=True, text=True, timeout=10)
+            self.assertEqual(imported.returncode, 0, imported.stderr)
+            collection = knowledge.Collection(root / 'data', 'default', ARCHIVE)
+            try:
+                self.assertEqual(len(collection.search('htmlsentinel')['hits']), 1)
+                self.assertEqual(len(collection.search('plainsentinel')['hits']), 1)
+                self.assertEqual(collection.search('alternativesentinel')['hits'], [])
+                before = collection.active()
+                malformed = EmailMessage()
+                malformed.set_content('<![unknown]>malformedsentinel', subtype='html')
+                malformed_path = root / 'malformed.eml'; malformed_path.write_bytes(malformed.as_bytes())
+                rejected = subprocess.run(command + [str(malformed_path)],
+                                          capture_output=True, text=True, timeout=10)
+                self.assertEqual(rejected.returncode, 2, rejected.stderr)
+                self.assertIn('body_extraction_failed', rejected.stderr)
+                self.assertEqual(collection.active(), before)
+            finally: collection.close()
+
+    def test_graph_extraction_failure_preserves_records_and_checkpoint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            collection = knowledge.Collection(directory, 'test', ARCHIVE)
+            try:
+                envelope = {'kind': 'email', 'source': 'graph:mail:account:folder',
+                            'id_type': 'ImmutableId', 'observed_at': WHEN, 'cursor_before': None,
+                            'page': {'value': [{'id': 'm1', 'subject': 'Existing message',
+                                              'body': {'contentType': 'html', 'content': '<p>retainedbody</p>'}}],
+                                     '@odata.deltaLink': 'https://graph.microsoft.com/v1.0/me/messages/delta?token=1'}}
+                knowledge.graph_page(collection, envelope)
+                before = collection.active()
+                cursor = collection.cursor(envelope['source'])
+                envelope['cursor_before'] = cursor
+                envelope['page']['@odata.deltaLink'] = 'https://graph.microsoft.com/v1.0/me/messages/delta?token=2'
+                envelope['page']['value'][0]['body']['content'] = '<![unknown]>malformedsentinel'
+                envelope['page']['value'].insert(0, {'id': 'm2', 'subject': 'Must not partially import'})
+                with self.assertRaisesRegex(ValueError, 'body_extraction_failed'):
+                    knowledge.graph_page(collection, envelope)
+                self.assertEqual(collection.active(), before)
+                self.assertEqual(collection.cursor(envelope['source']), cursor)
+                self.assertEqual(collection.db.execute('SELECT count(*) FROM batches').fetchone()[0], 1)
+            finally: collection.close()
+
+    def test_scan_refuses_data_root_and_descendants_but_skips_them_from_above(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'selected.txt').write_text('selectedsentinel')
+            collection = knowledge.Collection(root / 'data', 'test', ARCHIVE)
+            try:
+                (collection.directory / 'private.txt').write_text('privatesentinel')
+                result = knowledge.scan(collection, root, WHEN)
+                self.assertTrue(result['complete'])
+                self.assertEqual(result['records'], 1)
+                self.assertEqual(collection.search('privatesentinel')['hits'], [])
+                before = collection.active()
+                for selected in (collection.root, collection.directory):
+                    with self.subTest(root=str(selected)):
+                        with self.assertRaisesRegex(ValueError, 'scan_root_inside_data_root'):
+                            knowledge.scan(collection, selected, WHEN)
+                        self.assertEqual(collection.active(), before)
+            finally: collection.close()
+
     def test_transactional_tranches_citations_graph_and_withdrawal(self):
         with tempfile.TemporaryDirectory() as directory:
             collection = knowledge.Collection(directory, 'synthetic', ARCHIVE)
