@@ -5,7 +5,7 @@
   "runtime": {"kind": "python-stdlib", "tested": "3.12.14"},
   "data_root": {"argument": "--data-root", "environment": "AEGIS_DATA_ROOT", "default": "~/.aegis-workbench", "subdirectory": "motion"},
   "capabilities": [
-    {"id": "manual-lifecycle-and-observations", "status": "implemented_synthetic_verified", "scope": "explicit closed-task JSON inputs; no native recording"},
+    {"id": "manual-lifecycle-and-observations", "status": "implemented_synthetic_verified", "scope": "explicit closed-task or right-censored snapshot JSON inputs; no native recording"},
     {"id": "interval-accounting", "status": "implemented_synthetic_verified", "scope": "unions, overlaps, explicit unknown gaps, pauses and handoffs"},
     {"id": "manual-corrections", "status": "implemented_synthetic_verified", "scope": "versioned view with original events and reviewer/reason audit"},
     {"id": "xes-and-ocel2-export", "status": "implemented_synthetic_verified", "scope": "bounded case-centric XES and OCEL2 JSON; no formal certification"},

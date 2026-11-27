@@ -91,8 +91,10 @@ def seconds(intervals):
 
 
 def prepare(document):
-    if not isinstance(document, dict) or document.get("schema_version") != SCHEMA or set(document) - {"schema_version", "events", "corrections", "provenance"}:
+    if not isinstance(document, dict) or document.get("schema_version") != SCHEMA or set(document) - {"schema_version", "events", "corrections", "provenance", "snapshot_at"}:
         raise ValueError("unsupported document contract")
+    if "snapshot_at" in document:
+        instant(document["snapshot_at"])
     events = document.get("events")
     if not isinstance(events, list) or not events or len(events) > 10000:
         raise ValueError("require 1..10000 explicit events")
@@ -150,7 +152,10 @@ def prepare(document):
     return events, audit
 
 
-def analyse(events):
+def analyse(events, snapshot_at=None):
+    cutoff = instant(snapshot_at) if snapshot_at is not None else None
+    if cutoff is not None and any(instant(e.get("until", e["at"])) > cutoff for e in events):
+        raise ValueError("event extends beyond explicit snapshot horizon")
     tasks, completed, handoffs = {}, defaultdict(list), []
     for e in events:
         if e["kind"] == "observation":
@@ -183,8 +188,16 @@ def analyse(events):
         else:
             t.update(state="complete", end=at)
             completed[e["case"]].append(e["label"])
-    if any(t["state"] != "complete" for t in tasks.values()):
-        raise ValueError("incomplete lifecycle: closed-task profile requires completion")
+    censored_cases = set()
+    for t in tasks.values():
+        if t["state"] == "complete":
+            continue
+        if cutoff is None:
+            raise ValueError("incomplete lifecycle: closed-task profile requires completion")
+        censored_cases.add(t["case"])
+        if t["state"] == "active":
+            t["intervals"].append((t["actor"], t["opened"], cutoff))
+        t["end"] = cutoff
     for e in events:
         if e["kind"] == "observation" and e.get("task"):
             if e["task"] not in tasks or e["case"] != tasks[e["task"]]["case"]:
@@ -216,9 +229,18 @@ def analyse(events):
         elapsed = (t["end"] - t["start"]).total_seconds()
         paused = elapsed - sum((b - a).total_seconds() for _, a, b in t["intervals"])
         rows.append({"task": task, "case": t["case"], "label": t["label"], "elapsed_seconds": elapsed, "paused_seconds": paused, "waiting_event_ids": sorted(waiting_ids), **{s + "_seconds": seconds(buckets[s]) for s in ("active", "waiting", "idle", "unknown")}})
-    variants = Counter(tuple(v) for v in completed.values())
+        if cutoff is not None:
+            rows[-1].update(status="complete" if t["state"] == "complete" else "right_censored")
+            if t["state"] != "complete":
+                rows[-1]["state_at_cutoff"] = t["state"]
+    variants = Counter(tuple(v) for case, v in completed.items() if case not in censored_cases)
     hypotheses = [{"task": r["task"], "hypothesis": "Investigate recorded waiting; its cause is unestablished", "basis": "observational", "causal_proof": False, "event_ids": r["waiting_event_ids"]} for r in rows if r["waiting_seconds"] > 0]
-    return {"schema_version": SCHEMA, "event_count": len(events), "observation_count": sum(e["kind"] == "observation" for e in events), "tasks": rows, "global_active_seconds": sum(seconds(v) for v in global_active.values()), "variants": [{"activities": list(k), "cases": v} for k, v in sorted(variants.items())], "handoffs": handoffs, "hypotheses": hypotheses, "scope": "Descriptive explicit observations; focus is not task activity. Per-task overlaps are not additive; global active time is unioned per actor. No causal inference."}
+    report = {"schema_version": SCHEMA, "event_count": len(events), "observation_count": sum(e["kind"] == "observation" for e in events), "tasks": rows, "global_active_seconds": sum(seconds(v) for v in global_active.values()), "variants": [{"activities": list(k), "cases": v} for k, v in sorted(variants.items())], "handoffs": handoffs, "hypotheses": hypotheses, "scope": "Descriptive explicit observations; focus is not task activity. Per-task overlaps are not additive; global active time is unioned per actor. No causal inference."}
+
+    if cutoff is not None:
+        report.update(snapshot_at=snapshot_at, censored_cases=sorted(censored_cases))
+        report["scope"] += " Right-censored tasks are observed only to the explicit horizon; their cases are excluded from variants. No case-completion inference."
+    return report
 
 
 def exports(events):
@@ -346,10 +368,13 @@ def main(argv=None):
                     raise ValueError("ActivityWatch requires operator-declared --provider-version")
                 document = activitywatch(document, args.actor, args.provider_version)
             events, corrections = prepare(document)
-            report = analyse(events)
+            report = analyse(events, document.get("snapshot_at"))
             ocel, xes = exports(events)
             report.update(source_sha256=source_hash, corrections=corrections, provenance=document.get("provenance", {}))
-            files = {"report.json": encoded(report), "events.json": encoded({"schema_version": SCHEMA, "events": events}), "events.ocel.json": encoded(ocel), "events.xes": xes}
+            effective = {"schema_version": SCHEMA, "events": events}
+            if "snapshot_at" in document:
+                effective["snapshot_at"] = document["snapshot_at"]
+            files = {"report.json": encoded(report), "events.json": encoded(effective), "events.ocel.json": encoded(ocel), "events.xes": xes}
         destination = output_dir(args.data_root, args.run_id)
         for name, content in files.items():
             with (destination / name).open("xb") as stream:

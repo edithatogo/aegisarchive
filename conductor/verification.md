@@ -87,3 +87,16 @@ as `ValueError`, with no native-provider qualification implied.
 The provider output limit is post-completion acceptance only. Captured stdout and
 stderr are not stream-bounded and the trusted executable is not resource-isolated.
 README and capabilities.json retain this limitation explicitly.
+
+## Continuation: explicit right-censored snapshots
+
+Linux, Python 3.13.5, Git 2.47.3. A new CLI regression initially failed (exit 2,
+`unsupported document contract`) before the change. After implementation, all
+four Motion tests passed, no skips. The test independently checks a 120-second
+open task (60 active, 60 unknown), a 60-second paused task (30 unknown, 30
+paused), exclusion of partial variants, completed-task status, unchanged observed
+event count, one real completion in each export, cutoff-preserving replay,
+rejection of missing/null/too-early cutoffs, and unaffected closed-case variants.
+The previous structural schema checks were not rerun; this change does not
+modify the standards exporters. Continuous capture, correction evolution, native
+Rust4PM/Mailweft execution and target-device acceptance remain unqualified.

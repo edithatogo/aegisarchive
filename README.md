@@ -31,8 +31,17 @@ See the invented [synthetic fixture](fixtures/synthetic.json). Version
 `aegis-motion/1` accepts at most 8 MiB and 10,000 events. Event IDs are unique;
 timestamps must be explicit UTC `Z`, with nondecreasing start times. Unknown
 fields, contradictory lifecycles, invalid task/case references and unfinished
-tasks fail. This initial **closed-task** profile does not silently close a task
-at the last heartbeat. Partial/live task sessions need a later censored profile.
+tasks fail by default. To analyse an unfinished session, provide a top-level
+`snapshot_at` with an explicit UTC `Z` timestamp. Every effective event start
+and observation endpoint must be at or before that cutoff. Open tasks retain
+`status: right_censored` and their active/paused state at cutoff; elapsed time
+is observed only through that horizon. Cases containing open tasks are excluded
+from the completed-activity variant counts. This does not establish case-level
+completion for other cases. The original event view and report retain the cutoff;
+XES/OCEL contain only observed events, without invented completion events. Use
+the report alongside these exports for censoring-aware analysis. Without a cutoff,
+unfinished tasks still fail; no heartbeat or system clock is treated as completion.
+Continuous capture and correction-version evolution remain separate work.
 
 Manual events are `task_start`, `task_pause`, `task_resume`, `task_complete` and
 `handoff`. An observation has explicit `at` and `until` endpoints and a state:

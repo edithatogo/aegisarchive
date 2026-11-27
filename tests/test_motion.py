@@ -79,6 +79,56 @@ class MotionEndToEnd(unittest.TestCase):
         spans = [(motion.instant("2026-11-28T09:00:00Z"), motion.instant("2026-11-28T09:02:00Z"))] * 3
         self.assertEqual(motion.seconds(spans), 120)
 
+    def test_explicit_snapshot_preserves_open_tasks_and_excludes_partial_variants(self):
+        document = json.loads((ROOT / "fixtures/synthetic.json").read_text())
+        # The first case has one completed activity and another still open.
+        document["events"].pop()
+        document["snapshot_at"] = "2026-11-28T09:23:00Z"
+        base = document["events"][-2]
+        document["events"].extend([
+            {**base, "id": "other-start", "task": "other", "case": "other-case", "at": "2026-11-28T09:22:00Z"},
+            {**base, "id": "other-pause", "kind": "task_pause", "task": "other", "case": "other-case", "at": "2026-11-28T09:22:30Z"},
+        ])
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "snapshot.json"
+            source.write_text(json.dumps(document))
+            run = subprocess.run([sys.executable, str(ROOT / "motion.py"), "analyse", str(source),
+                                  "--data-root", temp, "--run-id", "snapshot"], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            output = Path(temp) / "motion/snapshot"
+            report = json.loads((output / "report.json").read_text())
+            rows = {row["task"]: row for row in report["tasks"]}
+            self.assertEqual(rows["review-1"]["status"], "complete")
+            self.assertEqual(rows["file-1"]["status"], "right_censored")
+            self.assertEqual(rows["file-1"]["state_at_cutoff"], "active")
+            self.assertEqual(rows["file-1"]["elapsed_seconds"], 120)
+            self.assertEqual(rows["file-1"]["active_seconds"], 60)
+            self.assertEqual(rows["file-1"]["unknown_seconds"], 60)
+            self.assertEqual(rows["other"]["state_at_cutoff"], "paused")
+            self.assertEqual(rows["other"]["unknown_seconds"], 30)
+            self.assertEqual(rows["other"]["paused_seconds"], 30)
+            self.assertEqual(report["variants"], [])
+            self.assertEqual(report["censored_cases"], ["other-case", "request-1"])
+            self.assertEqual(report["snapshot_at"], document["snapshot_at"])
+            saved = json.loads((output / "events.json").read_text())
+            self.assertEqual(saved["snapshot_at"], document["snapshot_at"])
+            self.assertEqual(len(saved["events"]), len(document["events"]))
+            self.assertEqual(len(ET.parse(output / "events.xes").findall(".//string[@key='lifecycle:transition'][@value='complete']")), 1)
+            self.assertEqual(sum(e["type"] == "task_complete" for e in json.loads((output / "events.ocel.json").read_text())["events"]), 1)
+            self.assertEqual(motion.analyse(motion.prepare(saved)[0], saved["snapshot_at"])["tasks"], report["tasks"])
+        events, _ = motion.prepare(document)
+        with self.assertRaises(ValueError):
+            motion.analyse(events)  # No implicit completion or clock-based horizon.
+        with self.assertRaises(ValueError):
+            motion.analyse(events, "2026-11-28T09:21:30Z")  # Observation extends past horizon.
+        with self.assertRaises(ValueError):
+            motion.analyse(events[:2], "2026-11-28T09:05:00Z")  # Start is in range, interval end is not.
+        with self.assertRaises(ValueError):
+            motion.prepare({**document, "snapshot_at": None})
+        closed = [e for e in events if e.get("task") == "review-1"]
+        self.assertEqual(motion.analyse(closed, document["snapshot_at"])["variants"],
+                         [{"activities": ["Review request"], "cases": 1}])
+
     @unittest.skipIf(sys.platform == "win32", "synthetic POSIX executable transport test; native Windows provider remains unqualified")
     def test_configured_mailweft_transport_and_digest_gate(self):
         # This deliberately fake provider tests only transport, never native Mailweft acceptance.

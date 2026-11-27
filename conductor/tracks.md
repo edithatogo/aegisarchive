@@ -19,7 +19,8 @@
 - [ ] Native Mailweft build/runtime acceptance against real compiled provider.
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.
-- [ ] Open/right-censored task snapshot profile and correction-version evolution.
+- [x] Explicit right-censored task snapshots; retain cutoff, exclude open-task cases from variants, no fabricated completion.
+- [ ] Correction-version evolution and continuous capture.
 - [!] Actual Windows/no-admin ActivityWatch capture qualification: target machine,
   executable policy, app accessibility and permitted data scope are not verified.
 - [!] Browser extension/native-host qualification subject to device policy.
