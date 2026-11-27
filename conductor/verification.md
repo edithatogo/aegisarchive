@@ -100,3 +100,29 @@ rejection of missing/null/too-early cutoffs, and unaffected closed-case variants
 The previous structural schema checks were not rerun; this change does not
 modify the standards exporters. Continuous capture, correction evolution, native
 Rust4PM/Mailweft execution and target-device acceptance remain unqualified.
+
+## Ponytail review repairs — 28 November 2026
+
+Linux, Python 3.12.14, Git 2.56.1. Added three malformed ActivityWatch exports to
+the existing negative CLI test: null AFK data, a non-string timestamp and a
+non-object event. Before the repair, the focused test failed three subtests:
+the first two emitted tracebacks and exited 1; the third returned a TypeError
+instead of an input-validation ValueError. The importer now validates those
+types before calling string or mapping methods. No broad AttributeError catch
+was added. Every case now returns a JSON ValueError with exit 2, empty stdout
+and no output data directory.
+
+The UTC parser's offset recheck was removed because its preceding full-match
+validation already requires a terminal UTC Z and the parse substitutes +00:00.
+The timestamp grammar and censoring/accounting code are unchanged.
+
+```sh
+python3 -I -B -m unittest discover -s tests -p test_motion.py -k test_negative_lifecycle_unknown_and_activitywatch -v
+python3 -I -B -m unittest discover -s tests -v
+git diff --check
+```
+
+The first command was the failing pre-repair check. After the repair, the full
+suite passed all four tests with no skips; the diff check passed. No native
+provider, managed-device, live recording or additional schema qualification
+was performed. Existing capability limits remain in force.

@@ -60,10 +60,7 @@ def token(value):
 def instant(value):
     if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", value):
         raise ValueError("canonical timestamps require UTC Z")
-    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if result.utcoffset() != timedelta(0):
-        raise ValueError("timestamp must be UTC")
-    return result
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
 def union(intervals):
@@ -298,6 +295,10 @@ def activitywatch(document, actor, provider_version):
             raise ValueError("only currentwindow/afkstatus ActivityWatch buckets are supported")
         case = "aw:" + digest(str(bid).encode())[:20]
         for index, event in enumerate(bucket.get("events", [])):
+            if not isinstance(event, dict) or not isinstance(event.get("timestamp"), str):
+                raise ValueError("ActivityWatch event requires an object with a timestamp string")
+            if typ == "afkstatus" and not isinstance(event.get("data"), dict):
+                raise ValueError("ActivityWatch AFK event requires a data object")
             at = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
             duration = event["duration"]
             if at.tzinfo is None or type(duration) not in {float, int} or not math.isfinite(duration) or not 0 < duration <= 86400:

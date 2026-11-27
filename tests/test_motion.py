@@ -76,6 +76,21 @@ class MotionEndToEnd(unittest.TestCase):
         self.assertNotIn("private-app", json.dumps(normalized))
         self.assertEqual(normalized["events"][0]["state"], "focus")
         self.assertEqual(motion.analyse(motion.prepare(normalized)[0])["tasks"], [])
+        afk = {"timestamp": "2026-11-28T09:00:00Z", "duration": 10, "data": {"status": "not-afk"}}
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "activitywatch.json"
+            data_root = Path(temp) / "output"
+            for event in ({**afk, "data": None}, {**afk, "timestamp": 1}, None):
+                with self.subTest(activitywatch_event=event):
+                    source.write_text(json.dumps({"type": "afkstatus", "events": [event]}))
+                    run = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "motion.py"),
+                                          "import-activitywatch", str(source), "--provider-version", "v1",
+                                          "--data-root", str(data_root)], capture_output=True, text=True)
+                    self.assertEqual(run.returncode, 2, run.stderr)
+                    error = json.loads(run.stderr)
+                    self.assertEqual((error["status"], error["error"]), ("error", "ValueError"))
+                    self.assertEqual(run.stdout, "")
+                    self.assertFalse(data_root.exists())
         spans = [(motion.instant("2026-11-28T09:00:00Z"), motion.instant("2026-11-28T09:02:00Z"))] * 3
         self.assertEqual(motion.seconds(spans), 120)
 

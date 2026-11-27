@@ -9,6 +9,7 @@
 - [x] Case-centric XES and object-centric OCEL 2.0 export.
 - [x] Descriptive completed variants and observational waiting hypotheses.
 - [x] ActivityWatch currentwindow/afkstatus file import with content minimisation.
+- [x] Reject malformed ActivityWatch event, timestamp and AFK data types through structured CLI errors before creating outputs.
 - [x] Explicit SHA256-gated Mailweft subprocess route; synthetic transport only.
 - [x] Synthetic end-to-end and negative tests; exact results in verification.md.
 
