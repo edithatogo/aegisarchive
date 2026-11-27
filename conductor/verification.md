@@ -27,3 +27,13 @@ Motion independent review additionally corrected explicit null task references a
 The committed parent exported 710 regular source files with exact module revisions and SHA-256 inventory. The application directory was renamed to a path containing spaces. With `PATH` empty (so Git and optional tools were unavailable), the exported verifier passed, all four parent integration tests passed, and verification passed again with unchanged inventory. All test data stayed outside the application. The interpreter was the host's existing Python 3.12.14; no interpreter or native runtime was bundled or certified by this test.
 
 Final child pins: Archive `313b52b4da30fc1ccfdc55842c201388cbea47d3`; Knowledge `990630d40c2e095b6f4d9284adefa7cdd8201dbe`; Motion `e0c79cc5ed1b7bc7e26eb087d6db859e9892b3ba`; Forge `1f806d938541e44b4158fdc7f26c541711670f44`. The parent revision is recorded automatically in each exported release manifest.
+
+## Continuation: censored observation snapshots
+
+On Linux, Python 3.13.5 and Git 2.47.3, Motion commit `89f007756be601ace1cbb7aa0297f4f565428063`
+passed its four tests (no skips). The parent verified all four gitlinks and
+passed its four existing cross-module tests (no skips). No native provider,
+mailbox, calendar or target-device access was exercised. Archive remains pinned
+at its prepared composition commit; GitHub main was independently rechecked
+at `874685617389121d5e37ae2ef496e98577143f21`. The four new remote repositories
+and Archive composition branch were not found. Hosted publication remains held.

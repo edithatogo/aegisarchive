@@ -51,7 +51,7 @@ Use XES for a selected case perspective and OCEL 2.0 for multiple interacting ob
 
 Rust4PM is the selected existing process-mining engine for discovery/conformance beyond the delivered descriptive reports. Its existing dynamic CLI mixes stdout metadata and results; a thin compiled JSON adapter calling its library is the next implementation boundary. It is not built in this handoff because Cargo was unavailable in the execution environment. Mailweft's Rust4PM validation dependency and the user's fork have different versions; do not pretend they are one qualified lock.
 
-Root-cause analysis should first identify a repeated delay, compare variants, stratify by observed workload/resource/context, retain alternative explanations and test a proposed intervention prospectively. Dapane can value qualified resource intervals; Kairos can simulate explicit counterfactual assumptions. Neither converts correlation into causal identification. Open/right-censored tasks and causal inference remain acceptance work.
+Root-cause analysis should first identify a repeated delay, compare variants, stratify by observed workload/resource/context, retain alternative explanations and test a proposed intervention prospectively. Dapane can value qualified resource intervals; Kairos can simulate explicit counterfactual assumptions. Neither converts correlation into causal identification. Explicit right-censored task snapshots are now supported; continuous observation, correction-version evolution and causal inference remain acceptance work.
 
 ## Forge: portability and execution
 

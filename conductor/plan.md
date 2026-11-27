@@ -18,7 +18,7 @@ User acceptance: “incorporate your recommendations”; reusable local search/G
 
 1. Qualify a standard-user Windows machine: approved interpreter, prepared native tools, proxy/certificate policy, executable controls, Codex sandbox, browser runtime and UIA access. Keep an offline profile distinct from a remote-model profile.
 2. Add the thin Rust4PM JSON adapter and test process discovery/conformance against known XES/OCEL fixtures. Qualify Mailweft's native executable and its actual dependency version.
-3. Qualify desktop observation via ActivityWatch and browser/UI providers; preserve pauses, gaps and consent scope. Add open/censored sessions before continuous recording claims.
+3. Qualify desktop observation via ActivityWatch and browser/UI providers; preserve pauses, gaps and consent scope. Explicit right-censored snapshots now pass synthetic tests; continuous capture and correction-version evolution remain open.
 4. Add maintained provider SDKs for live mail/calendar acquisition, bounded backfill/delta windows, expiry/resync, provider-native throttling and read-only OAuth scopes. Reuse Knowledge's transactional tranche state.
 5. Add ICS parsing and recurrence expansion through maintained packages, with timezone/DST/exception tests. Define calendar preferences explicitly.
 6. Add reviewed file/mail/calendar actions with destination-specific preconditions, simulation, idempotency and compensation. Use Forge's same execution boundary.
