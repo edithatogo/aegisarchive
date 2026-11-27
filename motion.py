@@ -134,7 +134,7 @@ def prepare(document):
         previous = when
         if e["kind"] not in KINDS:
             raise ValueError("unknown event kind")
-        if e.get("task") is not None:
+        if "task" in e:
             token(e["task"])
         if e["kind"] == "observation":
             if e.get("state") not in STATES or instant(e.get("until")) <= when or "to_actor" in e:
@@ -309,12 +309,14 @@ def mailweft(executable, expected_hash, raw, envelope):
         raise ValueError("supply an absolute trusted executable and its SHA256")
     if digest(executable.read_bytes()) != expected_hash:
         raise ValueError("executable SHA256 mismatch")
-    # ponytail: trusted subprocess is not an OS sandbox; native qualification remains external.
+    # ponytail: trusted provider; capture is unbounded, size rejection occurs after completion.
     result = subprocess.run([str(executable), "convert-evidence", str(Path(raw).resolve()), str(Path(envelope).resolve())], capture_output=True, timeout=30, check=False)
     if result.returncode or len(result.stdout) > LIMIT:
         raise ValueError("Mailweft failed or exceeded output bound; source diagnostics withheld")
     output = json.loads(result.stdout, object_pairs_hook=unique_pairs)
-    if not isinstance(output, dict) or not isinstance(output.get("conversion", {}).get("log"), dict) or "receipt" not in output:
+    if not isinstance(output, dict) or not isinstance(output.get("conversion"), dict) or not isinstance(output.get("receipt"), dict):
+        raise ValueError("Mailweft did not return conversion and receipt objects")
+    if not isinstance(output["conversion"].get("log"), dict):
         raise ValueError("Mailweft did not return conversion and receipt")
     return {"provider": "mailweft", "executable_sha256": expected_hash, "result": output, "qualification": "configured executable; adapter does not attest provider source or platform"}
 

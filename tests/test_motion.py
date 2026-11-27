@@ -52,6 +52,7 @@ class MotionEndToEnd(unittest.TestCase):
         for change in (lambda d: d["events"].pop(0),
                        lambda d: d["events"][0].update(at="2026-11-28T09:00:00+10:00"),
                        lambda d: d["events"][1].update(task="unstarted"),
+                       lambda d: d["events"][1].update(task=None),
                        lambda d: d["events"][1].update(body="unpermitted content"),
                        lambda d: d["events"][-1].update(kind="task_resume")):
             bad = copy.deepcopy(document)
@@ -90,6 +91,15 @@ class MotionEndToEnd(unittest.TestCase):
             self.assertTrue(result["result"]["receipt"]["synthetic"])
             with self.assertRaises(ValueError):
                 motion.mailweft(str(executable), "0" * 64, "missing", "missing")
+            for payload in ({"conversion": None, "receipt": {}},
+                            {"conversion": {"log": {}}, "receipt": None},
+                            {"conversion": {"log": None}, "receipt": {}},
+                            {"conversion": [], "receipt": {}},
+                            {"conversion": {"log": {}}, "receipt": []}):
+                executable.write_text("#!" + sys.executable + "\nprint(" + repr(json.dumps(payload)) + ")\n")
+                expected = hashlib.sha256(executable.read_bytes()).hexdigest()
+                with self.assertRaises(ValueError):
+                    motion.mailweft(str(executable), expected, "synthetic.eml", "synthetic-envelope.json")
 
 
 if __name__ == "__main__":

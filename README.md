@@ -86,6 +86,11 @@ python motion.py mailweft selected.eml --envelope source-envelope.json \
 
 This calls only `convert-evidence` and preserves the complete conversion and
 receipt. A 30-second timeout, nonzero exit and output-size checks fail explicitly.
+The 8 MiB stdout limit is an acceptance check **after completion**. Stdout and
+stderr are captured without a streaming cap, so a selected provider can consume
+more memory before that check. This is trusted-provider transport, not resource
+confinement or a streaming output bound. Conversion, log and receipt containers
+must be JSON objects; this shape check does not independently validate receipts.
 The executable's SHA256 is required; a source commit is not a substitute for the
 binary hash. The caller must trust the executable: a subprocess with user rights
 is not an OS sandbox, and its descendants/network capabilities are not confined.

@@ -75,3 +75,15 @@ No real desktop/browser recording, task classification accuracy, mailbox/calenda
 read, email send, source rule change, app automation, device install or policy
 change occurred. Open tasks, capture interruptions and causal reasoning remain
 explicit acceptance work rather than inferred completion.
+
+## Independent-review corrections
+
+Explicit `task: null` is rejected by identifier validation; an unbound observation
+omits the field. The regression prevents a null XML attribute during export.
+Mailweft conversion, log and receipt must each be JSON objects before use. Five
+synthetic malformed-provider results (null/wrong-shape containers) are rejected
+as `ValueError`, with no native-provider qualification implied.
+
+The provider output limit is post-completion acceptance only. Captured stdout and
+stderr are not stream-bounded and the trusted executable is not resource-isolated.
+README and capabilities.json retain this limitation explicitly.
