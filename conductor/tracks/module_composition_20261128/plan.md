@@ -103,8 +103,8 @@ if __name__ == '__main__':
     unittest.main()
 ```
 
-- [ ] T2 Make isolated MCP startup and lifecycle discovery coherent. (AC3, AC4)
-  - **Files**: mcp/server.py; tests/test_module_mcp.py (new); docs/MODULE_INTEGRATION.md (new); this track's metadata and evidence.
+- [x] T2 Make isolated MCP startup and lifecycle discovery coherent. (AC3, AC4)
+  - **Files**: mcp/server.py; tests/test_module_mcp.py (new); docs/MODULE_INTEGRATION.md (new); this track's metadata and evidence; conductor/backlog.md (task handoff only).
   - **Change**: Resolve trusted checkout imports explicitly under -I, preserve installed prefixed package imports, remove duplicate hidden job branches, add --data-root for job state and default CDX lookup, and advertise the three implemented job tools. Document exact launch commands, limits and the separate optional native runtime qualification. Keep protocolVersion 2024-11-05.
   - **Verify**:
     ```bash

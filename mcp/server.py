@@ -10,25 +10,21 @@ Licensed under the Apache License, Version 2.0.
 import sys
 import os
 import json
-
-try:
-    from .profile_schema import validate as validate_schema
-except ImportError:
-    from profile_schema import validate as validate_schema
-try:
-    from cli.jobs import JobStore
-except ImportError:
-    JobStore = None
-try:
-    from ..cli.jobs import JobStore
-except ImportError:
-    try:
-        from cli.jobs import JobStore
-    except ImportError:
-        JobStore = None
+import argparse
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if __package__ == "aegisarchive_mcp":
+    from .profile_schema import validate as validate_schema
+    from aegisarchive_cli.jobs import JobStore, STATES
+else:
+    if not __package__:
+        # -I excludes the script directory; admit only this trusted checkout.
+        sys.path.insert(0, REPO_ROOT)
+    from mcp.profile_schema import validate as validate_schema
+    from cli.jobs import JobStore, STATES
+
 PROFILES_DIR = os.path.join(REPO_ROOT, "profiles")
+DATA_ROOT = None
 
 def list_profiles():
     profiles = []
@@ -76,28 +72,15 @@ def search_cdx(query, cdx_path):
     return {"matches": matches, "total_matches": len(matches)}
 
 def handle_tool_call(tool_name, arguments):
+    archive_dir = DATA_ROOT or os.path.join(REPO_ROOT, "archive")
     if tool_name in ('job_start', 'job_status', 'job_transition'):
-        if JobStore is None: return {'error': 'job store unavailable'}
-        store = JobStore(os.path.join(REPO_ROOT, 'archive', 'jobs.sqlite'))
+        store = JobStore(os.path.join(archive_dir, 'jobs.sqlite'))
         try:
             if tool_name == 'job_start': return store.start(arguments.get('spec', {}), arguments.get('run_id'))
             if tool_name == 'job_status': return store.status(arguments.get('run_id', ''))
             return store.transition(arguments.get('run_id', ''), arguments.get('state', ''), arguments.get('event', ''))
-        finally: store.close()
-    if tool_name == "job_start":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.start(arguments.get("spec", {}), arguments.get("run_id"))
-        finally: store.close()
-    elif tool_name == "job_status":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.status(arguments.get("run_id", ""))
-        finally: store.close()
-    elif tool_name == "job_transition":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.transition(arguments.get("run_id", ""), arguments.get("state", ""), arguments.get("event", ""))
+        except (KeyError, ValueError):
+            return {'error': 'Invalid job request'}
         finally: store.close()
     elif tool_name == "list_profiles":
         return {"profiles": list_profiles()}
@@ -106,14 +89,13 @@ def handle_tool_call(tool_name, arguments):
         query = arguments.get("query", "")
         cdx_path = arguments.get("cdx_path", "")
         if not cdx_path:
-            # Look in ./archive
-            archive_dir = os.path.join(REPO_ROOT, "archive")
+            # Look in the caller-selected writable archive directory.
             if os.path.isdir(archive_dir):
                 cdxs = [os.path.join(archive_dir, f) for f in os.listdir(archive_dir) if f.endswith(".cdx")]
                 if cdxs:
                     cdx_path = sorted(cdxs)[-1]
         if not cdx_path or not os.path.isfile(cdx_path):
-            return {"error": "No CDX index file specified or found in ./archive."}
+            return {"error": "No CDX index file specified or found in the selected data root."}
         return search_cdx(query, cdx_path)
 
     elif tool_name == "validate_profile":
@@ -191,6 +173,41 @@ def _dispatch_request(req):
                             },
                             "required": ["profile_json"]
                         }
+                    },
+                    {
+                        "name": "job_start",
+                        "description": "Record a queued capture job; does not execute a capture.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "spec": {"type": "object", "properties": {"profile_id": {"type": "string"}},
+                                         "required": ["profile_id"]},
+                                "run_id": {"type": "string"}
+                            },
+                            "required": ["spec"]
+                        }
+                    },
+                    {
+                        "name": "job_status",
+                        "description": "Read a recorded job's lifecycle state.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"run_id": {"type": "string"}},
+                            "required": ["run_id"]
+                        }
+                    },
+                    {
+                        "name": "job_transition",
+                        "description": "Update a recorded job state; does not run or stop a worker.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "run_id": {"type": "string"},
+                                "state": {"type": "string", "enum": sorted(STATES)},
+                                "event": {"type": "string"}
+                            },
+                            "required": ["run_id", "state"]
+                        }
                     }
                 ]
             }
@@ -203,6 +220,7 @@ def _dispatch_request(req):
             "jsonrpc": "2.0",
             "id": req_id,
             "result": {
+                "isError": "error" in tool_result,
                 "content": [
                     {
                         "type": "text",
@@ -253,8 +271,13 @@ def process_line(line):
     response = handle_request(req)
     return None if response is None else json.dumps(response) + "\n"
 
-def main():
+def main(argv=None):
     """Stdio JSON-RPC 2.0 loop for Model Context Protocol."""
+    global DATA_ROOT
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-root", type=os.path.abspath,
+                        help="Writable archive directory (default: archive/ beside the application)")
+    DATA_ROOT = parser.parse_args(argv).data_root
     while True:
         line = sys.stdin.readline()
         if not line:
