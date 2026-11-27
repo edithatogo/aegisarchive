@@ -5,11 +5,11 @@ A modular local workbench for preserving evidence, understanding files and work,
 | Module | Owns | Runnable now |
 | --- | --- | --- |
 | AegisArchive | Capture, WARC/CDX, provenance, text extraction, local model/retrieval primitives | Existing application; composition fixes keep capture state outside immutable code and make isolated MCP startup coherent |
-| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, EML/normalized/Graph-page imports, durable cursors, lexical graph retrieval, optional real embeddings, review-only proposals |
+| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, read-only Graph/Gmail/Google Calendar adapters, transactional FTS5, optional real embeddings, observed calendar windows, review-only proposals |
 | Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Validated observations, manual corrections, ActivityWatch import, XES/OCEL 2.0 and descriptive reports; hash-gated Mailweft adapter |
 | Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
 
-This is a working local foundation. Live mailbox acquisition, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus GraphRAG, native Rust4PM and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
+This is a working local foundation. Live OAuth/account qualification, offline ICS recurrence, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native Rust4PM and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Start
 
@@ -38,6 +38,22 @@ python -I -B workbench.py --data-root /private/aegis-data run forge -- run /priv
 
 Forge fixes Codex's workspace sandbox and non-escalating approval flags. Ordinary commands retain the caller's permissions. Use the pinned Playwright, Robot Framework/RPA.Windows or pywinauto providers for browser/desktop workflows after native qualification. They are not silently installed or run. Local coding can use a permitted remote provider; completely offline coding additionally requires a qualified local inference engine and suitable model. Archive's small retrieval models are not automatically qualified coding models.
 
+## Shared evidence and search
+
+Explicitly select one or more collections and/or a saved Archive catalogue under the suite's `aegisarchive/` data directory. Each scope retains its own ranking and source citations. Archive is queried through its read-only policy-aware `SearchIndex`, never copied into a stale common cache. No unselected collection is enumerated or searched.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data search "review" --collection demo --collection project
+python -I -B workbench.py --data-root /private/aegis-data search "reference" --archive-catalogue /private/aegis-data/aegisarchive/catalogue.sqlite
+```
+
+Motion's normal command emits a completion receipt to stdout; keep that selected JSON outside application source. `index-evidence --motion-receipt` checks all four original run file hashes and imports only observational summaries into an explicitly selected Knowledge collection. Forge's `--forge-plan-id` reads the selected operation's actual receipt from its local read-only ledger; no command, prompt or stdout is imported or executed. These are operator-selected local evidence snapshots, not signed attestations. Motion snapshots remain historical evidence; withdraw them explicitly if needed. No source changes are inferred or performed.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --motion-receipt /private/run-receipt.json
+python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --forge-plan-id REVIEWED_PLAN_SHA256
+```
+
 ## Maintenance and agent workflows
 
 ```sh
@@ -45,7 +61,7 @@ python -I -B workbench.py --data-root /private/aegis-data maintain
 python -B -m unittest discover -s tests -v
 ```
 
-Maintenance reports integrity, capability and collection health. It does not alter personal sources or reset operation receipts. Three repository skills cover maintaining the suite, understanding selected tranches, and evidence-based process improvement. They reuse the same CLI contracts, source revisions and acceptance evidence. The scheduled CI workflow reports drift; it cannot auto-merge repairs or mutate user data.
+Maintenance reports integrity, capability and collection health. It does not alter personal sources or reset operation receipts. The default is read-only; `maintain --repair-derived` explicitly reconstructs inconsistent Knowledge FTS5 indexes only after authoritative health checks. It never resets a source database or provider cursor. Three repository skills cover maintaining the suite, understanding selected tranches, and evidence-based process improvement. They reuse the same CLI contracts, source revisions and acceptance evidence. The scheduled CI workflow reports drift; it cannot auto-merge repairs or mutate user data.
 
 ## Repository and distribution workflow
 

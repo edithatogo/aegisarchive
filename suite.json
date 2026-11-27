@@ -3,13 +3,53 @@
   "name": "aegis-workbench",
   "description": "Local evidence, process understanding and explicit automation through reusable modules.",
   "core_python": ">=3.12",
-  "archive_runtime_requirement": ">=3.15.2,<3.16; tested locally on 3.12.14, qualification remains separate",
+  "archive_runtime_requirement": ">=3.15.2,<3.16; R4 native-free integration tested on 3.13.5, target qualification remains separate",
   "modules": {
-    "archive": {"path": "modules/aegisarchive", "entrypoint": "cli/launch.py", "role": "capture, provenance, extraction, hybrid retrieval, local models"},
-    "knowledge": {"path": "modules/aegis-knowledge", "entrypoint": "knowledge.py", "role": "files, mail/calendar tranches, sourced graph and organisation proposals"},
-    "motion": {"path": "modules/aegis-motion", "entrypoint": "motion.py", "role": "task observations, XES/OCEL, duration accounting, process evidence"},
-    "forge": {"path": "modules/aegis-forge", "entrypoint": "forge.py", "role": "portable tool preparation, coding-agent adapter and reviewed command execution"}
+    "archive": {
+      "path": "modules/aegisarchive",
+      "entrypoint": "cli/launch.py",
+      "role": "capture, provenance, extraction, hybrid retrieval, local models"
+    },
+    "knowledge": {
+      "path": "modules/aegis-knowledge",
+      "entrypoint": "knowledge.py",
+      "role": "files, incremental mail/calendar acquisition, transactional FTS5, sourced graph and organisation proposals"
+    },
+    "motion": {
+      "path": "modules/aegis-motion",
+      "entrypoint": "motion.py",
+      "role": "task observations, XES/OCEL, duration accounting, process evidence"
+    },
+    "forge": {
+      "path": "modules/aegis-forge",
+      "entrypoint": "forge.py",
+      "role": "portable tool preparation, coding-agent adapter and reviewed command execution"
+    }
   },
-  "standards": {"archive": ["WARC 1.1", "CDX-11"], "events": ["XES", "OCEL 2.0", "CloudEvents 1.0 envelope"], "interfaces": ["JSON Schema 2020-12", "JSON-RPC 2.0", "MCP through Archive"], "calendar": ["RFC 5545 provider contract", "Microsoft Graph delta"], "integrity": ["SHA-256", "Git gitlinks", "SPDX license identifiers"]},
-  "status": "implemented_local_foundation_with_optional_provider_and_native_acceptance_gates"
+  "standards": {
+    "archive": [
+      "WARC 1.1",
+      "CDX-11"
+    ],
+    "events": [
+      "XES",
+      "OCEL 2.0",
+      "CloudEvents 1.0 envelope"
+    ],
+    "interfaces": [
+      "JSON Schema 2020-12",
+      "JSON-RPC 2.0",
+      "MCP through Archive"
+    ],
+    "calendar": [
+      "RFC 5545 provider contract",
+      "Microsoft Graph delta"
+    ],
+    "integrity": [
+      "SHA-256",
+      "Git gitlinks",
+      "SPDX license identifiers"
+    ]
+  },
+  "status": "local_knowledge_and_shared_evidence_expanded; live_oauth_native_models_and_device_acceptance_held"
 }

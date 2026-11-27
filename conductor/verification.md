@@ -72,3 +72,11 @@ provider was exercised. External XES/OCEL validators were not rerun because
 exporters are unchanged. New hosted repositories, publication/CI and actual
 standard-user device acceptance remain open. Archive records local repair
 completion as T3; its hosted acceptance remains T4.
+
+## Revision 4 — Knowledge and shared evidence
+
+Linux / Python 3.13.5. Knowledge 18 tests passed, zero skips. Five new tests initially failed (missing functions/old record bound); the damaged-index negative control also failed before the refusal guard. Verified Graph scope/continuation, Gmail baseline/history/deletion and account checks, Google Calendar terminal sync token, 2,002-record FTS scale, current revision withdrawal, complete-scan missing proposals, and observed calendar union. Optional parser test verified explicit unsupported/failed status, not actual PDF/Office extraction.
+
+Parent: six tests passed in the combined invocation before the tool timeout, and the existing seventh cross-module test passed separately (14.020 s). Tests include selected Motion and Forge evidence, tamper refusal, unselected collection exclusion, live Archive policy withdrawal, explicit derived-index repair with authoritative table rows unchanged, and existing integrity/replay tests. No hosted or independent reviewer acceptance claimed.
+
+Native iCalendar packages were unavailable (PyPI acquisition failed); no custom recurrence parser added. Graph/Gmail/Google Calendar HTTP protocol logic was exercised with synthetic provider responses only. No real credentials, native accounts or actual model/device runs.

@@ -58,3 +58,19 @@ User instruction: "Incorporate your recommendations." All six confirmed review f
 - [x] Independently review repairs and rerun affected local acceptance. Commit children before updating parent gitlinks.
 
 Learning: test the actual startup path against the complete immutable inventory, including interpreter side effects; extractor failure is a transaction boundary, not an empty successful body. Keep optional/native/hosted gates separate from local repair completion. Exact verification and child revisions are recorded in verification.md and the exported manifest.
+
+## R4 Knowledge and cross-module delivery
+
+User request: complete Knowledge, then identify and implement shared capabilities.
+
+- [x] Knowledge: local lexical scale, missing-file review, optional document-worker integration, calendar interval analysis and bounded read-only REST acquisition paths.
+- [x] Parent: explicit federated Archive/Knowledge query, retaining Archive's live eligibility policy and per-scope ranks.
+- [x] Parent: receipt-bound Motion summaries and selected Forge outcome import via existing Knowledge tranche schema. No workflow execution or personal-source modification.
+- [x] Parent: read-only derived-index health and explicitly requested FTS rebuild; verification before repair and authoritative rows conserved.
+- [ ] Live consent/client setup, actual Graph/Gmail/Google Calendar acceptance and explicit resync/reconciliation.
+- [ ] Offline iCalendar recurrence and exception expansion through qualified provider packages (not available locally).
+- [ ] Exact Archive document parser wheelhouse, real local embedding/reranking/generation, and retrieval evaluation on held-out representative corpora.
+- [ ] Reviewed file/mail/calendar writes with provider-specific compensation; UI/browser automation and native Windows acceptance remain outside this local tranche.
+- [ ] Hosted publication / CI remain open.
+
+Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5 for Knowledge's private authoritative collection, preserve Archive's policy-aware FTS and hybrid model primitives, and federate without materializing a second Archive cache. Existing transaction/receipt contracts transfer observed summaries from Motion and Forge. Cross-module opportunities remaining: unified provenance links, policy-safe lifecycle/withdrawal propagation for mutable snapshots, incremental model derivatives, common telemetry and benchmarks, and approved workflow execution with verified effects.

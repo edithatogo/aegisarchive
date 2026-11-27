@@ -2,6 +2,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,73 @@ class Integration(unittest.TestCase):
             self.assertEqual(report['specversion'], '1.0')
             self.assertTrue(report['data']['doctor']['suite']['ok'])
             self.assertEqual(database.read_bytes(), before)
+
+    def test_selected_cross_module_evidence_and_federated_search(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory); data=base/'data'
+            def call(*args, expected=0):
+                r=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*args],
+                    capture_output=True,text=True,timeout=30)
+                self.assertEqual(r.returncode,expected,r.stderr+r.stdout)
+                return json.loads(r.stdout) if r.returncode==0 else r.stderr+r.stdout
+            motion=call('run','motion','--','analyse',str(ROOT/'modules/aegis-motion/fixtures/synthetic.json'),'--run-id','demo')
+            receipt=base/'motion-receipt.json';receipt.write_text(json.dumps(motion))
+            indexed=call('index-evidence','--collection','selected','--observed-at','2026-01-01T00:00:00Z','--motion-receipt',str(receipt))
+            self.assertGreater(indexed['records'],0)
+            self.assertTrue(call('index-evidence','--collection','selected','--observed-at','2026-01-01T00:00:00Z','--motion-receipt',str(receipt))['replayed'])
+            report=Path(motion['directory'])/'report.json';report.write_text('{}')
+            self.assertIn('motion_receipt_hash_mismatch',call('index-evidence','--collection','selected','--observed-at','2026-01-01T00:00:00Z','--motion-receipt',str(receipt),expected=2))
+            workspace=base/'workspace';workspace.mkdir();plan_path=base/'plan.json'
+            plan=call('run','forge','--','plan','--workspace',str(workspace),'--output',str(plan_path),'--',sys.executable,'-c','pass')
+            call('run','forge','--','run',str(plan_path),'--execute','--expect-plan',plan['plan_id'])
+            call('index-evidence','--collection','selected','--observed-at','2026-01-01T00:00:00Z','--forge-plan-id',plan['plan_id'])
+            selected=base/'files';selected.mkdir();(selected/'private.txt').write_text('private sentinel')
+            call('run','knowledge','--','--collection','not-selected','scan',str(selected),'--observed-at','2026-01-01T00:00:00Z')
+            result=call('search','succeeded','--collection','selected')
+            self.assertEqual([x['scope'] for x in result['scopes']],['knowledge:selected'])
+            self.assertEqual(result['scopes'][0]['hits'][0]['uri'],'urn:aegis:forge:'+plan['plan_id'])
+            self.assertFalse(call('search','private sentinel','--collection','selected')['scopes'][0]['hits'])
+
+    def test_federated_archive_uses_current_policy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory);data=base/'data';archive=data/'aegisarchive';archive.mkdir(parents=True)
+            db=archive/'catalogue.sqlite'
+            script="""from portable.document_catalogue import Catalogue
+from portable.document_search import SearchIndex
+from portable.document_extract import extract
+import sys
+c=Catalogue(sys.argv[1]); r=c.register('https://example.invalid/source',b'archiveneedle','text/plain',handling='public'); print(r)
+SearchIndex(c).add(extract(b'archiveneedle'),r['source_id'],r['revision_id']);c.close()
+"""
+            r=subprocess.run([sys.executable,'-B','-c',script,str(db)],cwd=ROOT/'modules/aegisarchive',capture_output=True,text=True)
+            self.assertEqual(r.returncode,0,r.stderr)
+            def search():
+                p=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),'search','archiveneedle','--archive-catalogue',str(db)],capture_output=True,text=True,timeout=30)
+                self.assertEqual(p.returncode,0,p.stderr+p.stdout);return json.loads(p.stdout)
+            self.assertEqual(len(search()['scopes'][0]['hits']),1)
+            script="from portable.document_catalogue import Catalogue,source_identity;import sys;c=Catalogue(sys.argv[1]);c.set_handling(source_identity('https://example.invalid/source'),'revoked',reason='synthetic withdrawal');c.close()"
+            r=subprocess.run([sys.executable,'-B','-c',script,str(db)],cwd=ROOT/'modules/aegisarchive',capture_output=True,text=True)
+            self.assertEqual(r.returncode,0,r.stderr)
+            self.assertEqual(search()['scopes'][0]['hits'],[])
+
+    def test_explicit_derived_repair_does_not_modify_authoritative_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory); data=base/'data'; source=base/'files';source.mkdir();(source/'one.txt').write_text('needle')
+            def call(*args, expected=0):
+                r=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*args],capture_output=True,text=True,timeout=30)
+                self.assertEqual(r.returncode,expected,r.stderr+r.stdout)
+                return json.loads(r.stdout)
+            call('run','knowledge','--','--collection','test','scan',str(source),'--observed-at','2026-01-01T00:00:00Z')
+            db=sqlite3.connect(data/'knowledge/test/state.sqlite3')
+            before={t:db.execute('SELECT * FROM '+t).fetchall() for t in ('records','versions','checkpoints','batches')}
+            db.execute('DELETE FROM lexical_index');db.commit();db.close()
+            report=call('maintain',expected=2)
+            self.assertTrue(any(x['kind']=='derived_index_inconsistent' for x in report['findings']))
+            fixed=call('maintain','--repair-derived')
+            self.assertEqual(len(fixed['derived_repairs']),1)
+            db=sqlite3.connect(data/'knowledge/test/state.sqlite3')
+            self.assertEqual({t:db.execute('SELECT * FROM '+t).fetchall() for t in before},before);db.close()
+            self.assertEqual(len(call('search','needle','--collection','test')['scopes'][0]['hits']),1)
 
     def test_failed_integrity_never_invokes_child(self):
         with patch.object(workbench, 'verify', return_value={'ok': False, 'failures': [{'reason': 'changed'}]}), \
