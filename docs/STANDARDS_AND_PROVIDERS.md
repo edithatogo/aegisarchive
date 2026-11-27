@@ -9,7 +9,7 @@
 | Case-centric log | [XES IEEE 1849](https://www.xes-standard.org/) | Motion exporter structurally checked against published XSD with negative control |
 | Object-centric log | [OCEL 2.0 JSON](https://www.ocel-standard.org/specification/formats/json/) | Motion exporter structurally checked; exact qualification provenance retained in child |
 | Event envelope | [CloudEvents 1.0.2](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) | Parent maintenance can emit structured JSON envelope; no custom event broker |
-| Typed module exchange | [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) | Source tranche and artifact-reference schemas; domain fields remain Aegis contracts |
+| Typed module exchange | [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) | Source tranche schema; domain fields remain Aegis contracts. Native artifacts retain their existing provenance; a shared reference schema is deferred until an adapter consumes it. |
 | Agent tools | JSON-RPC 2.0 / MCP | Existing Archive stdio interface; its declared protocol revision is preserved |
 | Email | RFC 5322 / MIME | Python email parser; optional Mailweft evidence semantics |
 | Calendar | [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545) | Provider contract, not a custom recurrence parser; ICS runtime support remains open |

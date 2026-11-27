@@ -43,3 +43,18 @@ Reuse before adding code. Capture one concrete failure, scope the owner module, 
 Repository skills were initialized and validated with the skill-creator helpers as project assets (no personal skill installation). A fresh-context agent used the process-improvement skill on the synthetic Motion fixture, verified all four output hashes and 11 event identities, retained the correction trail, and produced a bounded hypothesis/holdout proposal without invoking native providers or editing source. Basic workflow passed; causality and native mining were correctly left unresolved.
 
 Local acceptance uses Python 3.12.14/Linux and Node 24.22.3 for Archive. Archive's declared Python 3.15.2 and actual managed-device behavior remain separate gates. Record claims at the scope the evidence supports.
+
+## Accepted Ponytail review repairs — 28 November 2026
+
+User instruction: "Incorporate your recommendations." All six confirmed review findings have local repairs:
+
+- [x] Archive's packaged --verify invokes its existing complete package verifier, refuses missing manifests without falling back to a source subset, and refuses empty source templates. Local imports do not write bytecode before verification.
+- [x] Knowledge rejects failed body extraction before committing Graph records or checkpoints.
+- [x] HTML-only EML bodies reuse Archive extraction while multipart alternatives prefer plain text.
+- [x] Scans rooted at or beneath the private data directory are refused; ancestor scans still exclude it.
+- [x] The Windows fallback interpreter is ../runtime/python/python.exe beside the immutable application. Explicit AEGIS_PYTHON remains supported; actual Windows execution still needs native qualification.
+- [x] ActivityWatch validates input types before string/object operations and returns structured errors without creating output runs.
+- [x] Apply the five small cleanup recommendations: defer the unused artifact-reference schema, use hashlib.file_digest in parent and Forge, remove redundant Motion UTC checking, remove the unused parent import. No new dependency or shared extraction framework.
+- [x] Independently review repairs and rerun affected local acceptance. Commit children before updating parent gitlinks.
+
+Learning: test the actual startup path against the complete immutable inventory, including interpreter side effects; extractor failure is a transaction boundary, not an empty successful body. Keep optional/native/hosted gates separate from local repair completion. Exact verification and child revisions are recorded in verification.md and the exported manifest.

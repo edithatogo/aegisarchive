@@ -37,3 +37,38 @@ mailbox, calendar or target-device access was exercised. Archive remains pinned
 at its prepared composition commit; GitHub main was independently rechecked
 at `874685617389121d5e37ae2ef496e98577143f21`. The four new remote repositories
 and Archive composition branch were not found. Hosted publication remains held.
+
+## Revision 3: accepted Ponytail repairs
+
+Date: 28 November 2026 (Australia/Brisbane). Runtime: Linux, Python 3.12.14,
+Git 2.56.1; Archive JavaScript tests used Node 24.22.3.
+
+| Scope | Result |
+| --- | --- |
+| Archive actual-process regressions | 15 focused composition/packaging tests passed. Unchanged relocated package starts with --verify even without -B; changed/missing files, missing/empty package manifests and empty source checksum templates refuse. |
+| Archive final full baseline | 395 Python tests OK with 12 existing capability skips; 19 station tests passed; 96 JavaScript tests passed. Leak, profile, compilation, help and whitespace checks passed. |
+| Knowledge | 10 tests passed, zero skips. Three new tests failed first; final checks include real HTML-only EML search, plain preference, malformed-body refusal, whole-page Graph atomic failure and private-root exclusion. |
+| Motion | 4 tests passed, zero skips. Extended the existing negative test with three failing-before-repair ActivityWatch type cases; each now produces JSON ValueError/exit 2 with no output directory. Censoring/export behavior is unchanged. |
+| Forge | Existing 4 tests passed, zero skips after replacing the hash loop with hashlib.file_digest; execution/receipt guards unchanged. |
+| Parent | Four gitlinks verified and all 4 cross-module/integrity tests passed. |
+| Independent review | Knowledge repair accepted after additional canonical-path controls. Archive/parent reviewer found startup bytecode writes, which were reproduced and repaired; independent fresh-package recheck then found zero .pyc files and an unchanged manifest. |
+
+The interpreter fallback now points outside application inventory at
+../runtime/python/python.exe. Its batch execution on Windows remains unqualified;
+the package's relocated native-free acceptance is recorded with delivery artifacts.
+The unused future artifact-reference schema was removed; the implemented tranche
+schema remains. The five recommended cuts remove 29 source/schema lines before
+counting the separate defect guards and regressions.
+
+Current child revisions:
+
+- Archive: 31f3b1a739369992d3aeb5c19574de29847d5267
+- Knowledge: 8bf456b9055b853ecf185f8093349b862f0c0778
+- Motion: 4e2700a648ff1e1bb3f726f1c1b0fab1b58abe83
+- Forge: f0ab5cf00e9baa231c6fcbfdb76d29616b6aa83e
+
+No personal source data, live account, model inference or native automation
+provider was exercised. External XES/OCEL validators were not rerun because
+exporters are unchanged. New hosted repositories, publication/CI and actual
+standard-user device acceptance remain open. Archive records local repair
+completion as T3; its hosted acceptance remains T4.

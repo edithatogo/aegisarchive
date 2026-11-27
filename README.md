@@ -26,7 +26,7 @@ python -I -B workbench.py --data-root /private/aegis-data run archive -- --no-br
 
 The example Graph page is synthetic and does not contact Microsoft. Motion refuses to overwrite an existing run ID. For Archive, the parent maps the suite data root to its `aegisarchive/` child directory. Other modules use their own named directories beneath the suite root.
 
-`START_LINUX.sh` runs the capability doctor. On Windows, set `AEGIS_PYTHON` to an approved interpreter or prepare `runtime/python/python.exe`; then run `START_WINDOWS.cmd`. Executable presence does not prove corporate policy, UIA access, browser permission, hardware suitability or agent sandbox support.
+`START_LINUX.sh` runs the capability doctor. On Windows, set `AEGIS_PYTHON` to an approved interpreter outside the application, or prepare `../runtime/python/python.exe` beside the application directory; then run `START_WINDOWS.cmd`. For example, keep `Aegis/application/workbench.py` and `Aegis/runtime/python/python.exe` in sibling directories. Move their common `Aegis` directory together to retain the relative launcher path. The exported application's inventory remains immutable; do not place runtimes inside it. Executable presence does not prove corporate policy, UIA access, browser permission, hardware suitability or agent sandbox support.
 
 ## Portable coding and automation
 
