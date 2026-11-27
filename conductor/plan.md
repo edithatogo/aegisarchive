@@ -27,3 +27,17 @@ User authorization: “Incorporate your recommendations.” The review identifie
 - [x] Exercise real EML CLI ingestion/search, malformed-body refusal, whole-page Graph rollback, both protected scan roots and the allowed ancestor scan.
 
 Red: `python3 -B -m unittest discover -s tests -v` ran ten tests before implementation; the three new regressions failed with four assertion failures (the protected-root test covers two roots), while the seven existing tests passed. Green: the same command passed all ten tests with zero skips on Python 3.12.14/Linux. Source and provider scope are unchanged; no live data or optional native provider was accessed. These checks do not qualify native target devices or a live Outlook synchroniser.
+
+## R4 local expansion
+
+- [x] Transactional SQLite FTS5 lexical index, derived-only repair, active/revision join, source graph expansion and 2,002-record regression; 10,000-record configured ceiling, not a benchmark at that ceiling. Optional vector path keeps 2,000 cap.
+- [x] Complete eligible-enumeration missing-file review and per-page extraction coverage; reuse explicitly selected Archive PDF/DOCX/XLSX provider worker.
+- [x] Read-only official REST Graph, Gmail and Google Calendar acquisition adapters with synthetic page/checkpoint/withdrawal controls. No consent creation, credentials, live queries or cloud writes tested.
+- [x] Calendar interval union and candidate gaps with buffers.
+- [ ] Qualify actual approved OAuth client, account/tenant identity, native provider requests, bounded resync and live pagination; expired tokens stop.
+- [ ] Qualify exact Archive optional document wheelhouse and native inference; installed local versions do not match the declared Archive parser pins.
+- [ ] RFC 5545 offline recurrence: `icalendar`/`recurring-ical-events` not available in this environment; no bespoke parser introduced.
+- [ ] Model extraction/reranking/generative GraphRAG evaluation and held-out relevance benchmarks; current graph is explicit sourced metadata.
+- [ ] Destination-specific approved actions, reversibility, and native account/device acceptance.
+
+Tests: preimplementation 5 new cases failed; after local additions 18 total tests passed on Linux/Python 3.13.5. Additional damaged-index regression failed before the refusal guard. Source scopes are synthetic; no personal data.
