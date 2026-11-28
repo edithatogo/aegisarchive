@@ -126,3 +126,16 @@ The first command was the failing pre-repair check. After the repair, the full
 suite passed all four tests with no skips; the diff check passed. No native
 provider, managed-device, live recording or additional schema qualification
 was performed. Existing capability limits remain in force.
+
+## R5 revisioned recording and descriptive conformance
+
+Linux / Python 3.13.5: `python -B -m unittest discover -s tests -v`: eight
+tests passed, zero skips. New tests initially failed before implementation.
+Current-head retry and variant-summary regressions also failed before repair.
+Verified historical analysis, stale revision refusal, correction retention,
+corruption detection, typed object links, procedure/lifecycle separation, missing
+and right-censored case holds, selected-window GET/minimisation on synthetic
+loopback server. No native ActivityWatch, Mailweft or Rust4PM process ran.
+Cargo and native providers were unavailable. Existing external schema checks
+were not rerun for new links: structural tests only. No real desktop capture,
+causal inference or live account access.

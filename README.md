@@ -6,8 +6,8 @@ reviewable report, case-centric XES and object-centric OCEL 2.0 JSON.
 
 ## Run
 
-The runtime uses Python's standard library. Python 3.12.14 was exercised here;
-newer interpreters should run the same checks before promotion.
+The runtime uses Python's standard library. Python 3.13.5 was exercised for R5; the original checks used 3.12.14.
+Target interpreters must run the same checks before promotion.
 
 ```sh
 python motion.py analyse fixtures/synthetic.json --data-root /path/to/user-data --run-id example
@@ -15,10 +15,12 @@ python -m unittest discover -s tests -v
 ```
 
 `--data-root` is the suite-wide writable root, followed by `AEGIS_DATA_ROOT`, then
-`~/.aegis-workbench`. Motion writes only `<root>/motion/<run-id>`. Existing run
+`~/.aegis-workbench`. Motion writes reports under `<root>/motion/<run-id>` and explicit recording histories under
+`<root>/motion-sessions/<session>.sqlite3`. Existing run
 directories are never overwritten. Keep the data root outside source/app trees.
 The parent dispatcher passes the root explicitly. No installation, service,
-desktop hook, browser extension, mailbox connection or network call is performed.
+desktop hook, browser extension or mailbox connection is performed. Only the
+explicit `collect-activitywatch` command makes bounded loopback GET requests.
 
 Each completed run contains `events.json`, `report.json`, `events.ocel.json` and
 `events.xes`; stdout returns their SHA256 digests and output location. An interrupted
@@ -41,7 +43,7 @@ completion for other cases. The original event view and report retain the cutoff
 XES/OCEL contain only observed events, without invented completion events. Use
 the report alongside these exports for censoring-aware analysis. Without a cutoff,
 unfinished tasks still fail; no heartbeat or system clock is treated as completion.
-Continuous capture and correction-version evolution remain separate work.
+Revisioned sessions preserve successive corrected views. Native continuous recording remains separate work.
 
 Manual events are `task_start`, `task_pause`, `task_resume`, `task_complete` and
 `handoff`. An observation has explicit `at` and `until` endpoints and a state:
@@ -68,6 +70,49 @@ handoffs and waiting. A waiting flag produces an **observational hypothesis** fo
 review; it never proves a cause. These are simple aggregations, not a new process
 mining or causal-inference engine.
 
+## Record, review and compare
+
+Record a cumulative JSON document containing explicit `snapshot_at` and original
+ordered events. Use a new session and `--expect-revision none` for its first
+snapshot; use the returned SHA-256 as the expected predecessor thereafter.
+
+```sh
+python motion.py record /private/initial.json --session study --expect-revision none --data-root /private/aegis-data
+python motion.py record /private/next.json --session study --expect-revision PREVIOUS_SHA256 --data-root /private/aegis-data
+python motion.py health-session study --data-root /private/aegis-data
+python motion.py analyse-session study --expect-revision SELECTED_SHA256 --reference /private/reviewed-reference.json --data-root /private/aegis-data
+```
+
+SQLite preserves each canonical snapshot and predecessor in a transaction. Exact
+retries are idempotent; conflicting revisions refuse. The original event prefix is
+append-only; change earlier observations through reviewed corrections. Start a
+separate session for historical backfill. Existing corrections cannot disappear
+silently; an explicit reviewed replacement can restore original evidence. Cutoffs
+cannot regress. Full snapshots are bounded at 8 MiB and 10,000 events, with 100
+revisions per session. The health check reads hashes and predecessor links without
+repairing authoritative history. This detects internal inconsistency, not a malicious
+rewrite of the entire database or deletion of its last row; retain verified backups.
+No background capture or scheduler starts.
+
+A reviewed `step` event describes a procedure step during an active task; it is
+not a completion or elapsed-time measurement. Additional typed object relationships
+are explicit declarations, preserved as qualified links in OCEL and metadata in
+XES. See `tests/test_recording.py` for the synthetic example. No executable selectors
+or typed text are recorded.
+
+A reviewed reference is a separate JSON document:
+
+```json
+{"schema_version":"aegis-motion-reference/1","cases":["request-1"],"activities":["Review request","File result"]}
+```
+
+`--reference` with `analyse` or `analyse-session` reports matches, first sequence
+differences, missing/open-task/tied cases as not assessable, directly-follows counts,
+waiting evidence and descriptive variant-level task sums. Overlapping task sums are
+not wall-clock duration or person-time. Competing explanations are candidates for
+investigation, not causal evidence. The report hashes the reference. This is exact
+sequence comparison, not Petri-net conformance or causal identification.
+
 ## Existing providers
 
 ### ActivityWatch file import
@@ -82,8 +127,28 @@ supports one `currentwindow`/`afkstatus` bucket or a `buckets` mapping, with pos
 intervals no longer than one day. It converts timezone offsets to UTC and drops
 window titles, URLs, application names, file paths, hostnames and project names.
 It creates observations only: no semantic task, case linkage or work completion
-is inferred. No ActivityWatch process is started and no local HTTP API is queried.
+is inferred. File import starts no ActivityWatch process and makes no HTTP requests.
 Its collector remains optional and requires actual managed-device qualification.
+
+### Selected ActivityWatch loopback window
+
+Use an already-running approved server and an explicit selection:
+
+```json
+{"buckets":["selected-afk-bucket"],"start":"2026-11-28T09:00:00Z","end":"2026-11-28T10:00:00Z"}
+```
+
+```sh
+python motion.py collect-activitywatch /private/window.json --actor local-user --provider-version OPERATOR_VERSION --data-root /private/aegis-data
+```
+
+Uses GET on numeric loopback only (default port 5600; no proxy or redirects).
+An explicitly configured approved server can use the local environment variable
+`AEGIS_ACTIVITYWATCH_TOKEN`; do not store it in a fixture. Select at most eight
+buckets and one day. Bounded responses, clipping and content minimisation retain
+only positive observations, not raw titles, applications, URLs or host names.
+Returned intervals do not establish complete watcher coverage. The loopback
+protocol was exercised against a synthetic server, not native ActivityWatch.
 
 ### Mailweft evidence conversion
 
