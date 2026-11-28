@@ -54,3 +54,19 @@ class SharedModel(unittest.TestCase):
                 self.assertEqual(c.db.execute('SELECT count(*) FROM vectors').fetchone()[0],0)
                 self.assertEqual(next(iter(c.active().values()))['text'],'revised')
             finally:c.close()
+
+    def test_withdrawal_during_query_does_not_return_stale_hit(self):
+        with tempfile.TemporaryDirectory() as data:
+            c=k.Collection(data,'test',ROOT.parent/'aegisarchive')
+            try:
+                r={'id':'one','kind':'note','uri':'urn:test:one','title':'one','text':'water'}
+                c.ingest(k.new_batch(c,'fixture',[r],WHEN))
+                c.embed(encoder=Encoder(),model=MODEL)
+                class Withdrawing(Encoder):
+                    def encode(self,text,query=False):
+                        c.ingest(k.new_batch(c,'fixture',[],WHEN,removed=['one']))
+                        return [1,0]
+                with self.assertRaisesRegex(ValueError,'records_changed_during_search'):
+                    c.search('water',encoder=Withdrawing(),model=MODEL)
+                self.assertFalse(c.active())
+            finally:c.close()

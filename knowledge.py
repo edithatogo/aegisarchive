@@ -299,6 +299,8 @@ class Collection:
                             seen.add(encoded)
             related = sorted({edge['document'] for edge in edges} - seed_ids)[:limit]
             selected = [(hit['id'], hit['score'], 'ranked') for hit in ranked] + [(key, None, 'graph_neighbor') for key in related]
+            if {r[0]:r[1] for r in self.db.execute('SELECT id,revision FROM records WHERE active=1')} != {key:value['revision'] for key,value in records.items()}:
+                raise ValueError('records_changed_during_search')
             return {'mode': 'lexical_vector_graph', 'model_sha256': fingerprint,
                     'generation': 'not_requested', 'active_records': len(records),
                     'hits': [{'id': key, 'revision': records[key]['revision'], 'uri': records[key]['uri'],

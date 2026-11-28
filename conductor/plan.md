@@ -46,3 +46,4 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - [x] Reuse Archive's vector normalization and Memory retrieval with an injected, explicitly fingerprinted local encoder; retain the standalone directory adapter.
 - [x] Reuse unchanged revision/model vectors; reject dimension mismatch or source change before the derivative transaction commits.
 - RED: two new tests failed because the shared encoder interface was absent. GREEN: all 20 Knowledge tests passed on Linux/Python 3.13.5, using deterministic test doubles only for embeddings. Native model quality remains held.
+- Additional RED/GREEN: a deterministic withdrawal during query encoding originally returned a stale result. The hybrid path now checks current revisions before returning; 21 total Knowledge tests passed. This is not an OS-level access-control system.
