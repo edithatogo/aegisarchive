@@ -62,7 +62,7 @@ def main():
         raise ValueError('source_must_match_clean_committed_tree')
     export(ROOT, destination)
     manifest = {'schema_version': 1, 'revisions': {'workbench': workbench.git('rev-parse', 'HEAD'), **verification['revisions']},
-                'revision_kind': 'git_tree', 'runtime_included': False, 'files': {}}
+                'revision_kind': 'git_tree', 'workbench_revision_kind': 'git_commit', 'runtime_included': False, 'files': {}}
     for path in sorted(destination.rglob('*')):
         if path.is_file():
             manifest['files'][path.relative_to(destination).as_posix()] = {'sha256': workbench.sha256(path), 'bytes': path.stat().st_size}

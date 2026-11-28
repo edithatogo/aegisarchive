@@ -122,6 +122,7 @@ Use existing command adapters and receipt validation. No separate workflow execu
 - [x] Import the five original R8 heads and preserve every original ancestor in the existing Archive history.
 - [x] Convert module gitlinks to ordinary tracked trees; migrate verification and source export to a single checkout.
 - [x] Remove sibling token dependency; prepare root matrix acceptance.
+- [x] Prepare the root definitions for all fourteen currently required check contexts; retain original module workflow sources for reconciliation.
 - [ ] Publish exact draft-branch history through authenticated Git transport.
 - [ ] Reconcile #91 and #105 with their owners, port all legacy workflow and governance paths, preserve required checks and run hosted receiving-tree qualification.
 - [ ] Independent review and protected non-squash integration.

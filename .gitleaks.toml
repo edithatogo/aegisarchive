@@ -7,5 +7,6 @@ useDefault = true
 [allowlist]
 description = "Synthetic test fixtures are not secrets"
 paths = [
+  '''tests/fixtures/.*''',
   '''modules/aegisarchive/tests/fixtures/.*''',
 ]

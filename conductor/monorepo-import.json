@@ -21,5 +21,26 @@
   "existing_prs_held": [
     91,
     105
-  ]
+  ],
+  "receiving_ruleset": {
+    "id": 22326769,
+    "enforcement": "active",
+    "required_contexts": [
+      "Code & Schema Validation",
+      "Multi-OS CLI Execution Test (ubuntu-latest)",
+      "Multi-OS CLI Execution Test (macos-latest)",
+      "Multi-OS CLI Execution Test (windows-latest)",
+      "Secrets scan (gitleaks)",
+      "Static analysis (Bandit)",
+      "Static analysis (Semgrep)",
+      "CodeQL (python)",
+      "CodeQL (javascript-typescript)",
+      "Workflow lint (zizmor)",
+      "Fuzz smoke",
+      "Secrets scan (TruffleHog)",
+      "alint",
+      "privacy-and-secrets"
+    ],
+    "changes_authorized": false
+  }
 }
