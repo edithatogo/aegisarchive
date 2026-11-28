@@ -88,3 +88,11 @@ Native iCalendar packages were unavailable (PyPI acquisition failed); no custom 
 - Forge: five tests passed; the new receipt-health test failed before implementation. Invalid stored receipts refuse replay. Receipt health is internal consistency, not signature or external-effect authentication.
 - Parent: first six tests passed before the combined invocation timed out on the seventh. The seventh (selected cross-module evidence, withdrawal and corrupt receipt refusal) and eighth (synthetic knowledge/motion and exactly-once command) passed in separate invocations. No combined-suite completion claimed. The new selected-evidence test failed before parent implementation.
 - Archive and Motion are unchanged exact R5 pins; no new native/provider qualification is claimed for them. No hosted CI, real accounts, personal sources, Google API calls or provider installation. The optional native toolchains/models and publication remain gates.
+
+## R7 — 2026-11-28 (Linux / Python 3.13.5)
+
+- Restored exact R6 local histories; no live accounts or personal data.
+- Knowledge `b2805a461bc384f68f7d473c7a694c7f11bffeaa`: all 26 tests passed, zero skips. Matched-budget regression failed first. Fixed fictional holdout evaluated at k=1,3,10; see exported benchmark JSON.
+- Motion `ed081cc25fc276d1e37afd88bd2d35a68612c886`: all 10 tests passed, zero skips. Receipt binding/substitution regressions failed first; synthetic native provider transports only. Native qualification gate returns explicit unavailable error without binaries; real Rust provider execution held.
+- Parent `9da3c889c2eb4c33e366241a01a94152d25002cf`: 8/9 integration cases observed passing; full suite not confirmed complete in this invocation. New actual CLI dispatch regression passed; matching counts generate verified artifact and mismatch withholds run directory. Evidence-only follow-up changes this document, not runtime.
+- Archive and Forge unchanged; not independently rerun. No hosted CI, publication, native device acceptance or production claim.
