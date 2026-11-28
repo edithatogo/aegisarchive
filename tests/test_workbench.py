@@ -80,6 +80,32 @@ class Integration(unittest.TestCase):
             self.assertEqual(result['scopes'][0]['hits'][0]['uri'],'urn:aegis:forge:'+plan['plan_id'])
             self.assertFalse(call('search','private sentinel','--collection','selected')['scopes'][0]['hits'])
 
+    def test_motion_recording_health_and_selected_comparison_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory); data=base/'data'
+            def call(*args, expected=0):
+                r=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*args],
+                    capture_output=True,text=True,timeout=30)
+                self.assertEqual(r.returncode,expected,r.stderr+r.stdout)
+                return json.loads(r.stdout)
+            source=base/'session.json'; doc=json.loads((ROOT/'modules/aegis-motion/fixtures/synthetic.json').read_text())
+            doc['snapshot_at']=doc['events'][-1]['at']; source.write_text(json.dumps(doc))
+            reference=base/'reference.json'; reference.write_text(json.dumps({'schema_version':'aegis-motion-reference/1','cases':['request-1'],'activities':['Review request','File result']}))
+            saved=call('run','motion','--','record',str(source),'--session','study','--expect-revision','none')
+            result=call('run','motion','--','analyse-session','study','--expect-revision',saved['revision'],'--reference',str(reference),'--run-id','compared')
+            receipt=base/'receipt.json';receipt.write_text(json.dumps(result))
+            call('index-evidence','--collection','selected','--observed-at','2026-11-28T09:23:00Z','--motion-receipt',str(receipt))
+            hits=call('search','sequence comparison','--collection','selected')['scopes'][0]['hits']
+            self.assertTrue(any('sequence comparison' in h['title'].lower() for h in hits),hits)
+            ledger=data/'motion-sessions/study.sqlite3'; before=ledger.read_bytes()
+            health=call('maintain')['motion_sessions']
+            self.assertTrue(health[0]['health']['ok']);self.assertEqual(ledger.read_bytes(),before)
+            with sqlite3.connect(ledger) as db: db.execute("update revisions set document='{}'")
+            damaged=ledger.read_bytes()
+            report=call('maintain','--repair-derived',expected=2)
+            self.assertTrue(any(x['kind']=='motion_session_health' for x in report['findings']))
+            self.assertEqual(ledger.read_bytes(),damaged)
+
     def test_federated_archive_uses_current_policy(self):
         with tempfile.TemporaryDirectory() as directory:
             base=Path(directory);data=base/'data';archive=data/'aegisarchive';archive.mkdir(parents=True)

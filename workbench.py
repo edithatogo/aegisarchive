@@ -141,8 +141,25 @@ def maintain(data, repair_derived=False):
             if not health.get('ok') or health.get('stale_embeddings'):
                 findings.append({'kind': 'knowledge_health', 'collection': directory.name,
                                  'action': 'verify_backup_or_reimport; explicitly_rebuild_model_derivatives'})
+    sessions = []
+    session_root = data / 'motion-sessions'
+    if report['suite']['ok'] and session_root.is_dir():
+        if session_root.is_symlink():
+            findings.append({'kind':'motion_session_health','action':'review_linked_session_root'})
+            sessions.append({'health':{'ok':False,'reason':'linked_session_root'}})
+        else:
+            for path in sorted(session_root.glob('*.sqlite3')):
+                try:
+                    result = subprocess.run(module_command('motion',data,['health-session',path.stem]),
+                                            capture_output=True,text=True,timeout=30,check=False)
+                    health = json.loads(result.stdout) if result.returncode == 0 else {'ok':False,'reason':'health_failed'}
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    health = {'ok':False,'reason':'health_failed'}
+                sessions.append({'session':path.stem,'health':health})
+                if not health.get('ok'):
+                    findings.append({'kind':'motion_session_health','session':path.stem,'action':'restore_verified_backup_or_review_source; no automatic reset'})
     return {'schema_version': 1, 'observed_at': datetime.now(timezone.utc).isoformat(),
-            'doctor': report, 'collections': collections, 'findings': findings,
+            'doctor': report, 'collections': collections, 'motion_sessions':sessions, 'findings': findings,
             'autonomous_source_mutations': 0, 'derived_repairs':repairs,
             'heuristics': ['rebuild_query_graph_from_current_records', 'invalidate_changed_embeddings',
                            'reject_stale_checkpoints', 'never_replay_ambiguous_effects',
@@ -225,6 +242,15 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
         records.append({'id':'summary','kind':'note','uri':(run/'report.json').as_uri(),'title':'Motion run '+run.name,
                         'text':json.dumps({'event_count':report['event_count'],'global_active_seconds':report['global_active_seconds'],'scope':report['scope']},sort_keys=True),
                         'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json']},'edges':[{'source':source,'relation':'produced','target':source+':summary'}]})
+        if 'reference_check' in report:
+            check=report['reference_check']
+            counts={key:check[key] for key in ('matched','deviated','not_assessable')}
+            if any(type(n) is not int or not 0<=n<=1000 for n in counts.values()) or not re.fullmatch(r'[0-9a-f]{64}',check['reference_sha256']):
+                raise ValueError('invalid_motion_reference_summary')
+            records.append({'id':'sequence-comparison','kind':'note','uri':(run/'report.json').as_uri()+'#reference_check',
+                            'title':'Motion reviewed sequence comparison','text':json.dumps({**counts,'basis':'explicit reviewed sequence comparison, observational not causal'},sort_keys=True),
+                            'metadata':{'producer':'aegis-motion','artifact_sha256':receipt['sha256']['report.json'],'reference_sha256':check['reference_sha256']},
+                            'edges':[{'source':'sequence-comparison','relation':'part_of_run','target':source}]})
     else:
         if not isinstance(forge_plan_id,str) or not re.fullmatch(r'[0-9a-f]{64}',forge_plan_id): raise ValueError('invalid_forge_plan_id')
         path=data/'forge'/'operations.sqlite'
@@ -288,7 +314,8 @@ def main(argv=None):
               else doctor(data) if args.command == 'doctor' else maintain(data,args.repair_derived))
     failed = (result.get('ok') is False or result.get('suite', {}).get('ok') is False
               or result.get('doctor', {}).get('suite', {}).get('ok') is False
-              or any(not item['health'].get('ok') or item['health'].get('lexical_index',{}).get('consistent') is False for item in result.get('collections', [])))
+              or any(not item['health'].get('ok') or item['health'].get('lexical_index',{}).get('consistent') is False for item in result.get('collections', []))
+              or any(not item['health'].get('ok') for item in result.get('motion_sessions', [])))
     if args.command == 'maintain' and args.cloud_event:
         content = json.dumps(result, sort_keys=True, separators=(',', ':')).encode()
         result = {'specversion': '1.0', 'id': hashlib.sha256(content).hexdigest(),

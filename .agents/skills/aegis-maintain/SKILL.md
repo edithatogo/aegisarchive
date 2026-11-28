@@ -13,3 +13,5 @@ description: Inspect Aegis Workbench integrity and collection health, diagnose f
 6. Record cause, correction, evidence, remaining uncertainty and rollback in Conductor. If the repair fails twice, stop automatic retries and create an evidence-linked proposal. Do not turn failing assertions into passing ones by reducing the requirement.
 
 Keep reports free of raw mail, user file content, checkpoint URLs, credentials and transcripts. Scheduled maintenance may produce diagnostics; it grants no new authority to publish, merge or mutate personal sources.
+
+Motion recording history is authoritative: inspect `health-session` and reconcile a hash or predecessor failure against an independently verified backup. Never rewrite or reset the ledger as derived repair.

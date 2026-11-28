@@ -13,3 +13,5 @@ description: Analyse explicit task observations, create XES or OCEL event models
 6. If execution is authorized, route a concrete reviewed action through Forge and preserve its receipt. Reconcile ambiguous outcomes before another attempt. Feed resulting observations back through the same source/revision contracts, then compare outcomes before updating a workflow or agent heuristic.
 
 Record bounded improvements in Conductor, including negative results. Never change capture scope, approve new tools, relax host policy or modify tests merely to improve a metric. Leave open/censored sessions and native-device gaps explicit.
+
+For a continuing study, use `record --session <id> --expect-revision <previous>` with an explicit cutoff, then `analyse-session <id> --expect-revision <selected>` into a new run ID. An explicit `--reference` supports exact reviewed sequence comparison; hold missing, censored or tied completion evidence. Do not promote descriptive comparisons to model conformance or causality.

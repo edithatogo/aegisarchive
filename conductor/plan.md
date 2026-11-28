@@ -74,3 +74,15 @@ User request: complete Knowledge, then identify and implement shared capabilitie
 - [ ] Hosted publication / CI remain open.
 
 Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5 for Knowledge's private authoritative collection, preserve Archive's policy-aware FTS and hybrid model primitives, and federate without materializing a second Archive cache. Existing transaction/receipt contracts transfer observed summaries from Motion and Forge. Cross-module opportunities remaining: unified provenance links, policy-safe lifecycle/withdrawal propagation for mutable snapshots, incremental model derivatives, common telemetry and benchmarks, and approved workflow execution with verified effects.
+
+## R5 Motion increment
+
+- [x] Explicit append-only original observation snapshots with durable revisions and correction history.
+- [x] Reviewed semantic procedure steps and typed qualified additional objects.
+- [x] Selected local ActivityWatch bounded read-only window (synthetic loopback server).
+- [x] Reviewed exact sequence comparison and descriptive variant/wait summaries.
+- [x] Parent maintenance reads Motion ledger health; selected Knowledge import indexes reference-comparison counts and hashes.
+- [ ] Actual Windows recorder and browser/UI semantic capture, native Rust4PM/Mailweft, labelled task inference, formal conformance/causal validation, Dapane/Kairos consumers. CES remains unresolved.
+- [ ] Hosted publication and CI.
+
+No new runtime dependency or framework; no independent recorder service, graph database, mining engine or scheduler.

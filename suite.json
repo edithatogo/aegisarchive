@@ -18,7 +18,7 @@
     "motion": {
       "path": "modules/aegis-motion",
       "entrypoint": "motion.py",
-      "role": "task observations, XES/OCEL, duration accounting, process evidence"
+      "role": "revisioned observations, semantic steps, typed objects, XES/OCEL, reviewed sequence comparison and descriptive evidence"
     },
     "forge": {
       "path": "modules/aegis-forge",
@@ -51,5 +51,5 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_knowledge_and_shared_evidence_expanded; live_oauth_native_models_and_device_acceptance_held"
+  "status": "local_motion_recording_and_descriptive_conformance_expanded; native_providers_and_device_acceptance_held"
 }
