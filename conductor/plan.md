@@ -12,7 +12,7 @@ User acceptance: “incorporate your recommendations”; reusable local search/G
 - [x] Complete independent parent review and cross-module acceptance.
 - [x] Complete relocated export acceptance and record final revisions in the generated manifest.
 - [ ] Publish Archive draft change through its authorized gate and run hosted head checks.
-- [ ] Create the new parent/module repositories after GitHub authentication, publish child commits, then publish exact parent gitlinks. Do not fabricate hosted URLs before this step.
+- [x] Superseded by the owner: do not create sibling repositories. See single-repository migration below.
 
 ## Provider and native acceptance milestones
 
@@ -116,3 +116,14 @@ Use existing command adapters and receipt validation. No separate workflow execu
 - Scoped interactive console implemented with manual Motion events and Forge review status; execution remains in the reviewed terminal workflow.
 - Native process smoke oracles and Windows read-only preflight prepared. Native runtimes/device unavailable; no qualified native claim.
 - Preserve exact child pins and reproducible source bundle. Remote creation/push, protected hosted CI and full runtime distributions remain external gates.
+
+## R9 single-repository migration (owner-approved)
+
+- [x] Import the five original R8 heads and preserve every original ancestor in the existing Archive history.
+- [x] Convert module gitlinks to ordinary tracked trees; migrate verification and source export to a single checkout.
+- [x] Remove sibling token dependency; prepare root matrix acceptance.
+- [ ] Publish exact draft-branch history through authenticated Git transport.
+- [ ] Reconcile #91 and #105 with their owners, port all legacy workflow and governance paths, preserve required checks and run hosted receiving-tree qualification.
+- [ ] Independent review and protected non-squash integration.
+
+The prior submodule entries describe historical work, not current instructions. See `monorepo-import.json` and `docs/PUBLISHING.md`. Keep the migration out of main until every applicable check is reconciled.

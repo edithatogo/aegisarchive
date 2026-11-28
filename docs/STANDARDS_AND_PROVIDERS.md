@@ -4,7 +4,7 @@
 
 | Need | Contract | Actual status |
 | --- | --- | --- |
-| Repository composition | [Git submodules/gitlinks](https://git-scm.com/docs/gitsubmodules) | Actual mode-160000 pins in parent; independent child histories |
+| Repository composition | [Git trees](https://git-scm.com/docs/git-ls-tree) | Normal tracked module trees; exact imported histories retained |
 | Capture | WARC 1.1 / CDX-11 | Existing Archive implementation |
 | Case-centric log | [XES IEEE 1849](https://www.xes-standard.org/) | Motion exporter structurally checked against published XSD with negative control |
 | Object-centric log | [OCEL 2.0 JSON](https://www.ocel-standard.org/specification/formats/json/) | Motion exporter structurally checked; exact qualification provenance retained in child |

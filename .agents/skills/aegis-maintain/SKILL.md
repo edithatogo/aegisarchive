@@ -5,7 +5,7 @@ description: Inspect Aegis Workbench integrity and collection health, diagnose f
 
 # Maintain the suite
 
-1. Locate the superproject and read `AGENTS.md`, `suite.json` and `conductor/plan.md`. Read the affected child instructions before editing it. Preserve the current child commit and parent gitlink as rollback references.
+1. Locate the monorepo and read `AGENTS.md`, `suite.json` and `conductor/plan.md`. Read the affected child instructions before editing it. Preserve the current root commit and module tree as rollback references.
 2. Run `python -I -B workbench.py --data-root <explicit-root> maintain --cloud-event`. Treat unknown or unavailable native capabilities as unresolved. If integrity fails, do not invoke the rejected child implementation. Inspect its diff and restore a reviewed pin or prepare an isolated fix.
 3. Classify the failure as authoritative source state, disposable derived state, provider capability, or an ambiguous external effect. Reconstruct only disposable derivatives from verified active sources. For a healthy authoritative database with an inconsistent FTS5 index, an explicitly authorized `maintain --repair-derived` reconstructs the index; verify authoritative rows and source revisions are preserved. Never delete a source database, reset a provider cursor, erase a Forge reservation, weaken a hash check, or elevate privileges as a repair.
 4. Reproduce one concrete failure in the owner module with synthetic or explicitly authorized evidence. Prefer existing provider and standard-library behavior. Make the smallest repair that preserves the contract; add a meaningful regression for nontrivial state or execution behavior.

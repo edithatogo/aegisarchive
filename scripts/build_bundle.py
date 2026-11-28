@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the pinned superproject without needing Git at target runtime."""
+"""Export the committed monorepo without needing Git at target runtime."""
 import argparse
 import importlib.util
 import io
@@ -59,12 +59,10 @@ def main():
         raise ValueError('choose_new_destination_outside_source')
     verification = workbench.verify()
     if not verification['ok'] or workbench.git('status', '--porcelain', '--untracked-files=no'):
-        raise ValueError('source_must_match_clean_committed_pins')
+        raise ValueError('source_must_match_clean_committed_tree')
     export(ROOT, destination)
-    for module in workbench.config()['modules'].values():
-        export(ROOT / module['path'], destination / module['path'])
     manifest = {'schema_version': 1, 'revisions': {'workbench': workbench.git('rev-parse', 'HEAD'), **verification['revisions']},
-                'runtime_included': False, 'files': {}}
+                'revision_kind': 'git_tree', 'runtime_included': False, 'files': {}}
     for path in sorted(destination.rglob('*')):
         if path.is_file():
             manifest['files'][path.relative_to(destination).as_posix()] = {'sha256': workbench.sha256(path), 'bytes': path.stat().st_size}

@@ -1,6 +1,6 @@
 # Aegis Workbench
 
-A modular local workbench for preserving evidence, understanding files and work, and running explicit automations. This repository is the **superproject/monorepo workspace**. Its components remain separate repositories pinned as real Git submodules.
+A modular local workbench for preserving evidence, understanding files and work, and running explicit automations. This is a single Git monorepo. The four module trees are ordinary tracked directories, with their original histories retained as ancestors.
 
 | Module | Owns | Runnable now |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Maintenance reports integrity, capability, collection and Motion session health.
 
 ## Repository and distribution workflow
 
-For a hosted source checkout, clone with `--recurse-submodules`. Parent gitlinks pin exact child commits; updates are reviewed as explicit pin changes. `.gitmodules` uses sibling-relative URLs so repositories may move together between owners or local restores. At initial local handoff, new hosted repositories are still pending authenticated creation; do not infer they exist from the planned names.
+For a hosted source checkout, a normal clone of the existing `edithatogo/aegisarchive` repository suffices after the migration is integrated. No sibling repositories or submodule credentials are required. Until the draft migration and all receiving checks are complete, the hosted default branch remains the standalone Archive project. Module identities are Git tree hashes at the reviewed root commit; they are not independent child commits.
 
 For a prepared source distribution, run:
 
@@ -100,7 +100,7 @@ For a prepared source distribution, run:
 python -I -B scripts/build_bundle.py --destination /new/aegis-workbench-export
 ```
 
-The exporter reads committed Git content, expands the exact child revisions and records every file hash. The exported workbench verifies without Git. This export contains source, examples and project workflows; it does not include Python, models, browser binaries or native providers. Prepare those separately from official pinned assets in Forge or Archive, with platform acceptance. A file inventory detects modification but is not a publisher signature.
+The exporter reads committed Git content, includes the four committed module trees and records every file hash. The exported workbench verifies without Git. This export contains source, examples and project workflows; it does not include Python, models, browser binaries or native providers. Prepare those separately from official pinned assets in Forge or Archive, with platform acceptance. A file inventory detects modification but is not a publisher signature.
 
 Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
 

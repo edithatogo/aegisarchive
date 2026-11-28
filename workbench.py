@@ -28,7 +28,8 @@ def config():
     return json.loads((ROOT / 'suite.json').read_text(encoding='utf-8'))
 
 
-def git(*arguments, cwd=ROOT):
+def git(*arguments, cwd=None):
+    cwd = ROOT if cwd is None else cwd
     return subprocess.run(['git', '-C', str(cwd), *arguments], check=True,
                           capture_output=True, text=True, timeout=30).stdout.strip()
 
@@ -39,7 +40,7 @@ def sha256(path):
 
 
 def verify():
-    """Git pins for a checkout; complete hash inventory for an exported bundle."""
+    """Committed module trees for a checkout; complete hash inventory for an export."""
     manifest = ROOT / 'release-manifest.json'
     if manifest.exists():
         expected = json.loads(manifest.read_text())
@@ -63,25 +64,31 @@ def verify():
                 failures.append({'file': relative, 'reason': 'missing_or_changed'})
         failures.extend({'file': relative, 'reason': 'unexpected_file'} for relative in sorted(actual - listed))
         return {'ok': not failures, 'mode': 'exported_inventory', 'failures': failures,
-                'publisher_signature': 'not_supplied', 'revisions': expected['revisions']}
+                'publisher_signature': 'not_supplied', 'revisions': expected['revisions'],
+                'revision_kind': expected.get('revision_kind', 'legacy_git_commit')}
     failures, revisions = [], {}
-    for name, module in config()['modules'].items():
-        path = ROOT / module['path']
-        try:
-            record = git('ls-files', '--stage', '--', module['path']).split()
-            if len(record) != 4 or record[0] != '160000':
-                raise ValueError('not_a_git_submodule')
-            observed = git('rev-parse', 'HEAD', cwd=path)
-            revisions[name] = observed
-            if (path.is_symlink() or not path.resolve().is_relative_to(ROOT)
+    try:
+        if Path(git('rev-parse', '--show-toplevel')).resolve() != ROOT.resolve():
+            raise ValueError('not_monorepo_root')
+        if git('status', '--porcelain=v1', '--untracked-files=all'):
+            raise ValueError('checkout_changes')
+        for name, module in config()['modules'].items():
+            relative = module['path']
+            path = ROOT / relative
+            if (path.is_symlink() or not path.is_dir() or not path.resolve().is_relative_to(ROOT)
                     or any(parent.is_symlink() for parent in path.parents if parent != ROOT and ROOT in parent.parents)
-                    or observed != record[1]):
-                raise ValueError('submodule_revision_mismatch')
-            if git('status', '--porcelain', '--untracked-files=no', cwd=path):
-                raise ValueError('submodule_tracked_changes')
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
-            failures.append({'module': name, 'reason': str(error) if isinstance(error, ValueError) else 'git_or_checkout_unavailable'})
-    return {'ok': not failures, 'mode': 'gitlinks', 'failures': failures, 'revisions': revisions}
+                    or (path / '.git').exists() or (path / '.git').is_symlink()):
+                raise ValueError('invalid_module_tree:' + name)
+            records = git('ls-tree', '-r', 'HEAD', '--', relative).splitlines()
+            if not records or any(line.split()[0] not in ('100644', '100755') for line in records):
+                raise ValueError('non_regular_module_tree:' + name)
+            if git('cat-file', '-t', 'HEAD:' + relative) != 'tree':
+                raise ValueError('not_tracked_module_tree:' + name)
+            revisions[name] = git('rev-parse', 'HEAD:' + relative)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        failures.append({'reason': str(error) if isinstance(error, ValueError) else 'git_or_checkout_unavailable'})
+    return {'ok': not failures, 'mode': 'monorepo_trees', 'failures': failures,
+            'revision_kind': 'git_tree', 'revisions': revisions}
 
 
 def data_root(value):

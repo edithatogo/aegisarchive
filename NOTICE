@@ -1,7 +1,7 @@
 Aegis Workbench
 Copyright 2026 Aegis Workbench contributors.
 
-This parent repository composes independently licensed submodules.
+This parent repository composes independently licensed modules.
 Preserve each module's LICENSE, NOTICE and provider notices when distributing it.
 Third-party tools and models are not included in the source export.
 

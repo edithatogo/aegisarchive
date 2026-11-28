@@ -7,16 +7,25 @@ permissions:
   contents: read
 jobs:
   synthetic:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
-          token: ${{ secrets.AEGIS_SUBMODULE_READ_TOKEN || github.token }}
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.2'
-      - name: Verify pins and module contracts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.3'
+      - name: Verify committed module trees and contracts
         run: python -I -B workbench.py verify
       - name: Knowledge acceptance
         run: python -B -m unittest discover -s modules/aegis-knowledge/tests -v
@@ -27,7 +36,14 @@ jobs:
         run: python -B -m unittest -v
       - name: Cross-module acceptance
         run: python -B -m unittest discover -s tests -v
+      - name: Archive baseline
+        working-directory: modules/aegisarchive
+        run: python -B scripts/gate.py test
+      - name: Archive identifier gate
+        working-directory: modules/aegisarchive
+        run: python -B scripts/gate.py leak
       - name: Export and verify without Git metadata
+        if: runner.os == 'Linux'
         run: |
           python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export" --archive "$RUNNER_TEMP/aegis-export.tar.gz"
           python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export-repeat" --archive "$RUNNER_TEMP/aegis-export-repeat.tar.gz"

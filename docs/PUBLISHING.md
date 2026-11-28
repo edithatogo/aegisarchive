@@ -1,27 +1,30 @@
-# Prepared publication
+# One-repository migration and publication
 
-The local implementation is reviewable before publication. Intended repository layout:
+The owner superseded the former multi-repository topology: one existing hosted repository (`edithatogo/aegisarchive`), four normal module directories. The migration branch retains the existing Archive history and attaches the four other exact R8 histories without squashing. It removes `.gitmodules` and gitlinks from its current tree. Original module commits remain reachable through the migration merge's parents. The preserved initial tree identities are in `conductor/monorepo-import.json`. A regular clone of the migrated branch is sufficient.
 
-| Repository | Initial publication |
-| --- | --- |
-| `edithatogo/aegis-workbench` | New parent repository; private default until visibility is explicitly selected |
-| `edithatogo/aegis-knowledge` | New child repository |
-| `edithatogo/aegis-motion` | New child repository |
-| `edithatogo/aegis-forge` | New child repository |
-| `edithatogo/aegisarchive` | Existing repository; composition branch and draft PR, preserving unrelated open work |
+## Publication gate
 
-All four parent module paths are actual Git gitlinks. The sibling-relative `.gitmodules` URLs become ordinary GitHub sibling repository URLs when the parent origin is set. Publish child commits before the parent references them. Do not merge the Archive branch merely to make a submodule pin available; a published reviewed branch is enough.
+User instruction: "There should only be one repo with subrepos." After the proposed no-squash migration into the existing repository, the user replied "Proceed". This authorizes preparing and publishing a reviewed migration **branch**, not rewriting main, merging existing PRs, changing repository protections or publishing releases. It supersedes the former sibling-repository creation plan.
 
-The available GitHub connector can work with existing repositories but does not expose repository creation. The browser route to `/new` currently requires sign-in. No new repository or draft PR has been published in this handoff.
+Use the existing repository's main as the receiving baseline, verify it has not moved, and verify that the planned branch name is unused before pushing. Reconcile active Archive PRs #91 and #105 with their owners; this migration does not take them over. Do not use a squash/rebase merge of the migration because its additional parent ancestry is required. Preserve the history through a reviewed merge commit or fast-forward only.
 
-AegisArchive's `conductor/implementation_contract.md` separately requires a `gate_authorized` G1 record based on an explicit user push instruction. The current track records the user's incorporation instruction without fabricating a literal push/merge authorization. Obtain the publication instruction, append its exact scope as G1, then publish the branch and draft PR. Keep merge/release approval separate. Do not rewrite the existing ledger to hide this gate.
+```sh
+# In an authenticated local Git environment, after reviewing the included bundle:
+git clone -b codex/monorepo-r8-20261129 aegisarchive-monorepo.bundle aegis-monorepo
+cd aegis-monorepo
+git remote set-url origin https://github.com/edithatogo/aegisarchive.git
+git fetch origin main
+# Stop if origin/main differs from the recorded receiving baseline.
+git merge-base --is-ancestor origin/main HEAD
+git push origin HEAD:refs/heads/codex/monorepo-r8-20261129
+```
 
-Suggested draft PR title: **Keep composed Archive runtime state outside immutable application files**.
+Open a draft PR. Do not merge until independent review and the protected receiving checks pass. An authenticated Git push, not API-created replacement commits, is required to preserve exact identities. The receiving baseline is `874685617389121d5e37ae2ef496e98577143f21`; verify equality, not just ancestry, before pushing. No remote rewrite is authorized.
 
-The draft description should explain the concrete problem: packaged captures previously wrote inside `app/`, invalidating immutable verification, while isolated MCP startup and lifecycle tool discovery were inconsistent. The branch adds an explicit writable root, package routing, compatible isolated imports and six discoverable existing tools. Cite the real relocated station/MCP regressions and final runtime limitations. Preserve protocol revision, native asset pins and unrelated open PRs.
+## CI migration hold
 
-For private child repositories, the default Actions token may not read sibling repositories. The parent workflows accept an optional `AEGIS_SUBMODULE_READ_TOKEN` secret for an approved read-only token or equivalent GitHub App credential covering those repositories. Do not embed credentials in `.gitmodules`, workflow text, source bundles or URLs. Without access, report checkout failure rather than treating hosted acceptance as complete.
+The old Archive workflow definitions and security configuration are preserved byte-for-byte in the imported Archive tree, under `modules/aegisarchive/`. Moving a `.github/workflows` directory into a module does **not** activate it in GitHub Actions. The existing Workbench acceptance and reporting workflows now use one checkout without submodule tokens. Root matrix acceptance includes Archive's existing test and leak gates. That is not a replacement for its other protected checks. Before integrating, port all existing root workflows to the new paths (including reusable-workflow inputs, action paths, release artifacts, repository-health scans, scheduled workflows and CodeQL config), preserve required check identities and thresholds, and review the receiving ruleset. Do not remove a required check to make a migration green. In particular, #91 and #105 remain independent; reconcile security workflow changes before relocating their files. Do not publish a release from the draft migration.
 
-After publication: verify each exact child head and parent gitlink, run hosted acceptance on the published head, and update Conductor with actual URLs and outcomes. Do not claim target-device acceptance from hosted Linux tests.
+Archive-specific scripts that insist on a standalone Git root (including measured mirroring acceptance) still require explicit adaptation and qualification. Do not claim that these workflows passed merely because the code was moved. Standalone Archive and the Workbench retain their existing runtime dependency boundaries.
 
-R7: the user explicitly requested publishing exact histories and activating hosted checks. Publication is still blocked by repository creation/authenticated Git transport. Before a real Archive push record this instruction in the existing track as G1, then verify the live receiving head and exact published branch; do not infer a merge authorization. The reproducible source archive comparison is added to the existing parent workflow; no hosted run has been observed.
+Hosted qualification order: ordinary CPU model benchmarks; exact native-provider builds and acceptance; cross-platform module/browser and portable-runtime checks; model quality and regression assessment; source and runtime release attestations; final actual managed-device standard-user acceptance. No self-hosted persistent personal machine is exposed to untrusted PR workflows.

@@ -47,11 +47,11 @@
     ],
     "integrity": [
       "SHA-256",
-      "Git gitlinks",
+      "Git commit and subtree identities",
       "SPDX license identifiers"
     ]
   },
-  "status": "local_r8_evaluation_graph_console; native_models_windows_process_providers_and_hosted_release_held",
+  "status": "local_r9_monorepo_migration; protected_ci_migration_and_hosted_release_held",
   "shared": {
     "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
     "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
