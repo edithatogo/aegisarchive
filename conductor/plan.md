@@ -38,3 +38,25 @@ module plan, not a claim that the Gemini Conductor extension has been installed.
 
 No production installation, real agent session, user-file access or external
 communication is authorized by completion of the synthetic gate.
+
+## R6 — reviewed workspace and workflow execution
+
+- [x] Exact-commit detached Git worktree plan; destination absence bound and
+  rechecked, original dirty working file preserved; read-only change summary.
+- [x] Offline locked uv dependency preparation; actual uv 0.10.0 run against
+  synthetic empty-dependency project, existing interpreter and isolated cache.
+- [x] Ordered 1–20 reviewed plans with preflight, exact sequence digest, per-step
+  durable receipts and stop-on-failure/ambiguity/binding changes. No scheduler.
+- [x] Provider script-plan adapters for selected Node/Python Playwright,
+  Robot Framework and Windows-only pywinauto. Actual Python Playwright 1.57.0 /
+  Chromium 144.0.7559.96 synthetic page executed under non-root Linux with the
+  browser sandbox enabled; exact repeated plan did not execute again.
+- [x] Timed receipts, read-only health, CloudEvents and selected Motion export.
+  Older receipts retain unknown timing. Empty/corrupt existing ledger is not reset.
+- [x] Local RED/GREEN: five new tests initially failed for missing capabilities;
+  a separate pre-existing empty-ledger defect and worktree destination-change
+  defect were reproduced then fixed. All 11 module tests passed (Linux / Python
+  3.13.5 / Git 2.47.3 / uv 0.10.0). No native Windows or real agent execution.
+- [ ] Qualify pinned provider artifacts, native Windows policy and accessibility,
+  actual Codex and offline local inference, target toolchains, and external-effect
+  compensation. The local Python browser smoke does not close these gates.

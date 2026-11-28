@@ -124,5 +124,16 @@
       "format": "zip",
       "publisher_signature_verified": false
     }
+  },
+  "local_acceptance_r6": {
+    "scope": "synthetic only; not admission of the separately pinned distributions",
+    "git": "2.47.3",
+    "uv": "0.10.0",
+    "python_playwright": "1.57.0",
+    "chromium": "144.0.7559.96",
+    "browser_sandbox_enabled": true,
+    "browser_non_root_linux": true,
+    "codex_executed": false,
+    "windows_ui_executed": false
   }
 }
