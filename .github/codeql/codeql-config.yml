@@ -1,0 +1,3 @@
+name: AegisArchive CodeQL configuration
+paths-ignore:
+  - modules/aegisarchive/web/lib/minisearch.min.js
