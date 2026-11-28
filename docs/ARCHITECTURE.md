@@ -59,6 +59,17 @@ Prepare approved artifacts on a connected machine, verify pinned hashes, then us
 
 Prefer API/CLI adapters when possible, then semantic browser selectors, then accessible UI elements. Image-coordinate fallback requires explicit target-machine evidence. Recurrence/loops/conditions are authored logic; a recorded sequence alone is insufficient to infer them. Forge's operation receipt prevents blind replay after timeout or interruption but does not make a third-party action transactional. Provider-specific preconditions and compensation belong with that provider.
 
+R6 uses the existing Forge execution ledger for ordered reviewed commands,
+detached Git workspace plans and offline uv preparation. One ordered digest
+binds each plan and its position. Changed bindings stop downstream steps; no
+scheduler, dynamic script synthesis, compensation engine or new execution ledger
+is added. Exact new worktree destination absence is checked again at execution.
+A terminal timed receipt may be exchanged as CloudEvents and projected into
+Motion as an automated attempt without human active time. Knowledge receives only
+selected status/timing summaries with the canonical receipt hash. Forge owns
+receipt validation and health; the parent delegates to that contract rather than
+interpreting the private database independently.
+
 ## Self-improvement, maintenance and healing
 
 | Trigger | Implemented behavior | Next permitted step |

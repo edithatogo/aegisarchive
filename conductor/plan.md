@@ -86,3 +86,15 @@ Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5
 - [ ] Hosted publication and CI.
 
 No new runtime dependency or framework; no independent recorder service, graph database, mining engine or scheduler.
+
+## R6 Forge increment
+
+- [x] Reviewed exact-commit worktree preparation, destination precondition and change summary.
+- [x] Offline locked dependency plans and existing provider script plans.
+- [x] Ordered, exact-hash reviewed plans, no replay of recorded effects, hold on failure/ambiguity/changed inputs.
+- [x] Read-only Forge ledger health, canonical CloudEvents receipt exchange and terminal timed attempt projection into Motion; selected Knowledge import with timing.
+- [x] Synthetic actual Git/uv and non-root Linux Python Playwright/Chromium checks; all Forge regressions passed.
+- [ ] Actual standard-user managed Windows, pinned provider distributions, coding-agent sandbox/local inference, browser/UI recording, real external compensation and live accounts.
+- [ ] Hosted publication and native release acceptance.
+
+Use existing command adapters and receipt validation. No separate workflow executor, browser engine, event broker or agent framework.

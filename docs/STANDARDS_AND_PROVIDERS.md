@@ -8,7 +8,7 @@
 | Capture | WARC 1.1 / CDX-11 | Existing Archive implementation |
 | Case-centric log | [XES IEEE 1849](https://www.xes-standard.org/) | Motion exporter structurally checked against published XSD with negative control |
 | Object-centric log | [OCEL 2.0 JSON](https://www.ocel-standard.org/specification/formats/json/) | Motion exporter structurally checked; exact qualification provenance retained in child |
-| Event envelope | [CloudEvents 1.0.2](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) | Parent maintenance can emit structured JSON envelope; no custom event broker |
+| Event envelope | [CloudEvents 1.0.2](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) | Parent maintenance and selected Forge receipts can emit structured JSON envelopes; no custom event broker |
 | Typed module exchange | [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) | Source tranche schema; domain fields remain Aegis contracts. Native artifacts retain their existing provenance; a shared reference schema is deferred until an adapter consumes it. |
 | Agent tools | JSON-RPC 2.0 / MCP | Existing Archive stdio interface; its declared protocol revision is preserved |
 | Email | RFC 5322 / MIME | Python email parser; optional Mailweft evidence semantics |
@@ -39,3 +39,5 @@ CES remains an unresolved term from the request. The suite does not present a cu
 Private archived CareOps Process is not redistributed or made a public dependency. Existing domain systems can exchange minimized facts/OCEL through an explicitly owned boundary.
 
 Source pins show what was inspected, not what has been executed or certified. Optional packages retain their own licenses and transitive dependencies. Only prepared, verified and target-tested providers should be marked available for an actual user workflow.
+
+R6 local execution observations: Git 2.47.3, uv 0.10.0, Python Playwright 1.57.0 and Chromium 144.0.7559.96. The Python browser provider is a separate observed configuration, not acceptance of the pinned npm provider. Browser synthetic task ran under a non-root Linux account with `chromium_sandbox=True`; no actual Windows/UI or Codex acceptance.

@@ -23,7 +23,7 @@
     "forge": {
       "path": "modules/aegis-forge",
       "entrypoint": "forge.py",
-      "role": "portable tool preparation, coding-agent adapter and reviewed command execution"
+      "role": "portable tool preparation, detached workspaces, reviewed provider and ordered command plans, timed receipt exchange and health"
     }
   },
   "standards": {
@@ -51,5 +51,5 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_motion_recording_and_descriptive_conformance_expanded; native_providers_and_device_acceptance_held"
+  "status": "local_forge_workflows_and_cross_module_observation; native_agent_and_device_acceptance_held"
 }

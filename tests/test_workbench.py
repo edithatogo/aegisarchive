@@ -106,6 +106,41 @@ class Integration(unittest.TestCase):
             self.assertTrue(any(x['kind']=='motion_session_health' for x in report['findings']))
             self.assertEqual(ledger.read_bytes(),damaged)
 
+    def test_forge_timing_exchange_and_ledger_health(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory); data=base/'data'; workspace=base/'workspace';workspace.mkdir()
+            def call(*args, expected=0):
+                r=subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*args],capture_output=True,text=True,timeout=30)
+                self.assertEqual(r.returncode,expected,r.stderr+r.stdout)
+                return json.loads(r.stdout)
+            path=base/'plan.json'
+            plan=call('run','forge','--','plan','--workspace',str(workspace),'--output',str(path),'--',sys.executable,'-c','pass')
+            call('run','forge','--','run',str(path),'--execute','--expect-plan',plan['plan_id'])
+            event=call('run','forge','--','receipt-event',plan['plan_id'])
+            attempt=call('run','forge','--','receipt-motion',plan['plan_id'])
+            self.assertEqual(attempt['provenance']['receipt_sha256'],event['id'])
+            source=base/'attempt.json';source.write_text(json.dumps(attempt))
+            call('run','motion','--','analyse',str(source),'--run-id','automation-attempt')
+            report=json.loads((data/'motion/automation-attempt/report.json').read_text())
+            self.assertEqual(report['global_active_seconds'],0)
+            self.assertEqual(report['tasks'][0]['active_seconds'],0)
+            self.assertIn('Automated command attempt',report['tasks'][0]['label'])
+            call('index-evidence','--collection','selected','--observed-at','2026-11-28T12:00:00Z','--forge-plan-id',plan['plan_id'])
+            hit=call('search','Forge operation succeeded','--collection','selected')['scopes'][0]['hits'][0]
+            self.assertIn('elapsed_seconds',hit['excerpt'])
+            with sqlite3.connect(data/'knowledge/selected/state.sqlite3') as db:
+                stored=json.loads(db.execute('SELECT payload FROM records WHERE id=?',(hit['id'],)).fetchone()[0])
+            self.assertEqual(stored['metadata']['receipt_sha256'],event['id'])
+            ledger=data/'forge/operations.sqlite';before=ledger.read_bytes()
+            health=call('maintain')['forge_ledger']
+            self.assertTrue(health['ok']);self.assertEqual(health['operations'],1)
+            self.assertEqual(ledger.read_bytes(),before)
+            with sqlite3.connect(ledger) as db: db.execute("update operations set receipt='{}'")
+            damaged=ledger.read_bytes()
+            report=call('maintain','--repair-derived',expected=2)
+            self.assertFalse(report['forge_ledger']['ok'])
+            self.assertEqual(ledger.read_bytes(),damaged)
+
     def test_federated_archive_uses_current_policy(self):
         with tempfile.TemporaryDirectory() as directory:
             base=Path(directory);data=base/'data';archive=data/'aegisarchive';archive.mkdir(parents=True)

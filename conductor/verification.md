@@ -80,3 +80,18 @@ Linux / Python 3.13.5. Knowledge 18 tests passed, zero skips. Five new tests ini
 Parent: six tests passed in the combined invocation before the tool timeout, and the existing seventh cross-module test passed separately (14.020 s). Tests include selected Motion and Forge evidence, tamper refusal, unselected collection exclusion, live Archive policy withdrawal, explicit derived-index repair with authoritative table rows unchanged, and existing integrity/replay tests. No hosted or independent reviewer acceptance claimed.
 
 Native iCalendar packages were unavailable (PyPI acquisition failed); no custom recurrence parser added. Graph/Gmail/Google Calendar HTTP protocol logic was exercised with synthetic provider responses only. No real credentials, native accounts or actual model/device runs.
+
+## R6 local Forge and composition verification
+
+Linux, Python 3.13.5, Git 2.47.3, uv 0.10.0. Forge 11/11 tests passed.
+The five initial new tests failed before implementation; extra regressions
+reproduced empty existing ledger reinitialization and a newly occupied worktree
+destination. Both passed after bounded repairs. A synthetic locked project
+created its local environment offline without changing its lock. Real Python
+Playwright 1.57.0 and Chromium 144.0.7559.96 executed the synthetic example as
+uid 1000 with Chromium sandbox enabled; an exact repeat reused its receipt.
+Parent targeted Forge→Motion→Knowledge plus damaged-ledger health regression
+failed before timing propagation and passed afterwards. No actual agent,
+Windows/UI, local model, user account or hosted workflow was exercised.
+Forge commit: 96c5abeeb226a9adef7f74d21bb0e55966fca0f7. Other child pins unchanged.
+Full-suite/export/restoration evidence accompanies the R6 delivery archive.

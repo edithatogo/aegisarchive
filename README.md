@@ -38,6 +38,33 @@ python -I -B workbench.py --data-root /private/aegis-data run forge -- run /priv
 
 Forge fixes Codex's workspace sandbox and non-escalating approval flags. Ordinary commands retain the caller's permissions. Use the pinned Playwright, Robot Framework/RPA.Windows or pywinauto providers for browser/desktop workflows after native qualification. They are not silently installed or run. Local coding can use a permitted remote provider; completely offline coding additionally requires a qualified local inference engine and suitable model. Archive's small retrieval models are not automatically qualified coding models.
 
+### R6: reviewed development and automation
+
+Forge now creates reviewed exact-commit detached Git workspaces, offline locked
+uv dependency plans and hash-bound existing browser/UI provider scripts. It also
+orders 1–20 pre-reviewed plans without adding a scheduler. Failed, ambiguous or
+changed steps hold downstream execution; successful receipts are reused rather
+than replayed. See [Forge](modules/aegis-forge/README.md) for the complete
+command examples and limitations.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data run forge -- receipt-motion REVIEWED_PLAN_SHA256 > /private/attempt.json
+python -I -B workbench.py --data-root /private/aegis-data run motion -- analyse /private/attempt.json --run-id reviewed-attempt
+```
+
+This models an actual terminal subprocess attempt, not completion of the business
+task. Monotonic duration and UTC bounds are retained separately. No human active
+time is inferred. Legacy untimed and ambiguous receipts cannot become completed
+Motion attempts. Forge validates its own receipt structure before Knowledge import;
+selected summaries retain the canonical receipt SHA-256 and available timing.
+The parent checks Forge ledger health read-only and never recreates a damaged or
+empty existing ledger. A recorded unsuccessful operation needs review, not repair.
+
+Local checks exercised Git 2.47.3, uv 0.10.0 and a synthetic Playwright Python
+1.57.0 / Chromium 144.0.7559.96 browser task as a non-root Linux user with the
+Chromium sandbox requested. These are not qualification of the separately pinned
+provider releases, native Windows policy, actual coding agents or real websites.
+
 ## Shared evidence and search
 
 Explicitly select one or more collections and/or a saved Archive catalogue under the suite's `aegisarchive/` data directory. Each scope retains its own ranking and source citations. Archive is queried through its read-only policy-aware `SearchIndex`, never copied into a stale common cache. No unselected collection is enumerated or searched.

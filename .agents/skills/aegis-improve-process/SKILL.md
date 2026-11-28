@@ -15,3 +15,5 @@ description: Analyse explicit task observations, create XES or OCEL event models
 Record bounded improvements in Conductor, including negative results. Never change capture scope, approve new tools, relax host policy or modify tests merely to improve a metric. Leave open/censored sessions and native-device gaps explicit.
 
 For a continuing study, use `record --session <id> --expect-revision <previous>` with an explicit cutoff, then `analyse-session <id> --expect-revision <selected>` into a new run ID. An explicit `--reference` supports exact reviewed sequence comparison; hold missing, censored or tied completion evidence. Do not promote descriptive comparisons to model conformance or causality.
+
+For an already authorized, terminal timed Forge operation, select `receipt-motion <plan_id>` and analyse the exported attempt with Motion. Preserve the receipt hash and monotonic duration; treat the attempt as automated and never infer human active time, business completion or causality. Only explicitly reviewed commands belong in `workflow`/`run-workflow`; hold failed, ambiguous or stale steps.

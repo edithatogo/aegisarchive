@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """A small composition root for independent Aegis capabilities."""
 import argparse
-from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -158,8 +157,21 @@ def maintain(data, repair_derived=False):
                 sessions.append({'session':path.stem,'health':health})
                 if not health.get('ok'):
                     findings.append({'kind':'motion_session_health','session':path.stem,'action':'restore_verified_backup_or_review_source; no automatic reset'})
+    forge_health = None
+    if report['suite']['ok']:
+        try:
+            probe = subprocess.run(module_command('forge',data,['health']),capture_output=True,text=True,timeout=30,check=False)
+            forge_health = json.loads(probe.stdout)
+            if not isinstance(forge_health,dict) or (probe.returncode != 0 and forge_health.get('ok') is not False):
+                raise ValueError('invalid_forge_health')
+        except (ValueError,OSError,subprocess.SubprocessError):
+            forge_health = {'ok':False,'reason':'health_failed'}
+        if not forge_health.get('ok'):
+            findings.append({'kind':'forge_ledger_health','action':'restore_verified_backup_or_review_ledger; no automatic reset'})
+        elif forge_health.get('review_required'):
+            findings.append({'kind':'forge_operation_review','count':forge_health['review_required'],'action':'reconcile_recorded_outcomes; no automatic replay'})
     return {'schema_version': 1, 'observed_at': datetime.now(timezone.utc).isoformat(),
-            'doctor': report, 'collections': collections, 'motion_sessions':sessions, 'findings': findings,
+            'doctor': report, 'collections': collections, 'motion_sessions':sessions, 'forge_ledger':forge_health, 'findings': findings,
             'autonomous_source_mutations': 0, 'derived_repairs':repairs,
             'heuristics': ['rebuild_query_graph_from_current_records', 'invalidate_changed_embeddings',
                            'reject_stale_checkpoints', 'never_replay_ambiguous_effects',
@@ -253,18 +265,14 @@ def index_evidence(data, collection, observed_at, motion_receipt=None, forge_pla
                             'edges':[{'source':'sequence-comparison','relation':'part_of_run','target':source}]})
     else:
         if not isinstance(forge_plan_id,str) or not re.fullmatch(r'[0-9a-f]{64}',forge_plan_id): raise ValueError('invalid_forge_plan_id')
-        path=data/'forge'/'operations.sqlite'
-        if not path.is_file() or any(p.is_symlink() for p in (path,*path.parents)): raise ValueError('forge_ledger_unavailable')
-        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
-            row=db.execute('SELECT receipt FROM operations WHERE id=?',(forge_plan_id,)).fetchone()
-        if row is None: raise ValueError('forge_receipt_missing')
-        receipt=json.loads(row[0])
-        if receipt.get('plan_id')!=forge_plan_id or receipt.get('status') not in ('succeeded','failed','timed_out','launch_failed','changed_before_execution','running_or_interrupted'):
+        event=child_json(module_command('forge',data,['receipt-event',forge_plan_id]))
+        receipt=event['data']
+        if event.get('specversion')!='1.0' or receipt.get('plan_id')!=forge_plan_id or not re.fullmatch(r'[0-9a-f]{64}',event['id']):
             raise ValueError('forge_receipt_invalid')
         source='forge:'+forge_plan_id
-        summary={key:receipt.get(key) for key in ('plan_id','status','returncode','execution_attempted')}
+        summary={key:receipt[key] for key in ('plan_id','status','returncode','execution_attempted','started_at','finished_at','elapsed_seconds') if key in receipt}
         records=[{'id':forge_plan_id,'kind':'note','uri':'urn:aegis:forge:'+forge_plan_id,'title':'Forge operation '+receipt['status'],
-                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':hashlib.sha256(row[0].encode()).hexdigest()},'edges':[]}]
+                  'text':json.dumps(summary,sort_keys=True),'metadata':{'producer':'aegis-forge','receipt_sha256':event['id'],'receipt_hash_basis':'canonical_receipt'},'edges':[]}]
     batch={'schema_version':1,'source':source,'observed_at':observed_at,'cursor_before':None,'cursor_after':None,'records':records,'tombstones':[]}
     batch['batch_id']=hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
     with tempfile.TemporaryDirectory(prefix='aegis-evidence-') as temporary:
@@ -315,7 +323,8 @@ def main(argv=None):
     failed = (result.get('ok') is False or result.get('suite', {}).get('ok') is False
               or result.get('doctor', {}).get('suite', {}).get('ok') is False
               or any(not item['health'].get('ok') or item['health'].get('lexical_index',{}).get('consistent') is False for item in result.get('collections', []))
-              or any(not item['health'].get('ok') for item in result.get('motion_sessions', [])))
+              or any(not item['health'].get('ok') for item in result.get('motion_sessions', []))
+              or (result.get('forge_ledger') is not None and not result['forge_ledger'].get('ok')))
     if args.command == 'maintain' and args.cloud_event:
         content = json.dumps(result, sort_keys=True, separators=(',', ':')).encode()
         result = {'specversion': '1.0', 'id': hashlib.sha256(content).hexdigest(),
