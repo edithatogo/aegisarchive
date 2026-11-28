@@ -19,3 +19,5 @@ Motion recording history is authoritative: inspect `health-session` and reconcil
 Forge ledger health is structural and read-only. A failed or interrupted operation requires outcome reconciliation; an invalid ledger requires verified recovery. Never recreate an existing empty ledger or remove a reservation. Distinguish a healthy ledger containing a review hold from structural corruption.
 
 R7: `models` audits the selected manifest without starting inference; `benchmark-compare` is an explicit regression check, not authorization to install a candidate. Rebuild only verified derived state. Keep model/runtime/host qualification and publisher signatures separate from deterministic source exports. See `docs/R7_SHARED.md`.
+
+R8: use `regression-guard` or `evaluation-history` on comparable frozen per-case reports; a hold proposes review of regressions, not automatic installation, rollback or source mutation. Native/target acceptance remains separate. See `docs/R8_ACCEPTANCE.md`.

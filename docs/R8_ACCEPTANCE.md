@@ -1,0 +1,41 @@
+# R8: measured evaluation and bounded interactive workbench
+
+R8 retains four pinned owner modules. No new mandatory runtime dependencies. The optional classical evaluator requires an existing scikit-learn environment.
+
+## Evaluation and regression
+
+`python -I -B scripts/evaluate_models.py --dataset fixtures/model-evaluation.json`
+
+The committed fictional author-created fixture separates 12 training and 8 held-out queries. Eight indexed descriptions cover the four workbench capabilities. The train-only queries and indexed corpus fit the vectorizer, LSA and reranker; held-out queries do not fit a model. Actual local scikit-learn 1.8.0 results: TF–IDF, six-dimensional truncated-SVD LSA and logistic pair reranker achieved MRR@3 and recall@3 of 1.0; multinomial naïve Bayes classified 7/8, logistic regression 6/8. These are measured classical models, not pretrained semantic models. This deliberately tiny fixture is not independent scientific evidence. Retain existing retrieval defaults; no demonstrated quality benefit from more elaborate ranking.
+
+`python -I -B scripts/evaluate_models.py --bundle /approved/bundle --expect-manifest SHA256 --tier scout --allow-non-sensitive-prompts`
+
+This optional command uses Archive's existing native generation adapter for six exact-answer classification, reasoning and coding-review questions. Retains response hashes; never executes generated code. It is an unexecuted native smoke runner here, not qualification of coding agents or reasoning models. Use the existing `model-embed` and `benchmark` for actual GGUF retrieval with independently reviewed bundles. Larger independently labelled cohorts, actual model assets, cross-encoders, coding agent execution and resource benchmarks remain required.
+
+`regression-guard BASELINE.json CANDIDATE.json` compares the same frozen dataset, split, task and case IDs, recomputes per-case scores and median latency, and holds case regressions (including recall) or latency budget breaches. `evaluation-history REPORT1.json REPORT2.json ...` checks the frozen baseline and predecessor in explicit supplied order. Save individual objects from the evaluator's `reports` array. Eligibility means human review only, never autonomous promotion or modification. Resolve ambiguous effects through Forge; restore a qualified pin only through reviewed maintenance.
+
+## Scoped graph context
+
+`python -I -B workbench.py --data-root /private/aegis-data grounded 'water' --collection selected`
+
+Reuse current FTS5 results or explicitly pass `--bundle` and `--expect-manifest` to reuse the shared hybrid model. Native model path not executed here. `--links` and `--expect-links` select reviewed links. Expand one hop and extract verbatim passages with source URI/revision; reject changed graph/source state. Identical URIs and literal URI mentions yield candidates only. No automatic identity merge or inferred factual relationship promotion. The method is extractive, not generated synthesis; selected collection records are read into memory and scores across collections are not calibrated. Learned entity resolution, relationship extraction, cross-encoder reranking and grounded generation remain open.
+
+## Local console
+
+`python -I -B workbench.py --data-root /private/aegis-data serve --collection selected --session manual-review --review /private/plan.json`
+
+Optional repeated `--collection`, `--archive-catalogue`, `--review`; reviewed links as above. Open the printed private loopback URL. The per-server token is in its fragment, not an HTTP query; reopen the printed URL after reload. Do not share it. Bind only 127.0.0.1, check exact Host and Origin and bearer token, no request logs or CORS, fixed assets with CSP. Scope selection occurs at startup. Stop with Ctrl-C. This is a single-user local interface, not a sandbox against hostile local processes.
+
+Search uses explicitly selected Knowledge collections and Archive catalogues. Graph explorer and grounded context operate on selected Knowledge collections. Manual Motion form records explicit lifecycle/step events to a selected revision-bound session; stale writes refuse. No automated recording. Review queue validates selected Forge plan/workflow IDs, bindings and receipts. No command execution or approval endpoint; inspect complete plans and execute through existing reviewed terminal workflow.
+
+## Native process smoke acceptance
+
+`python -I -B scripts/qualify_providers.py` reports presence without starting a provider. Optional invocation: `python -I -B scripts/qualify_providers.py --provider rust4pm --executable /approved/r4pm --expect-executable SHA256 --input /private/fixture.ocel.json --expect-input SHA256 --synthetic-fixture-reviewed`.
+
+Bind exact executable and fixture hashes; run only approved synthetic fixtures under standard-user offline policy. Not an OS sandbox or source-build attestation. Rust4PM uses reviewed CLI output-file interface to compare native OCEL event count. Mailweft reuses Motion's `convert-evidence` adapter with `--aux` envelope, `--expect-aux` hash, and independently annotated `--expect-events`, checking count and object references. Dapane uses the upstream `fixtures/newborn-screening.json` (`evaluate`, expected total 150.00 AUD). Kairos uses reviewed `factory_bottleneck_v1.scenario.toml` and seed manifest (`--aux` and `--expect-aux`), checking [1,2,4,3], summary hash `1d53b73b244a84de`, and replay match. See source pins in `STANDARDS_AND_PROVIDERS.md`. None of the four binaries or Cargo is available here. These are bounded smoke oracles, not qualified native integrations, advanced mining/conformance, full MIME conservation, costing or simulation. Output capture is checked after execution, not a resource sandbox.
+
+## Windows, browser and publication
+
+`python -I -B scripts/standard_user_preflight.py` reports actual platform and tools; Windows-only admin group/elevation checks do not equate an unelevated admin token with a true standard-user account. Never declare sandbox, native execution, model bundle or UI qualification from preflight. Complete the R7 acceptance procedure on a permitted connected non-admin Windows device. `scripts/browser_acceptance.py` is an optional actual Chromium/Playwright synthetic loopback test requiring `chromium_sandbox=True`.
+
+Exact histories are included in Git bundles, with deterministic source packaging. The existing hosted workflows remain prepared, not activated; the GitHub connector has no repository creation/raw Git pack push and local network access is unavailable. Do not substitute reconstructed commits or claim required checks enabled. Follow `PUBLISHING.md` after new repository creation/authenticated transport. Source-only exports omit native runtime/model binaries. Full runtime distribution and target acceptance remain open.

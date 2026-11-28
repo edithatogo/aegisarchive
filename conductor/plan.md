@@ -108,3 +108,11 @@ Use existing command adapters and receipt validation. No separate workflow execu
 - [ ] Actual local model binaries/weights, independent relevance labels and model quality, rerankers and privacy-safe generation, native sandbox and Windows UI/device acceptance.
 - [ ] Full interactive GUI and autonomous quality improvement, provider-specific compensation, live graph entity resolution and governance.
 - [ ] Publish exact five histories, activate/check hosted CI, qualify native release. User explicitly requested publication; connector cannot create repositories, no authorized remote host or Git credential route available here. Archive G1 must be recorded before any actual push.
+
+## R8 gate disposition
+
+- Actual classical baseline, frozen authored fixture, per-case guard and ordered comparison implemented. Independent data and native foundation model/agent runs remain open.
+- Evidence-grounded graph context and reviewed link/candidate extraction implemented; semantic identity resolution and grounded generation remain open.
+- Scoped interactive console implemented with manual Motion events and Forge review status; execution remains in the reviewed terminal workflow.
+- Native process smoke oracles and Windows read-only preflight prepared. Native runtimes/device unavailable; no qualified native claim.
+- Preserve exact child pins and reproducible source bundle. Remote creation/push, protected hosted CI and full runtime distributions remain external gates.

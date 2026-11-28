@@ -109,3 +109,7 @@ License: Apache-2.0 for this parent. Child repositories and third-party provider
 ## R7 shared capabilities
 
 See [shared models, graph, evaluation, dashboard and release acceptance](docs/R7_SHARED.md). The parent reuses Archive's optional native model adapters, Knowledge's current revision state, Motion reports and Forge receipts. A native-free synthetic pass does not establish local model quality, standard-user Windows acceptance or a complete interactive GUI.
+
+## R8 additions
+
+See [R8 acceptance and operating guide](docs/R8_ACCEPTANCE.md) for actual classical-model baseline evaluation, grounded graph context, per-case longitudinal regression guards, the local interactive console (`serve`), optional native process smoke probes, and Windows readiness preflight. Native LLMs, compiled providers, standard-user Windows/agent sandbox and hosted release are not established by the Linux results.

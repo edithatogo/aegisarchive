@@ -17,3 +17,5 @@ Rebuild only disposable derived state. Retain original evidence and revision his
 For approved account acquisition, use one bounded provider page at a time with an approved read-only token supplied out of band. Do not persist tokens, reset expired cursors, infer deletion from missing files or label calendar candidate gaps as verified availability.
 
 For R7 shared model and graph commands, follow `docs/R7_SHARED.md`. Select scopes explicitly, verify the model manifest, use current revisions, and treat generation as unreviewed data. Do not promote unresolved entities or reuse withdrawn graph endpoints.
+
+R8: `grounded` extracts scoped current evidence, optionally using the existing hybrid model route. URI identity and mention candidates require review. The local `serve` console uses startup-selected scopes and no execution endpoint; do not expose its bearer URL or widen scope.

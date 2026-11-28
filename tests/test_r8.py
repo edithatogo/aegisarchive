@@ -1,0 +1,102 @@
+"""Regression checks for bounded R8 evidence, review and evaluation."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('r8',ROOT/'extensions.py')
+r8=importlib.util.module_from_spec(spec);spec.loader.exec_module(r8)
+w=r8.w
+
+class R8(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.data=self.root/'data'
+
+    def put(self,name,records,removed=()):
+        owner=w.module_owner('knowledge');c=owner.Collection(self.data,name,w.archive_root())
+        try:
+            batch={'schema_version':1,'source':'fixture','observed_at':'2026-01-01T00:00:00Z','cursor_before':None,'cursor_after':None,'records':records,'tombstones':list(removed)}
+            batch['batch_id']=w.canonical_hash(batch);c.ingest(batch)
+        finally:c.close()
+
+    def test_grounded_evidence_and_reviewed_links(self):
+        a={'id':'a','kind':'file','uri':'urn:fixture:a','title':'Water report','text':'Water use was observed. See urn:fixture:b.'}
+        b={'id':'b','kind':'note','uri':'urn:fixture:b','title':'Related note','text':'Unrelated wording, linked evidence.'}
+        self.put('one',[a]);self.put('two',[b]);self.put('secret',[{**a,'title':'PRIVATE', 'text':'Water PRIVATE'}])
+        g=w.graph(self.data,['one','two']);nodes={n['scope']:{k:n[k] for k in ('id','revision')} for n in g['nodes']}
+        links=self.root/'links.json';links.write_text(json.dumps({'schema_version':1,'links':[{'source':nodes['knowledge:one'],'target':nodes['knowledge:two'],'relation':'references','evidence':nodes['knowledge:one']}]}))
+        out=r8.grounded(self.data,'water',['one','two'],links=links,expected=w.sha256(links))
+        self.assertEqual({e['uri'] for e in out['evidence']},{a['uri'],b['uri']});self.assertNotIn('PRIVATE',json.dumps(out))
+        self.assertTrue(all(e['revision'] and e['quote'] for e in out['evidence']))
+        self.put('two',[],['b'])
+        with self.assertRaises(ValueError):r8.grounded(self.data,'water',['one','two'],links=links,expected=w.sha256(links))
+
+    def test_candidate_never_promoted(self):
+        a={'id':'a','kind':'file','uri':'urn:fixture:a','title':'Water report','text':'Water use.'}
+        self.put('one',[a]);self.put('two',[a])
+        out=r8.grounded(self.data,'water',['one','two'])
+        self.assertEqual(len(out['identity_candidates']),1);self.assertFalse(out['identity_candidates'][0]['automatic_merge']);self.assertEqual(out['reviewed_links'],[])
+
+    def test_regression_guard_uses_per_case_rows(self):
+        def report(rows):
+            return {'schema_version':1,'dataset_sha256':'a'*64,'split_sha256':'b'*64,'task':'classification','provider':'fixture','per_case':[{'id':str(i),'score':score,'seconds':.01} for i,score in enumerate(rows)]}
+        a=report([1,0]);b=report([0,1]);out=r8.guard(a,b,max_case_regressions=0)
+        self.assertEqual(out['mean_change'],0);self.assertEqual(out['regressed_cases'],1);self.assertEqual(out['decision'],'hold');self.assertFalse(out['automatic_promotion'])
+        a['per_case'][0]['recall']=1;b['per_case'][0]['recall']=.5
+        self.assertEqual(r8.evaluation_history([a,b])['entries'][0]['decision'],'hold')
+        b['split_sha256']='c'*64
+        with self.assertRaises(ValueError):r8.guard(a,b)
+
+    def test_review_queue_never_executes(self):
+        import sys
+        f=w.module_owner('forge');plan=f.make_plan(self.root,[sys.executable,'-c','raise SystemExit(42)'])
+        path=self.root/'plan.json';path.write_text(json.dumps(plan));result=r8.review_queue(self.data,[path])
+        self.assertEqual(result[0]['steps'][0]['status'],'ready_for_review');self.assertIsNone(f.lookup_receipt(plan['plan_id'],self.data))
+        path.write_text(json.dumps({**plan,'argv':[sys.executable,'-c','pass']}))
+        with self.assertRaises(ValueError):r8.review_queue(self.data,[path])
+
+    def test_interactive_api_scope_and_manual_record(self):
+        import http.client
+        import threading
+        server=r8.make_server(self.data,[],session='manual')
+        worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+        self.addCleanup(server.server_close);self.addCleanup(server.shutdown)
+        host='127.0.0.1:'+str(server.server_port)
+        def request(action,body,token=None,origin=None,host_header=None):
+            c=http.client.HTTPConnection(host,timeout=5)
+            headers={'Content-Type':'application/json','Origin':origin or 'http://'+host,'Authorization':'Bearer '+(token or server.token),'Host':host_header or host}
+            try:
+                c.request('POST','/api',json.dumps({'action':action,**body}),headers)
+                response=c.getresponse();return response.status,json.loads(response.read())
+            finally:c.close()
+        self.assertEqual(request('status',{},token='wrong')[0],403)
+        self.assertEqual(request('status',{},origin='http://evil.invalid')[0],403)
+        self.assertEqual(request('status',{},host_header='evil.invalid')[0],403)
+        self.assertEqual(request('execute',{})[0],400)
+        self.assertEqual(request('search',{'query':'secret','collections':['unselected']})[0],400)
+        status,head=request('session',{});self.assertEqual(status,200);self.assertEqual(head['revision'],'none')
+        event={'expected':'none','kind':'task_start','actor':'test','case':'case1','task':'task1','label':'Review'}
+        status,first=request('record',event);self.assertEqual(status,200)
+        self.assertEqual(request('record',event)[0],400)
+        status,second=request('record',{**event,'kind':'task_complete','expected':first['revision']});self.assertEqual(status,200)
+        self.assertNotEqual(first['revision'],second['revision']);self.assertEqual(request('session',{})[1]['revision'],second['revision'])
+
+    def test_native_oracles_reject_changed_output(self):
+        spec=importlib.util.spec_from_file_location('native',ROOT/'scripts/qualify_providers.py')
+        native=importlib.util.module_from_spec(spec);spec.loader.exec_module(native)
+        native.oracle('rust4pm',3,3)
+        with self.assertRaises(ValueError):native.oracle('rust4pm',2,3)
+        native.oracle('dapane',{'totals':{'rounded':'150.00'}})
+        with self.assertRaises(ValueError):native.oracle('dapane',{'totals':{'rounded':'250.00'}})
+        s={'summary.json':{'scenario_id':'factory_bottleneck_v1','event_count':4,'observed_kind_order':[1,2,4,3],'summary_hash':'1d53b73b244a84de'},'replay-comparison.json':{'status':'matched','comparison_basis':'expected_kind_order','summary_hash':'1d53b73b244a84de'}}
+        native.oracle('kairos',s);s['summary.json']['observed_kind_order']=[1,2,3,4]
+        with self.assertRaises(ValueError):native.oracle('kairos',s)
+        log={'result':{'conversion':{'log':{'events':[{'id':'e','relationships':[{'objectId':'o'}]}],'objects':[{'id':'o'}]}}}}
+        native.oracle('mailweft',log,1);log['result']['conversion']['log']['objects']=[]
+        with self.assertRaises(ValueError):native.oracle('mailweft',log,1)
+
+if __name__=='__main__':unittest.main()

@@ -95,3 +95,7 @@ failed before timing propagation and passed afterwards. No actual agent,
 Windows/UI, local model, user account or hosted workflow was exercised.
 Forge commit: 96c5abeeb226a9adef7f74d21bb0e55966fca0f7. Other child pins unchanged.
 Full-suite/export/restoration evidence accompanies the R6 delivery archive.
+
+## R8 bounded advancement
+
+Retained the four exact R7 child pins. Added parent-level extractive scoped graph context and candidate relationships, optional existing model-hybrid route, frozen-cohort per-case evaluation/guard and local bearer-protected console. Actual scikit-learn 1.8.0 on eight fictional labelled cases: TF–IDF/LSA/logistic pair reranker MRR@3 and recall@3 1.0; multinomial NB 7/8, logistic classifier 6/8. Authored smoke dataset, not an independent or production benchmark. Native generation runner prepared but not executed; no weights/runtime. Reviewed native process CLI contracts and smoke oracles; missing binaries prevent native execution. Windows device unavailable; readiness preflight is not qualification. Hosted publication blocked, no remote mutation. Remaining criteria in `docs/R8_ACCEPTANCE.md`; actual test logs accompany delivery.

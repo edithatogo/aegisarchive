@@ -51,12 +51,12 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_shared_model_graph_and_intervention; native_inference_windows_and_hosted_qualification_held",
+  "status": "local_r8_evaluation_graph_console; native_models_windows_process_providers_and_hosted_release_held",
   "shared": {
     "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
-    "graph": "current selected record revisions, reviewed links, JSON-LD/PROV projection",
-    "evaluation": "labelled retrieval and prospective descriptive intervention",
-    "interface": "read-only local HTML snapshot",
+    "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
+    "evaluation": "frozen-cohort classical baseline, per-case longitudinal guard, prospective intervention",
+    "interface": "static dashboard and scoped loopback console (manual recording, review-only queue)",
     "release": "deterministic source archive; hosted and native qualification held"
   }
 }

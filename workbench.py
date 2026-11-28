@@ -694,8 +694,26 @@ def main(argv=None):
     repo=commands.add_parser('index-repository');repo.add_argument('--collection',required=True);repo.add_argument('--workspace',required=True);repo.add_argument('--observed-at',required=True);repo.add_argument('--git-executable',default='git')
     proposal=commands.add_parser('intervention-propose');proposal.add_argument('--before-receipt',required=True);proposal.add_argument('--task',required=True);proposal.add_argument('--plan',required=True);proposal.add_argument('--min-reduction-seconds',required=True,type=float)
     evaluate=commands.add_parser('intervention-evaluate');evaluate.add_argument('--proposal',required=True);evaluate.add_argument('--expect-proposal',required=True);evaluate.add_argument('--after-receipt',required=True);evaluate.add_argument('--after-task',required=True)
+    grounded_cmd=commands.add_parser('grounded');grounded_cmd.add_argument('query');grounded_cmd.add_argument('--collection',action='append',required=True);grounded_cmd.add_argument('--limit',type=int,default=10);grounded_cmd.add_argument('--links');grounded_cmd.add_argument('--expect-links');grounded_cmd.add_argument('--bundle');grounded_cmd.add_argument('--expect-manifest')
+    regression=commands.add_parser('regression-guard');regression.add_argument('baseline');regression.add_argument('candidate');regression.add_argument('--max-case-regressions',type=int,default=0);regression.add_argument('--max-latency-ratio',type=float,default=2)
+    history=commands.add_parser('evaluation-history');history.add_argument('reports',nargs='+');history.add_argument('--max-case-regressions',type=int,default=0);history.add_argument('--max-latency-ratio',type=float,default=2)
+    server=commands.add_parser('serve');server.add_argument('--collection',action='append',default=[]);server.add_argument('--archive-catalogue',action='append',default=[]);server.add_argument('--session');server.add_argument('--review',action='append',default=[]);server.add_argument('--links');server.add_argument('--expect-links');server.add_argument('--port',type=int,default=0)
     args = parser.parse_args(argv)
     data = data_root(args.data_root)
+    if args.command in ('grounded','regression-guard','evaluation-history','serve'):
+        if not verify()['ok']:raise ValueError('suite_integrity_failed')
+        spec=importlib.util.spec_from_file_location('aegis_extensions',ROOT/'extensions.py')
+        ext=importlib.util.module_from_spec(spec);spec.loader.exec_module(ext)
+        if args.command=='grounded':result=ext.grounded(data,args.query,args.collection,args.limit,args.links,args.expect_links,args.bundle,args.expect_manifest)
+        elif args.command=='regression-guard':result=ext.guard(json.loads(checked_file(args.baseline,limit=1024*1024)),json.loads(checked_file(args.candidate,limit=1024*1024)),args.max_case_regressions,args.max_latency_ratio)
+        elif args.command=='evaluation-history':result=ext.evaluation_history([json.loads(checked_file(path,limit=1024*1024)) for path in args.reports],args.max_case_regressions,args.max_latency_ratio)
+        else:
+            with ext.make_server(data,args.collection,archive_catalogues=args.archive_catalogue,session=args.session,queue=args.review,links=args.links,expected=args.expect_links,port=args.port) as httpd:
+                print('http://'+httpd.host+'/#'+httpd.token,flush=True)
+                try:httpd.serve_forever()
+                except KeyboardInterrupt:pass
+            return 0
+        print(json.dumps(result,indent=2,ensure_ascii=False,allow_nan=False));return 0
     if args.command in ('models','model-embed','model-search','model-generate','graph','benchmark','benchmark-compare','dashboard','index-repository','intervention-propose','intervention-evaluate'):
         verification=verify()
         if not verification['ok']:
