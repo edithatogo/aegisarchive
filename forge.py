@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import re
 import shutil
 import sqlite3
 import stat
@@ -131,6 +132,68 @@ def validate_bindings(plan):
     return workspace_path(plan["workspace"])
 
 
+def ledger_path(data_root):
+    root = Path(data_root or os.environ.get("AEGIS_DATA_ROOT", Path.home() / ".aegis-workbench")).expanduser().absolute()
+    ledger = root / "forge" / "operations.sqlite"
+    if any(path.is_symlink() for path in (ledger, *ledger.parents)):
+        raise ForgeError("symlink_ledger")
+    return ledger
+
+
+def validated_receipt(identifier, raw):
+    try:
+        receipt = json.loads(raw)
+        if (not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{64}", identifier)
+                or not isinstance(receipt, dict) or set(receipt) != {"plan_id", "status", "execution_attempted", "returncode"}
+                or receipt["plan_id"] != identifier or type(receipt["execution_attempted"]) is not bool):
+            raise ValueError("receipt_shape")
+        status, attempted, code = receipt["status"], receipt["execution_attempted"], receipt["returncode"]
+        valid = ((status == "succeeded" and attempted and type(code) is int and code == 0)
+                 or (status == "failed" and attempted and type(code) is int and code != 0)
+                 or (status in ("timed_out", "launch_failed") and attempted and code is None)
+                 or (status in ("changed_before_execution", "running_or_interrupted") and not attempted and code is None))
+        if not valid: raise ValueError("receipt_state")
+    except (ValueError, TypeError, KeyError):
+        raise ForgeError("invalid_stored_receipt") from None
+    return receipt
+
+
+def selected_receipt(data_root, identifier):
+    path = ledger_path(data_root)
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{64}", identifier):
+        raise ForgeError("invalid_plan_id")
+    if not path.is_file(): raise ForgeError("forge_ledger_unavailable")
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True,timeout=5)) as db:
+        row = db.execute("SELECT receipt FROM operations WHERE id=?",(identifier,)).fetchone()
+        if row is None: raise ForgeError("forge_receipt_missing")
+        receipt = validated_receipt(identifier,row[0])
+        return {"receipt":receipt,"receipt_sha256":hashlib.sha256(row[0].encode()).hexdigest(),
+                "authentication":"local_ledger_not_signed"}
+
+
+def ledger_health(data_root):
+    path = ledger_path(data_root)
+    if not path.exists():
+        return {"ok":True,"status":"absent","receipts":0,"ambiguous":0,"invalid":0}
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True,timeout=5)) as db:
+        db.execute("BEGIN")
+        check = db.execute("PRAGMA quick_check").fetchall()
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='operations'").fetchone():
+            return {"ok":False,"status":"incomplete_schema"}
+        count = ambiguous = invalid = 0
+        for identifier,raw in db.execute("SELECT id,receipt FROM operations"):
+            count += 1
+            try:
+                receipt = validated_receipt(identifier,raw)
+                if receipt["status"] in ("running_or_interrupted","timed_out"):
+                    ambiguous += 1
+            except ForgeError:
+                invalid += 1
+        return {"ok":check == [("ok",)] and invalid == 0,"status":"inspected","receipts":count,
+                "ambiguous":ambiguous,"invalid":invalid,"automatic_retry":False,
+                "scope":"structural_consistency_not_external_effect_or_authenticity"}
+
+
 def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_root=None):
     if execute and not expected:
         raise ForgeError("reviewed_plan_id_required")
@@ -138,21 +201,15 @@ def execute_plan(plan, *, execute=False, expected=None, interactive=False, data_
     if not execute:
         validate_bindings(plan)
         return {"status": "dry_run", "execution_attempted": False, "plan": plan}
-    root = Path(data_root or os.environ.get("AEGIS_DATA_ROOT", Path.home() / ".aegis-workbench")).expanduser().absolute()
-    state = root / "forge"
-    if any(path.is_symlink() for path in (state, *state.parents)):
-        raise ForgeError("symlink_state_directory")
-    state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    ledger = state / "operations.sqlite"
-    if ledger.is_symlink():
-        raise ForgeError("symlink_ledger")
+    ledger = ledger_path(data_root)
+    ledger.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # ponytail: one local SQLite ledger; no distributed execution or automatic retry.
     with closing(sqlite3.connect(ledger, timeout=5)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS operations (id TEXT PRIMARY KEY, receipt TEXT NOT NULL)")
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT receipt FROM operations WHERE id = ?", (plan["plan_id"],)).fetchone()
         if row:
-            return {**json.loads(row[0]), "execution_attempted": False, "duplicate": True}
+            return {**validated_receipt(plan["plan_id"],row[0]), "execution_attempted": False, "duplicate": True}
         validate_bindings(plan)
         receipt = {"plan_id": plan["plan_id"], "status": "running_or_interrupted",
                    "execution_attempted": False, "returncode": None}
@@ -258,6 +315,8 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     diagnose = commands.add_parser("doctor", aliases=["capabilities"])
     diagnose.add_argument("--executable", default="codex")
+    commands.add_parser("health")
+    receipt = commands.add_parser("receipt"); receipt.add_argument("plan_id")
     stage = commands.add_parser("prepare")
     stage.add_argument("--archive", required=True)
     stage.add_argument("--artifact", required=True)
@@ -283,6 +342,10 @@ def main(argv=None):
     try:
         if args.command in ("doctor", "capabilities"):
             result = doctor(args.executable)
+        elif args.command == "health":
+            result = ledger_health(args.data_root)
+        elif args.command == "receipt":
+            result = selected_receipt(args.data_root,args.plan_id)
         elif args.command == "prepare":
             result = prepare(args.archive, args.artifact, args.destination, execute=args.execute)
         elif args.command == "run":
@@ -301,7 +364,7 @@ def main(argv=None):
                 result = execute_plan(result, execute=True, expected=args.expect_plan,
                                       interactive=True, data_root=args.data_root)
         print(json.dumps(result, indent=2))
-        return 0 if result.get("status") not in {"failed", "timed_out", "launch_failed",
+        return 0 if result.get("ok") is not False and result.get("status") not in {"failed", "timed_out", "launch_failed",
                     "running_or_interrupted", "changed_before_execution"} else 2
     except ForgeError as error:
         print(json.dumps({"status": "refused", "reason": str(error), "execution_attempted": False}))

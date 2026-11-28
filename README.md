@@ -109,3 +109,13 @@ See [Conductor](conductor/plan.md) for delivery status. Security issues should b
 reported privately through the owning repository. Never include credentials,
 personal files or raw agent transcripts in an issue. This module's code is under
 the MIT license; provider licenses remain those recorded in `providers.json`.
+
+### Read-only ledger inspection
+
+`forge.py --data-root /private/aegis-data health` checks structural SQLite and
+receipt status/return-code consistency, reporting ambiguous reservations and
+timeouts separately. `receipt PLAN_SHA256` returns the selected validated stored
+receipt and its byte digest without running the plan. Invalid stored receipts
+refuse duplicate replay. The parent reuses these commands rather than reading
+the ledger directly. No health check resets or reconciles ambiguous effects;
+these local digests and checks are not signatures or proof of external effects.

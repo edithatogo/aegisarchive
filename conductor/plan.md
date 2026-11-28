@@ -38,3 +38,9 @@ module plan, not a claim that the Gemini Conductor extension has been installed.
 
 No production installation, real agent session, user-file access or external
 communication is authorized by completion of the synthetic gate.
+
+## R6 shared receipt and maintenance boundary
+
+- [x] Centralize receipt shape and status/return-code consistency in Forge, including before duplicate replay.
+- [x] Read-only selected receipt with stored-byte digest; read-only ledger health with ambiguous operations counted separately. An absent ledger is not created by a probe. Corruption refuses replay and requires review, not reset.
+- [x] Five synthetic tests pass (one new test failed before implementation), Linux Python 3.13.5. No native provider qualification, receipt signature, external-effect proof or full process-tree containment is claimed.

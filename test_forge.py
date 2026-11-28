@@ -105,6 +105,30 @@ class ForgeAcceptance(unittest.TestCase):
             self.assertTrue(self.run_plan(plan, execute=True, expected=plan["plan_id"])["duplicate"])
             fake.assert_not_called()
 
+    def test_receipt_health_is_read_only_and_invalid_replay_refuses(self):
+        self.assertEqual(forge.ledger_health(self.data)['status'], 'absent')
+        self.assertFalse(self.data.exists())
+        plan = forge.make_plan(self.workspace, [sys.executable, '-c', 'pass'])
+        self.run_plan(plan, execute=True, expected=plan['plan_id'])
+        path = self.data / 'forge' / 'operations.sqlite'
+        before = path.read_bytes()
+        report = forge.ledger_health(self.data)
+        self.assertTrue(report['ok']); self.assertEqual(report['receipts'], 1)
+        selected = forge.selected_receipt(self.data, plan['plan_id'])
+        self.assertEqual(selected['receipt']['status'], 'succeeded')
+        self.assertEqual(path.read_bytes(), before)
+        with sqlite3.connect(path) as db:
+            db.execute('UPDATE operations SET receipt=?', (json.dumps({**selected['receipt'], 'returncode':7}),))
+        damaged = path.read_bytes()
+        self.assertFalse(forge.ledger_health(self.data)['ok'])
+        with patch.object(forge.subprocess, 'run') as launch:
+            with self.assertRaisesRegex(forge.ForgeError,'invalid_stored_receipt'):
+                self.run_plan(plan, execute=True, expected=plan['plan_id'])
+            launch.assert_not_called()
+        with self.assertRaisesRegex(forge.ForgeError,'invalid_stored_receipt'):
+            forge.selected_receipt(self.data, plan['plan_id'])
+        self.assertEqual(path.read_bytes(), damaged)
+
     def test_preparation_verifies_bytes_and_rejects_unsafe_members(self):
         archive, manifest = self.root / "tool.zip", self.root / "catalog.json"
 
