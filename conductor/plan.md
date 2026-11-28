@@ -98,3 +98,13 @@ No new runtime dependency or framework; no independent recorder service, graph d
 - [ ] Hosted publication and native release acceptance.
 
 Use existing command adapters and receipt validation. No separate workflow executor, browser engine, event broker or agent framework.
+
+## R7 shared model and cross-module integration
+
+- [x] One reviewed Archive bundle manifest for optional GGUF embedding and generation adapter access; incremental scoped vectors, stale-change refusal.
+- [x] Graph of selected current records, eligible Archive hits, Motion case/task summaries, Forge outcomes and exact repository checkout records; reviewed revision-bound links and JSON-LD projection.
+- [x] Labelled retrieval metrics and report comparison, prospective Motion/Forge timing criterion and post-execution descriptive evaluation, read-only unified dashboard.
+- [x] Deterministic source archive and existing hosted workflow's double-build comparison prepared.
+- [ ] Actual local model binaries/weights, independent relevance labels and model quality, rerankers and privacy-safe generation, native sandbox and Windows UI/device acceptance.
+- [ ] Full interactive GUI and autonomous quality improvement, provider-specific compensation, live graph entity resolution and governance.
+- [ ] Publish exact five histories, activate/check hosted CI, qualify native release. User explicitly requested publication; connector cannot create repositories, no authorized remote host or Git credential route available here. Archive G1 must be recorded before any actual push.

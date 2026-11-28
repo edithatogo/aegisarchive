@@ -17,3 +17,5 @@ Keep reports free of raw mail, user file content, checkpoint URLs, credentials a
 Motion recording history is authoritative: inspect `health-session` and reconcile a hash or predecessor failure against an independently verified backup. Never rewrite or reset the ledger as derived repair.
 
 Forge ledger health is structural and read-only. A failed or interrupted operation requires outcome reconciliation; an invalid ledger requires verified recovery. Never recreate an existing empty ledger or remove a reservation. Distinguish a healthy ledger containing a review hold from structural corruption.
+
+R7: `models` audits the selected manifest without starting inference; `benchmark-compare` is an explicit regression check, not authorization to install a candidate. Rebuild only verified derived state. Keep model/runtime/host qualification and publisher signatures separate from deterministic source exports. See `docs/R7_SHARED.md`.

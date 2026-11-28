@@ -105,3 +105,7 @@ The exporter reads committed Git content, expands the exact child revisions and 
 Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
 
 License: Apache-2.0 for this parent. Child repositories and third-party providers retain their own licenses; Forge is MIT. The private archived CareOps Process repository is not included or copied.
+
+## R7 shared capabilities
+
+See [shared models, graph, evaluation, dashboard and release acceptance](docs/R7_SHARED.md). The parent reuses Archive's optional native model adapters, Knowledge's current revision state, Motion reports and Forge receipts. A native-free synthetic pass does not establish local model quality, standard-user Windows acceptance or a complete interactive GUI.

@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import io
+import gzip
 import json
 from pathlib import Path
 import subprocess
@@ -30,9 +31,28 @@ def export(repository, destination):
                 path.chmod(member.mode & 0o777)
 
 
+def deterministic_archive(source, target):
+    """Canonical source tar/gzip on the same Python/zlib platform; no overwrite."""
+    source,target=Path(source).resolve(),Path(target).absolute()
+    if target.resolve().is_relative_to(source) or target.resolve().is_relative_to(ROOT) or any(p.is_symlink() for p in (target,*target.parents)):
+        raise ValueError('archive_destination_must_be_external')
+    paths=sorted(source.rglob('*'))
+    if any(p.is_symlink() or not (p.is_file() or p.is_dir()) for p in paths):
+        raise ValueError('unsupported_archive_member')
+    with target.open('xb') as raw, gzip.GzipFile(fileobj=raw,mode='wb',filename='',mtime=0) as compressed, tarfile.open(fileobj=compressed,mode='w|',format=tarfile.PAX_FORMAT) as archive:
+        for path in paths:
+            entry=tarfile.TarInfo(path.relative_to(source).as_posix())
+            if path.is_dir():
+                entry.type=tarfile.DIRTYPE;entry.mode=0o755;archive.addfile(entry)
+            else:
+                entry.mode=0o755 if path.stat().st_mode & 0o111 else 0o644;entry.size=path.stat().st_size
+                with path.open('rb') as stream:archive.addfile(entry,stream)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--destination', required=True, type=Path)
+    parser.add_argument('--archive',type=Path)
     args = parser.parse_args()
     destination = args.destination.absolute()
     if destination.exists() or destination.is_symlink() or destination.resolve().is_relative_to(ROOT):
@@ -49,7 +69,11 @@ def main():
         if path.is_file():
             manifest['files'][path.relative_to(destination).as_posix()] = {'sha256': workbench.sha256(path), 'bytes': path.stat().st_size}
     (destination / 'release-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    print(json.dumps({'destination': str(destination), 'files': len(manifest['files']), 'runtime_included': False}))
+    result={'destination': str(destination), 'files': len(manifest['files']), 'runtime_included': False}
+    if args.archive:
+        deterministic_archive(destination,args.archive)
+        result['archive_sha256']=workbench.sha256(args.archive)
+    print(json.dumps(result))
 
 
 if __name__ == '__main__': main()

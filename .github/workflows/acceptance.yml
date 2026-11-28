@@ -29,5 +29,7 @@ jobs:
         run: python -B -m unittest discover -s tests -v
       - name: Export and verify without Git metadata
         run: |
-          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export"
+          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export" --archive "$RUNNER_TEMP/aegis-export.tar.gz"
+          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export-repeat" --archive "$RUNNER_TEMP/aegis-export-repeat.tar.gz"
+          cmp "$RUNNER_TEMP/aegis-export.tar.gz" "$RUNNER_TEMP/aegis-export-repeat.tar.gz"
           python -I -B "$RUNNER_TEMP/aegis-export/workbench.py" verify

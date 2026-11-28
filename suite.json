@@ -51,5 +51,12 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_forge_workflows_and_cross_module_observation; native_agent_and_device_acceptance_held"
+  "status": "local_shared_model_graph_and_intervention; native_inference_windows_and_hosted_qualification_held",
+  "shared": {
+    "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
+    "graph": "current selected record revisions, reviewed links, JSON-LD/PROV projection",
+    "evaluation": "labelled retrieval and prospective descriptive intervention",
+    "interface": "read-only local HTML snapshot",
+    "release": "deterministic source archive; hosted and native qualification held"
+  }
 }

@@ -15,3 +15,5 @@ description: Build cited local understanding from an explicitly selected file, e
 Rebuild only disposable derived state. Retain original evidence and revision history according to the user's handling policy. A withdrawn source loses retrieval eligibility; historical-byte erasure is a separate explicit operation.
 
 For approved account acquisition, use one bounded provider page at a time with an approved read-only token supplied out of band. Do not persist tokens, reset expired cursors, infer deletion from missing files or label calendar candidate gaps as verified availability.
+
+For R7 shared model and graph commands, follow `docs/R7_SHARED.md`. Select scopes explicitly, verify the model manifest, use current revisions, and treat generation as unreviewed data. Do not promote unresolved entities or reuse withdrawn graph endpoints.
