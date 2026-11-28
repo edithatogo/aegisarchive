@@ -1,0 +1,35 @@
+name: Module acceptance
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - name: Verify pins and module contracts
+        run: python -I -B workbench.py verify
+      - name: Knowledge acceptance
+        run: python -B -m unittest discover -s modules/aegis-knowledge/tests -v
+      - name: Fixed retrieval holdout
+        run: python -B modules/aegis-knowledge/tests/benchmark_retrieval.py
+      - name: Motion acceptance
+        run: python -B -m unittest discover -s modules/aegis-motion/tests -v
+      - name: Forge acceptance
+        working-directory: modules/aegis-forge
+        run: python -B -m unittest -v
+      - name: Cross-module acceptance
+        run: python -B -m unittest discover -s tests -v
+      - name: Export and verify without Git metadata
+        run: |
+          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/aegis-export"
+          python -I -B "$RUNNER_TEMP/aegis-export/workbench.py" verify

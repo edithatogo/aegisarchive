@@ -1,5 +1,0 @@
-# Development-only tooling. Never imported at runtime (AGENTS.md zero-install invariant).
-coverage>=7.6
-# Security gates (security_gates_and_fuzzing_20260905). Pinned; Renovate updates them.
-bandit==1.9.4
-zizmor==1.30.0

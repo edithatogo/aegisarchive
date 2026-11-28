@@ -1,2 +1,0 @@
-# Optional isolated environment only; never needed by the core application.
-sentence-transformers>=6,<7

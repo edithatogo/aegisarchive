@@ -1,0 +1,12 @@
+[submodule "modules/aegisarchive"]
+	path = modules/aegisarchive
+	url = ../aegisarchive
+[submodule "modules/aegis-knowledge"]
+	path = modules/aegis-knowledge
+	url = ../aegisarchive
+[submodule "modules/aegis-motion"]
+	path = modules/aegis-motion
+	url = ../aegisarchive
+[submodule "modules/aegis-forge"]
+	path = modules/aegis-forge
+	url = ../aegisarchive

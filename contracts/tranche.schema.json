@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aegis:contract:tranche:1",
+  "title": "Aegis source tranche version 1",
+  "type": "object",
+  "required": ["schema_version", "source", "batch_id", "observed_at", "cursor_before", "cursor_after", "records", "tombstones"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "source": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "batch_id": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "cursor_before": {"type": ["string", "null"], "maxLength": 32768},
+    "cursor_after": {"type": ["string", "null"], "maxLength": 32768},
+    "records": {
+      "type": "array", "maxItems": 2000,
+      "items": {
+        "type": "object", "required": ["id", "kind", "uri", "title", "text"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "kind": {"enum": ["file", "email", "calendar", "note"]},
+          "uri": {"type": "string", "minLength": 1, "maxLength": 8192},
+          "title": {"type": "string", "maxLength": 4096},
+          "text": {"type": "string", "maxLength": 262144},
+          "metadata": {"type": "object"},
+          "edges": {
+            "type": "array", "maxItems": 100,
+            "items": {"type": "object", "required": ["source", "relation", "target"],
+              "properties": {
+                "source": {"type": "string", "minLength": 1, "maxLength": 4096},
+                "relation": {"type": "string", "minLength": 1, "maxLength": 4096},
+                "target": {"type": "string", "minLength": 1, "maxLength": 4096}
+              }}
+          }
+        }
+      }
+    },
+    "tombstones": {"type": "array", "maxItems": 2000, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 4096}},
+    "expected_tombstone_revisions": {"type": "object", "maxProperties": 2000,
+      "description": "Optional reviewed withdrawal preconditions; runtime requires exactly the selected tombstone source IDs and active matching revisions.",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+  },
+  "$comment": "The runtime additionally checks combined tranche/corpus budgets, uniqueness across updates and tombstones, typed known metadata, checkpoint compare-and-swap and byte bounds. This is an Aegis domain contract expressed in standard JSON Schema."
+}

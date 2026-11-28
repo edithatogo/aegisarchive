@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis Maintenance"
+  short_description: "Check health and propose bounded repairs"
+  default_prompt: "Use $aegis-maintain to inspect this suite and propose a verified repair."

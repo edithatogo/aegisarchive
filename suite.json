@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "name": "aegis-workbench",
+  "description": "Local evidence, process understanding and explicit automation through reusable modules.",
+  "core_python": ">=3.12",
+  "archive_runtime_requirement": ">=3.15.2,<3.16; R4 native-free integration tested on 3.13.5, target qualification remains separate",
+  "modules": {
+    "archive": {
+      "path": "modules/aegisarchive",
+      "entrypoint": "cli/launch.py",
+      "role": "capture, provenance, extraction, hybrid retrieval, local models"
+    },
+    "knowledge": {
+      "path": "modules/aegis-knowledge",
+      "entrypoint": "knowledge.py",
+      "role": "offline files and exported mail/calendar tranches, transactional FTS5, sourced graph, revision-bound withdrawal, evaluation and proposals; matched-budget retrieval evaluation"
+    },
+    "motion": {
+      "path": "modules/aegis-motion",
+      "entrypoint": "motion.py",
+      "role": "revisioned observations, semantic steps, typed objects, XES/OCEL, reviewed sequence comparison and descriptive evidence; Mailweft receipt and Rust4PM type-count receiving"
+    },
+    "forge": {
+      "path": "modules/aegis-forge",
+      "entrypoint": "forge.py",
+      "role": "portable tool preparation, reviewed command execution and validated receipt/ledger inspection"
+    }
+  },
+  "standards": {
+    "archive": [
+      "WARC 1.1",
+      "CDX-11"
+    ],
+    "events": [
+      "XES",
+      "OCEL 2.0",
+      "CloudEvents 1.0 envelope"
+    ],
+    "interfaces": [
+      "JSON Schema 2020-12",
+      "JSON-RPC 2.0",
+      "MCP through Archive"
+    ],
+    "calendar": [
+      "RFC 5545 provider contract",
+      "Microsoft Graph delta"
+    ],
+    "integrity": [
+      "SHA-256",
+      "Git gitlinks",
+      "SPDX license identifiers"
+    ]
+  },
+  "status": "r7_offline_provider_receiving_and_retrieval_evaluation; native_providers_and_device_acceptance_held"
+}
