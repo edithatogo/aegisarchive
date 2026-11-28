@@ -1,0 +1,144 @@
+name: Workbench native provider qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/workbench-native.yml'
+      - 'modules/aegis-motion/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-known-answer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAILWEFT_REVISION: a45d4a8cdbd9a52073cb3acac0ff015dcf420176
+      RUST4PM_REVISION: 85179f2aa80ba0be2bc0855c6c21d771c58264c9
+      RUST_VERSION: '1.99.1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Checkout receiving repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout pinned Mailweft
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/mailweft
+          ref: a45d4a8cdbd9a52073cb3acac0ff015dcf420176
+          path: .ci-providers/mailweft
+          persist-credentials: false
+      - name: Checkout pinned Rust4PM
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/rust4pm
+          ref: 85179f2aa80ba0be2bc0855c6c21d771c58264c9
+          path: .ci-providers/rust4pm
+          persist-credentials: false
+      - name: Verify revisions and provision pinned build toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .ci-providers/mailweft rev-parse HEAD)" = "$MAILWEFT_REVISION"
+          test "$(git -C .ci-providers/rust4pm rev-parse HEAD)" = "$RUST4PM_REVISION"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustc +"$RUST_VERSION" --version
+          cargo +"$RUST_VERSION" --version
+      - name: Fetch locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" fetch --locked --manifest-path .ci-providers/mailweft/Cargo.toml
+          cargo +"$RUST_VERSION" fetch --locked --manifest-path .ci-providers/rust4pm/Cargo.toml
+      - name: Compile native executables offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" build --locked --offline --manifest-path .ci-providers/mailweft/Cargo.toml -p mailweft-cli
+          cargo +"$RUST_VERSION" build --locked --offline --manifest-path .ci-providers/rust4pm/Cargo.toml -p r4pm
+          sha256sum .ci-providers/mailweft/target/debug/mailweft .ci-providers/rust4pm/target/debug/r4pm
+      - name: Native provider tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" test --locked --offline --manifest-path .ci-providers/mailweft/Cargo.toml -p mailweft-core --features rust4pm-validation --test rust4pm_interop
+      - name: Synthetic provider-only interchange (not Workbench qualification)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import tempfile
+          from collections import Counter
+          base = Path.cwd() / '.ci-providers'
+          mail = base / 'mailweft/target/debug/mailweft'
+          rust = base / 'rust4pm/target/debug/r4pm'
+          def require(condition, reason):
+              if not condition:
+                  raise RuntimeError(reason)
+          with tempfile.TemporaryDirectory() as d:
+              root = Path(d)
+              eml = root / 'synthetic.eml'
+              raw = b'From: a@example.invalid\r\nTo: b@example.invalid\r\nSubject: Example\r\n\r\nSynthetic\r\n'
+              eml.write_bytes(raw)
+              digest = hashlib.sha256(raw).hexdigest()
+              env = root / 'source-envelope.json'
+              env.write_text(json.dumps({
+                  'schema_version': '1.0.0', 'source_id': 'fixture/copy',
+                  'source_sha256': digest, 'byte_length': len(raw),
+                  'observed_at': '2026-11-28T01:00:00Z', 'fidelity': 'raw_rfc5322',
+                  'coverage_claim': 'unknown', 'producer': {'name': 'synthetic', 'version': '1'},
+                  'rights_ref': 'synthetic-original', 'scope_ref': 'synthetic-only',
+                  'custodian_ref': None, 'locator_ref': None, 'transformation_refs': []
+              }))
+              cmd = [str(mail), 'convert-evidence', str(eml), str(env)]
+              out = subprocess.check_output(cmd, timeout=30)
+              require(out == subprocess.check_output(cmd, timeout=30), 'non-deterministic replay')
+              packet = json.loads(out)
+              receipt = packet['receipt']
+              log = packet['conversion']['log']
+              require(receipt['source_sha256'] == digest and receipt['byte_length'] == len(raw), 'source receipt mismatch')
+              require(receipt['assurance'] == 'bytes_matched_metadata_caller_asserted', 'assurance mismatch')
+              require(len(log['events']) == 1, 'observation count mismatch')
+              event = log['events'][0]
+              require(event['id'] == receipt['observation_event_id'] and event['type'] == 'source_copy_observed', 'observation identity mismatch')
+              require({(r['qualifier'], r['objectId']) for r in event['relationships']} >= {
+                  ('message', receipt['message_candidate_id']), ('source_copy', receipt['source_copy_id'])
+              }, 'receipt relationship mismatch')
+              require(Counter(r['qualifier'] for r in event['relationships'])['from'] == 1, 'from role mismatch')
+              require(Counter(r['qualifier'] for r in event['relationships'])['to'] == 1, 'to role mismatch')
+              source = root / 'mail.ocel.json'
+              source.write_text(json.dumps(log))
+              stats = root / 'stats.json'
+              subprocess.run([str(rust), 'ocel_type_stats', '--ocel', str(source), str(stats)], check=True, timeout=30)
+              received = json.loads(stats.read_text())
+              counts = {k: {name: n for name, n in rows.items() if n} for k, rows in received.items()}
+              require(counts == {'event_type_counts': {'source_copy_observed': 1},
+                      'object_type_counts': {'email_address': 2, 'email_message': 1, 'source_copy': 1}}, 'native type-count mismatch')
+              eml.write_bytes(raw + b'changed')
+              rejected = subprocess.run(cmd, capture_output=True, timeout=30)
+              require(rejected.returncode != 0 and not rejected.stdout and b'SOURCE_LENGTH_MISMATCH' in rejected.stderr, 'changed bytes accepted')
+              report = {'scope': 'provider_only_synthetic_native_behavior',
+                        'mailweft_revision': os.environ['MAILWEFT_REVISION'],
+                        'rust4pm_revision': os.environ['RUST4PM_REVISION'],
+                        'counts': counts, 'changed_bytes_rejected': True, 'deterministic_replay': True}
+              print(json.dumps(report, indent=2))
+          PY
+      - name: Run exact Workbench receiving gate when published
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f modules/aegis-motion/tests/qualify_native.py || {
+            echo "::notice::R7 Workbench receiving tree is not published here; provider-only evidence does not qualify it."
+            exit 0
+          }
+          mail="$(realpath .ci-providers/mailweft/target/debug/mailweft)"
+          rust="$(realpath .ci-providers/rust4pm/target/debug/r4pm)"
+          python3 -B modules/aegis-motion/tests/qualify_native.py \
+            --mailweft "$mail" --mail-hash "$(sha256sum "$mail" | cut -d' ' -f1)" \
+            --rust4pm "$rust" --rust-hash "$(sha256sum "$rust" | cut -d' ' -f1)"
