@@ -13,7 +13,7 @@
     "knowledge": {
       "path": "modules/aegis-knowledge",
       "entrypoint": "knowledge.py",
-      "role": "files, incremental mail/calendar acquisition, transactional FTS5, sourced graph and organisation proposals"
+      "role": "offline files and exported mail/calendar tranches, transactional FTS5, sourced graph, revision-bound withdrawal, evaluation and proposals"
     },
     "motion": {
       "path": "modules/aegis-motion",
@@ -23,7 +23,7 @@
     "forge": {
       "path": "modules/aegis-forge",
       "entrypoint": "forge.py",
-      "role": "portable tool preparation, coding-agent adapter and reviewed command execution"
+      "role": "portable tool preparation, reviewed command execution and validated receipt/ledger inspection"
     }
   },
   "standards": {
@@ -51,5 +51,5 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_motion_recording_and_descriptive_conformance_expanded; native_providers_and_device_acceptance_held"
+  "status": "r6_offline_source_lifecycle_and_shared_receipt_assurance; native_providers_and_device_acceptance_held"
 }

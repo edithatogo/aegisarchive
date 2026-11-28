@@ -86,3 +86,16 @@ Reuse decision: do not add another retrieval or event framework. Use SQLite FTS5
 - [ ] Hosted publication and CI.
 
 No new runtime dependency or framework; no independent recorder service, graph database, mining engine or scheduler.
+
+## R6 revised offline-first sequence
+
+- [x] Restore R5's exact local histories; preserve four functional Git submodules.
+- [x] Knowledge lifecycle: read-only queries, scan drift and extraction failure guards, revision-bound withdrawal, authoritative integrity gate, actual lexical/graph comparison on selected exact-revision labels. No live provider path; preserve offline exports and synthetic protocol helpers.
+- [x] Shared evidence boundary: validated Forge receipt and health owner interface; explicit withdrawal of selected Motion/Forge summaries in Knowledge; existing federated Archive policy retained.
+- [x] Bounded command receipt assurance: refuse invalid stored receipts before replay; inspect ambiguity without resetting the ledger. No new scheduler or automation framework.
+- [ ] Mailweft and Rust4PM native executable/dependency/roundtrip qualification: Cargo not available here; keep existing synthetic adapter and event models, no claim of native mining.
+- [ ] Local iCalendar recurrence, exact optional document parser/embedding runtime and representative hybrid/generative retrieval evaluation; unavailable pinned dependencies and assets.
+- [ ] Continuous native observation, root-cause/intervention validation, CES definition and actual browser/desktop automation on qualified provider/runtime/target hosts. Existing reviewed sequence comparison and command boundary remain available; no causal or native claim.
+- [ ] Extend continuous evaluation to independently admitted holdouts and actual target hosts; inspect failures before repair. No autonomous source or policy mutation.
+- [ ] External provider integrations intentionally deferred. No February Google deadline imposed on the offline Workbench. Reassess approved provider mechanisms and lifecycle at adoption.
+- [ ] Hosted publication and receiving CI remain separate.

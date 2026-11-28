@@ -43,7 +43,7 @@ A collection is a single-user handling boundary, not an ACL server. Results must
 
 Default lexical-plus-graph retrieval works with standard-library dependencies. Optional real embeddings produce lexical/vector rank fusion; no dummy vectors or implicit cloud embedding calls are allowed. The current backend is bounded to 2,000 active records per collection. LightRAG is an optional evaluation candidate for entity/community retrieval once its full local dependency/model budget and deletion/scope semantics pass acceptance. No second production graph store is imposed now.
 
-Organisation proposals preserve original files. Email rules propose categories with evidence and a holdout test. Calendar rules start from known timezone-aware event instances and overlap/buffer review. Live sync, complex recurrence, working-hours preferences, invitations, send/delete/archive actions and file moves are separate provider/execution milestones. Do not infer the user's calendar preferences or process completion from app focus, email text or adjacency alone.
+Organisation proposals preserve original files. Email rules propose categories with evidence and a holdout test. Calendar rules start from known timezone-aware event instances and overlap/buffer review. External provider acquisition is explicitly deferred. Complex recurrence, working-hours preferences, invitations, send/delete/archive actions and file moves remain separate provider/execution milestones. Do not infer the user's calendar preferences or process completion from app focus, email text or adjacency alone.
 
 ## Motion: observations to process understanding
 
@@ -73,3 +73,29 @@ Prefer API/CLI adapters when possible, then semantic browser selectors, then acc
 | Corrupt source database | Health failure, no automatic deletion/reset | Verified backup or explicit source reimport |
 
 All repo agents use the same bounded loop: reproduce, select the owner, change one cause, run the relevant acceptance test, record the outcome and retain rollback. Project skills are code-reviewed repo assets. The scheduled workflow can report issues; it cannot grant itself new permission, merge its own changes or silently change user data.
+
+
+## R6 offline-first admission and assurance
+
+The parent retains its four gitlinks and does not create another access service.
+Knowledge owns revision-checked withdrawal, source/derived integrity checks,
+read-only retrieval, and a bounded selected-label evaluation. The current-record
+health check is an internal consistency check, not authenticated provenance or a
+complete audit of historical rows. The evaluator compares actual lexical and
+one-hop graph results and identifies precision/recall and context-size tradeoffs;
+it does not claim an LLM or general retrieval benchmark.
+
+Forge owns validation of its stored receipt shape and status/exit-code consistency.
+The parent calls its `receipt` and `health` interfaces instead of reading Forge's
+SQLite schema. Maintenance preserves structured failure findings, holds ambiguous
+automation effects, and cannot reset authoritative state. Archive's current
+eligibility checks and Motion's exact run hashes remain their respective owner
+boundaries. Selected Motion/Forge knowledge snapshots may be withdrawn using the
+same Knowledge contract without modifying their origins.
+
+Legacy live Graph/Gmail/Calendar commands now explicitly refuse; the unused direct
+HTTP transport is removed. Offline exports remain subject to source admission.
+Any future external provider has a separate policy and deployment gate, including
+Google's approved access mechanisms and applicable retention rules at the time of
+implementation. No provider-specific broker, OAuth, quota system or retention
+service is added now.

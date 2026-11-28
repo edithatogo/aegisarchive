@@ -35,7 +35,10 @@
       }
     },
     "tombstones": {"type": "array", "maxItems": 2000, "uniqueItems": true,
-      "items": {"type": "string", "minLength": 1, "maxLength": 4096}}
+      "items": {"type": "string", "minLength": 1, "maxLength": 4096}},
+    "expected_tombstone_revisions": {"type": "object", "maxProperties": 2000,
+      "description": "Optional reviewed withdrawal preconditions; runtime requires exactly the selected tombstone source IDs and active matching revisions.",
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
   },
   "$comment": "The runtime additionally checks combined tranche/corpus budgets, uniqueness across updates and tombstones, typed known metadata, checkpoint compare-and-swap and byte bounds. This is an Aegis domain contract expressed in standard JSON Schema."
 }

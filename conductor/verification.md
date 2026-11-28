@@ -80,3 +80,11 @@ Linux / Python 3.13.5. Knowledge 18 tests passed, zero skips. Five new tests ini
 Parent: six tests passed in the combined invocation before the tool timeout, and the existing seventh cross-module test passed separately (14.020 s). Tests include selected Motion and Forge evidence, tamper refusal, unselected collection exclusion, live Archive policy withdrawal, explicit derived-index repair with authoritative table rows unchanged, and existing integrity/replay tests. No hosted or independent reviewer acceptance claimed.
 
 Native iCalendar packages were unavailable (PyPI acquisition failed); no custom recurrence parser added. Graph/Gmail/Google Calendar HTTP protocol logic was exercised with synthetic provider responses only. No real credentials, native accounts or actual model/device runs.
+
+## R6 — 2026-11-28 (local Linux, Python 3.13.5)
+
+- Restored the R5 repository bundles at their exact manifest revisions before editing.
+- Knowledge: 25 synthetic tests passed, zero skips. First regression group exposed four failures and one missing-method error; second exposed semantic corruption and missing evaluation. Local retrieval/withdrawal/repair and live-provider refusal are tested, not optional native/model providers.
+- Forge: five tests passed; the new receipt-health test failed before implementation. Invalid stored receipts refuse replay. Receipt health is internal consistency, not signature or external-effect authentication.
+- Parent: first six tests passed before the combined invocation timed out on the seventh. The seventh (selected cross-module evidence, withdrawal and corrupt receipt refusal) and eighth (synthetic knowledge/motion and exactly-once command) passed in separate invocations. No combined-suite completion claimed. The new selected-evidence test failed before parent implementation.
+- Archive and Motion are unchanged exact R5 pins; no new native/provider qualification is claimed for them. No hosted CI, real accounts, personal sources, Google API calls or provider installation. The optional native toolchains/models and publication remain gates.

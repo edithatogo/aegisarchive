@@ -79,6 +79,23 @@ class Integration(unittest.TestCase):
             self.assertEqual([x['scope'] for x in result['scopes']],['knowledge:selected'])
             self.assertEqual(result['scopes'][0]['hits'][0]['uri'],'urn:aegis:forge:'+plan['plan_id'])
             self.assertFalse(call('search','private sentinel','--collection','selected')['scopes'][0]['hits'])
+            hit=result['scopes'][0]['hits'][0]
+            ledger=data/'forge/operations.sqlite'; before=ledger.read_bytes()
+            withdrawn=call('run','knowledge','--','--collection','selected','withdraw',hit['id'],
+                '--expect-revision',hit['revision'],'--observed-at','2026-01-02T00:00:00Z')
+            self.assertEqual(withdrawn['tombstones'],1)
+            self.assertFalse(call('search','succeeded','--collection','selected')['scopes'][0]['hits'])
+            self.assertEqual(ledger.read_bytes(),before)
+            self.assertTrue(call('maintain')['forge']['ok'])
+            with sqlite3.connect(ledger) as db:
+                db.execute("UPDATE operations SET receipt=json_set(receipt,'$.returncode',7)")
+            damaged=ledger.read_bytes()
+            report=call('maintain','--repair-derived',expected=2)
+            # call() returns text for failures; the actual JSON report must retain a specific finding.
+            self.assertIn('forge_receipt_integrity',report)
+            self.assertEqual(ledger.read_bytes(),damaged)
+            self.assertIn('selected_child_failed',call('index-evidence','--collection','selected',
+                '--observed-at','2026-01-03T00:00:00Z','--forge-plan-id',plan['plan_id'],expected=2))
 
     def test_motion_recording_health_and_selected_comparison_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -146,6 +163,14 @@ SearchIndex(c).add(extract(b'archiveneedle'),r['source_id'],r['revision_id']);c.
             db=sqlite3.connect(data/'knowledge/test/state.sqlite3')
             self.assertEqual({t:db.execute('SELECT * FROM '+t).fetchall() for t in before},before);db.close()
             self.assertEqual(len(call('search','needle','--collection','test')['scopes'][0]['hits']),1)
+            path=data/'knowledge/test/state.sqlite3'
+            with sqlite3.connect(path) as db:
+                db.execute("UPDATE records SET payload=json_set(payload,'$.text','corrupt')")
+            damaged=path.read_bytes()
+            report=call('maintain','--repair-derived',expected=2)
+            self.assertEqual(report['collections'][0]['health']['authoritative']['current_row_mismatches'],1)
+            self.assertEqual(report['derived_repairs'],[])
+            self.assertEqual(path.read_bytes(),damaged)
 
     def test_failed_integrity_never_invokes_child(self):
         with patch.object(workbench, 'verify', return_value={'ok': False, 'failures': [{'reason': 'changed'}]}), \
