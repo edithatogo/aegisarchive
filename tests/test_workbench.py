@@ -14,6 +14,30 @@ workbench = importlib.util.module_from_spec(spec); spec.loader.exec_module(workb
 
 
 class Integration(unittest.TestCase):
+    @unittest.skipIf(sys.platform=='win32','synthetic POSIX executable transport only')
+    def test_dispatches_rust4pm_stats_and_withholds_mismatched_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base=Path(directory); data=base/'data'; exe=base/'fake-r4pm'
+            def call(*args):
+                return subprocess.run([sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(data),*args],
+                    capture_output=True,text=True,timeout=30)
+            result=call('run','motion','--','analyse',str(ROOT/'modules/aegis-motion/fixtures/synthetic.json'),'--run-id','source')
+            self.assertEqual(result.returncode,0,result.stderr+result.stdout)
+            source=data/'motion/source/events.ocel.json'
+            expected={'event_type_counts':{'task_start':2,'observation':6,'handoff':1,'task_complete':2},
+                      'object_type_counts':{'case':1,'task':2,'actor':2}}
+            for name,counts,code in [('verified',expected,0),('mismatch',{**expected,'event_type_counts':{'observation':0}},2)]:
+                exe.write_text('#!'+sys.executable+'\nimport sys\nassert sys.argv[1:3]==["ocel_type_stats","--ocel"]\nopen(sys.argv[4],"w").write('+repr(json.dumps(counts))+')\n')
+                exe.chmod(0o700)
+                result=call('run','motion','--','rust4pm-stats',str(source),'--executable',str(exe),
+                            '--sha256',workbench.sha256(exe),'--run-id',name)
+                self.assertEqual(result.returncode,code,result.stderr+result.stdout)
+                if code==0:
+                    receipt=json.loads(result.stdout); path=data/'motion'/name/'rust4pm-stats.json'
+                    self.assertEqual(workbench.sha256(path),receipt['sha256'][path.name])
+                    self.assertEqual(json.loads(path.read_text())['result'],expected)
+                else: self.assertFalse((data/'motion'/name).exists())
+
     def test_synthetic_knowledge_motion_and_exactly_once_command(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory); data = base / 'private-data'; source = base / 'selected'; source.mkdir()

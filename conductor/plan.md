@@ -99,3 +99,13 @@ No new runtime dependency or framework; no independent recorder service, graph d
 - [ ] Extend continuous evaluation to independently admitted holdouts and actual target hosts; inspect failures before repair. No autonomous source or policy mutation.
 - [ ] External provider integrations intentionally deferred. No February Google deadline imposed on the offline Workbench. Reassess approved provider mechanisms and lifecycle at adoption.
 - [ ] Hosted publication and receiving CI remain separate.
+
+## R7 native receiving and retrieval evaluation
+
+- [x] Restore exact R6 histories. Inspect pinned Mailweft source receipt and Rust4PM native CLI/binding; no changes to either upstream.
+- [x] Mailweft checks bind temporary raw bytes and envelope to receipt, selected identities, time, scope/rights digests and linked OCEL IDs; no duplicate parser.
+- [x] Thin Rust4PM `ocel_type_stats` receiving adapter; compare typed counts, reject malformed and mismatching results. Synthetic transport only. Native synthetic known-answer gate prepared.
+- [x] Knowledge equal-budget retrieval metrics and fixed 12-record, seven-query fictional holdout. At k=3 graph improved recall 87.5% to 100% with precision falling 77.8% to 72.7%; both returned irrelevant material on one of two no-answer cases.
+- [!] Run pinned native provider builds and `modules/aegis-motion/tests/qualify_native.py` on an approved isolated host; Cargo/rustc absent and network DNS failed locally. Authenticated build evidence, typed roundtrips, discovery and conformance still required.
+- [ ] Representative held-out retrieval corpus, local model and document/calendar provider runtime qualification; existing synthetic comparison is not representative.
+- [ ] Target observation/desktop automation, causal evaluation, and hosted publication remain held. External providers remain intentionally deferred; prior R4 live-provider planning is superseded by R6.

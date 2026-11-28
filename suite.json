@@ -13,12 +13,12 @@
     "knowledge": {
       "path": "modules/aegis-knowledge",
       "entrypoint": "knowledge.py",
-      "role": "offline files and exported mail/calendar tranches, transactional FTS5, sourced graph, revision-bound withdrawal, evaluation and proposals"
+      "role": "offline files and exported mail/calendar tranches, transactional FTS5, sourced graph, revision-bound withdrawal, evaluation and proposals; matched-budget retrieval evaluation"
     },
     "motion": {
       "path": "modules/aegis-motion",
       "entrypoint": "motion.py",
-      "role": "revisioned observations, semantic steps, typed objects, XES/OCEL, reviewed sequence comparison and descriptive evidence"
+      "role": "revisioned observations, semantic steps, typed objects, XES/OCEL, reviewed sequence comparison and descriptive evidence; Mailweft receipt and Rust4PM type-count receiving"
     },
     "forge": {
       "path": "modules/aegis-forge",
@@ -51,5 +51,5 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "r6_offline_source_lifecycle_and_shared_receipt_assurance; native_providers_and_device_acceptance_held"
+  "status": "r7_offline_provider_receiving_and_retrieval_evaluation; native_providers_and_device_acceptance_held"
 }
