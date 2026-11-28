@@ -41,3 +41,8 @@ Red: `python3 -B -m unittest discover -s tests -v` ran ten tests before implemen
 - [ ] Destination-specific approved actions, reversibility, and native account/device acceptance.
 
 Tests: preimplementation 5 new cases failed; after local additions 18 total tests passed on Linux/Python 3.13.5. Additional damaged-index regression failed before the refusal guard. Source scopes are synthetic; no personal data.
+
+## R7 shared model increment
+- [x] Reuse Archive's vector normalization and Memory retrieval with an injected, explicitly fingerprinted local encoder; retain the standalone directory adapter.
+- [x] Reuse unchanged revision/model vectors; reject dimension mismatch or source change before the derivative transaction commits.
+- RED: two new tests failed because the shared encoder interface was absent. GREEN: all 20 Knowledge tests passed on Linux/Python 3.13.5, using deterministic test doubles only for embeddings. Native model quality remains held.

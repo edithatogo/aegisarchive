@@ -23,7 +23,8 @@
     "missing_file_review",
     "observed_calendar_window",
     "bounded_read_only_graph_gmail_calendar_adapters",
-    "opt_in_archive_document_worker"
+    "opt_in_archive_document_worker",
+    "revision_aware_incremental_shared_encoder"
   ],
   "optional": [
     "local_bge_embeddings_via_archive",

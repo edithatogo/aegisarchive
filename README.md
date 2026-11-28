@@ -80,3 +80,9 @@ Profiles (JSON, fictional identifiers):
 Run a single page with `knowledge.py --data-root ... --collection ... sync-graph profile.json --observed-at <UTC-time>` (or the corresponding command above). Authentication, live service testing, expired-token reconciliation, account identity verification for Google Calendar, and approved scheduled polling remain separate. No automatic cursor reset or external writes. See [Graph delta](https://learn.microsoft.com/en-us/graph/api/message-delta), [Gmail synchronization](https://developers.google.com/workspace/gmail/api/guides/sync), and [Google Calendar synchronization](https://developers.google.com/workspace/calendar/api/guides/sync).
 
 `calendar-window START END --buffer-minutes 15` computes unioned observed busy intervals and candidate gaps. It does not certify free/busy coverage or availability; all-day, floating, malformed and unexpanded events are explicitly unknown, and transparent/cancelled events are excluded. No calendar edits are performed.
+
+R7: the parent can select one reviewed Archive GGUF package for `model-embed`
+and `model-search` across explicitly selected collections. Matching vectors are
+reused only for the exact record revision and model fingerprint. Changed records
+during indexing stop the derivative commit. Optional native inference is not
+established by the deterministic encoder tests; no second model runtime is added.

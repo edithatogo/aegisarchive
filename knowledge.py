@@ -255,27 +255,31 @@ class Collection:
         return {row[0]: {**json.loads(row[2]), 'record_id': row[0], 'revision': row[1]}
                 for row in self.db.execute('SELECT id,revision,' + payload + ' FROM records WHERE active=1 ORDER BY id')}
 
-    def search(self, query, limit=10, model_directory=None, graph=True):
+    def search(self, query, limit=10, model_directory=None, graph=True, *, encoder=None, model=None):
         if not isinstance(query, str) or not query.strip() or len(query) > 4096 or not 1 <= limit <= 50:
             raise ValueError('invalid_query')
-        if not model_directory:
+        if not model_directory and encoder is None:
             return self.lexical_search(query, limit, graph)
+        if encoder is not None and (model_directory or not isinstance(model, str) or not re.fullmatch(r"[0-9a-f]{64}", model)):
+            raise ValueError("reviewed_model_fingerprint_required")
         if self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0] > MAX_RECORDS:
             raise ValueError('vector_collection_limit_use_lexical_or_split_scope')
         engine = archive_module(self.archive_root, 'intelligence')
-        records = self.active()
+        # Read the authoritative rows and matching vectors in one snapshot.
+        with self.db:
+            self.db.execute('BEGIN')
+            records = self.active()
+            fingerprint = model if encoder is not None else self.model_fingerprint(model_directory)
+            vectors = {key: json.loads(value) for key, value in self.db.execute(
+                'SELECT v.id,v.value FROM vectors v JOIN records r ON r.id=v.id '
+                'WHERE r.active=1 AND v.revision=r.revision AND v.model=?', (fingerprint,))}
+        if len(vectors) != len(records):
+            raise ValueError('embedding_index_incomplete_run_embed')
+        if encoder is None:
+            encoder = engine.BGEEmbedder(model_directory)
+        query_vector = encoder.encode(query, query=True)
         memory = engine.Memory(':memory:')  # Rebuilt from current scope; no stale derived state.
         try:
-            vectors = {}
-            query_vector = None
-            if model_directory:
-                fingerprint = self.model_fingerprint(model_directory)
-                vectors = {key: json.loads(value) for key, value in self.db.execute(
-                    'SELECT v.id,v.value FROM vectors v JOIN records r ON r.id=v.id '
-                    'WHERE r.active=1 AND v.revision=r.revision AND v.model=?', (fingerprint,))}
-                if len(vectors) != len(records):
-                    raise ValueError('embedding_index_incomplete_run_embed')
-                query_vector = engine.BGEEmbedder(model_directory).encode(query, query=True)
             for identifier, record in records.items():
                 memory.put(identifier, record['title'] + '\n' + record['text'], vectors.get(identifier))
                 for edge in record.get('edges', []):
@@ -295,7 +299,7 @@ class Collection:
                             seen.add(encoded)
             related = sorted({edge['document'] for edge in edges} - seed_ids)[:limit]
             selected = [(hit['id'], hit['score'], 'ranked') for hit in ranked] + [(key, None, 'graph_neighbor') for key in related]
-            return {'mode': 'lexical_vector_graph' if model_directory else 'lexical_graph',
+            return {'mode': 'lexical_vector_graph', 'model_sha256': fingerprint,
                     'generation': 'not_requested', 'active_records': len(records),
                     'hits': [{'id': key, 'revision': records[key]['revision'], 'uri': records[key]['uri'],
                               'title': records[key]['title'], 'excerpt': records[key]['text'][:1200],
@@ -360,18 +364,39 @@ class Collection:
             hashes.append([path.relative_to(directory).as_posix(), checksum.hexdigest()])
         return digest(hashes)
 
-    def embed(self, directory):
+    def embed(self, directory=None, *, encoder=None, model=None):
         engine = archive_module(self.archive_root, 'intelligence')
-        model = self.model_fingerprint(directory)
-        embedder = engine.BGEEmbedder(directory)
-        if self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0] > MAX_RECORDS:
-            raise ValueError('vector_collection_limit_use_lexical_or_split_scope')
-        records = self.active()
-        values = [(key, value['revision'], model, canonical(embedder.encode(value['title'] + '\n' + value['text'])))
-                  for key, value in records.items()]
+        if encoder is None:
+            model = self.model_fingerprint(directory)
+            encoder = engine.BGEEmbedder(directory)
+        elif directory or not isinstance(model, str) or not re.fullmatch(r'[0-9a-f]{64}', model):
+            raise ValueError('reviewed_model_fingerprint_required')
         with self.db:
+            self.db.execute('BEGIN')
+            records = self.active()
+            if len(records) > MAX_RECORDS:
+                raise ValueError('vector_collection_limit_use_lexical_or_split_scope')
+            current = {key: json.loads(value) for key, value in self.db.execute(
+                'SELECT v.id,v.value FROM vectors v JOIN records r ON r.id=v.id '
+                'WHERE r.active=1 AND v.revision=r.revision AND v.model=?', (model,))}
+        values = []
+        dimensions = set()
+        for key, value in records.items():
+            if key in current:
+                vector = engine._vector(current[key])
+            else:
+                vector = engine._vector(encoder.encode(value['title'] + '\n' + value['text']))
+                values.append((key, value['revision'], model, canonical(vector)))
+            dimensions.add(len(vector))
+        if len(dimensions) > 1:
+            raise ValueError('embedding_dimension_mismatch')
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            if {r[0]:r[1] for r in self.db.execute('SELECT id,revision FROM records WHERE active=1')} != {key:value['revision'] for key,value in records.items()}:
+                raise ValueError('records_changed_during_embedding')
             self.db.executemany('INSERT OR REPLACE INTO vectors VALUES(?,?,?,?)', values)
-        return {'embedded': len(values), 'model_sha256': model, 'network': False}
+        return {'embedded': len(values), 'reused': len(current), 'model_sha256': model,
+                'network': False, 'basis': 'local_encoder_requested_not_os_egress_proof'}
 
     def proposals(self):
         records, proposals = self.active(metadata_only=True), []
