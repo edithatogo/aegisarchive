@@ -41,3 +41,17 @@ Red: `python3 -B -m unittest discover -s tests -v` ran ten tests before implemen
 - [ ] Destination-specific approved actions, reversibility, and native account/device acceptance.
 
 Tests: preimplementation 5 new cases failed; after local additions 18 total tests passed on Linux/Python 3.13.5. Additional damaged-index regression failed before the refusal guard. Source scopes are synthetic; no personal data.
+
+## R6 offline-first lifecycle and evaluation
+
+User decision: defer external providers; complete the offline core before integration. Preserve independently eligible file and exported-page ingestion. Do not restore direct Workspace REST or build speculative provider abstractions.
+
+- [x] Refuse all legacy live provider commands before reading credentials or creating state; delete unused HTTP transport. Keep synthetic protocol checks and offline exports.
+- [x] Guard continued scans with bounded path/stat inventory fingerprint; restart on detectable drift; preserve earlier valid evidence on failed extraction.
+- [x] Revision-bound withdrawal using existing tranche transaction; unchanged checkpoint, explicit tombstone, historical bytes retained; exact retry semantics. Not erasure or a permanent denylist.
+- [x] Read-only retrieval/proposals/calendar evaluation; no collection creation by queries.
+- [x] Validate current source identities, payload digests and matching history before derived repair. Never repair damaged authoritative records automatically.
+- [x] Compare actual lexical and graph retrieval against exact-revision selected labels in one read snapshot; report precision/recall, result counts, false positives and measured runtime. One synthetic case shows recall 0.5 to 1 and precision 1 to 2/3 with added context; no corpus-wide/model performance claim.
+- [ ] Native optional document wheelhouse, embeddings and generation; pinned iCalendar recurrence dependencies unavailable; target-device and representative independent-corpus qualification remain held.
+
+RED: first five focused tests yielded four failures and one missing-method error; semantic corruption/evaluation checks then failed before implementation. GREEN: 25 tests, zero skips, Linux Python 3.13.5. Existing provider CLI test now asserts refusal even with a supplied synthetic token; the optional document-worker case distinguishes unsupported from failed extraction. No personal data or live provider used.

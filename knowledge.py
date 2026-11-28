@@ -2,11 +2,12 @@
 """Bounded local collections, transactional tranches and cited retrieval.
 
 Source files are read only. AegisArchive owns extraction and hybrid retrieval.
-No account discovery, network request, model download or task execution occurs.
+No live provider acquisition, model download or task execution occurs through the CLI.
 """
 import argparse
 import base64
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
@@ -21,6 +22,7 @@ import re
 import sqlite3
 import stat
 import sys
+from time import perf_counter_ns
 from urllib.parse import urlsplit, urlencode, quote, unquote
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -143,10 +145,10 @@ class Collection:
         return {'active': active, 'indexed': indexed, 'matched': matched, 'consistent': active == indexed == matched}
 
     def rebuild_index(self):
-        if self.db.execute('PRAGMA quick_check').fetchall()!=[('ok',)]:
-            raise ValueError('authoritative_database_requires_recovery')
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
+            if not self.authoritative_health()['ok']:
+                raise ValueError('authoritative_database_requires_recovery')
             self._populate_index()
         return {'lexical_index': self.index_health(), 'authoritative_records_changed': 0}
 
@@ -200,6 +202,10 @@ class Collection:
             self.validate_record(record)
         if any(not isinstance(item, str) or not item or len(item) > 4096 for item in removed):
             raise ValueError('invalid_tombstone')
+        expected = batch.get('expected_tombstone_revisions')
+        if expected is not None and (not isinstance(expected, dict) or set(expected) != set(removed)
+                or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v) for v in expected.values())):
+            raise ValueError('invalid_expected_tombstone_revisions')
         identifiers = [item['id'] for item in records] + removed
         if len(identifiers) != len(set(identifiers)):
             raise ValueError('duplicate_or_conflicting_record')
@@ -212,7 +218,7 @@ class Collection:
         if any(v is not None and (not isinstance(v, str) or len(v) > 32768) for v in (before, after)):
             raise ValueError('invalid_cursor')
         receipt = {'schema_version': 1, 'batch_id': batch_id, 'batch_sha256': digest(batch),
-                   'records': len(records), 'tombstones': len(removed), 'checkpoint_advanced': True,
+                   'records': len(records), 'tombstones': len(removed), 'checkpoint_advanced': before != after,
                    'observed_at': observed, 'external_effects': False}
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
@@ -223,6 +229,10 @@ class Collection:
                 return {**json.loads(previous[1]), 'replayed': True}
             if self.cursor(source) != before:
                 raise ValueError('checkpoint_conflict')
+            for source_id, revision in (expected or {}).items():
+                row = self.db.execute('SELECT revision,active FROM records WHERE id=?', (digest([source, source_id]),)).fetchone()
+                if row != (revision, 1):
+                    raise ValueError('withdrawal_revision_conflict')
             for record in records:
                 identifier = digest([source, record['id']])
                 revision, payload = digest(record), canonical(record)
@@ -236,6 +246,7 @@ class Collection:
                 identifier = digest([source, source_id])
                 self.db.execute('UPDATE records SET active=0 WHERE id=?', (identifier,))
                 self.db.execute('DELETE FROM vectors WHERE id=?', (identifier,))
+                self.db.execute('DELETE FROM missing_files WHERE id=?', (identifier,))
             count = self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0]
             if count > MAX_COLLECTION_RECORDS:
                 raise ValueError('collection_limit_split_into_explicit_collections')
@@ -249,6 +260,24 @@ class Collection:
                             (source, after))
             self.db.execute('INSERT INTO batches VALUES(?,?,?)', (batch_id, digest(batch), canonical(receipt)))
         return receipt
+
+    def withdraw(self, record_id, expected_revision, observed_at):
+        """Withdraw a reviewed local revision from retrieval, not its historical bytes."""
+        if any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v)
+               for v in (record_id, expected_revision)):
+            raise ValueError('invalid_withdrawal_identity')
+        row = self.db.execute('SELECT source,source_id FROM records WHERE id=?', (record_id,)).fetchone()
+        if row is None:
+            raise ValueError('withdrawal_record_unavailable')
+        source, source_id = row
+        batch = new_batch(self, source, [], observed_at, after=self.cursor(source), removed=[source_id])
+        # Do not advance acquisition checkpoints. The ingest transaction checks both
+        # the selected record revision and the existing checkpoint before mutation.
+        batch['cursor_after'] = batch['cursor_before']
+        batch['expected_tombstone_revisions'] = {source_id: expected_revision}
+        batch['batch_id'] = digest(batch)
+        return {**self.ingest(batch), 'withdrawn_record_id': record_id,
+                'expected_revision': expected_revision, 'historical_bytes_retained': True}
 
     def active(self, *, metadata_only=False):
         payload = "json_remove(payload,'$.text')" if metadata_only else 'payload'
@@ -309,8 +338,9 @@ class Collection:
 
     def lexical_search(self, query, limit, graph):
         terms = list(dict.fromkeys(re.findall(r'[^\W_]+', query)))[:64]
-        with self.db:
-            self.db.execute('BEGIN')
+        owns_transaction = not self.db.in_transaction
+        with self.db if owns_transaction else nullcontext():
+            if owns_transaction: self.db.execute('BEGIN')
             if not self.index_health()['consistent']:
                 raise ValueError('lexical_index_incomplete_run_rebuild_index')
             ranked = [] if not terms else self.db.execute(
@@ -342,8 +372,62 @@ class Collection:
                 hits.append({'id':key,'revision':revision,'uri':record['uri'],'title':record['title'],
                              'excerpt':record['text'][:1200],'score':score,'basis':basis})
             count = self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0]
-        return {'mode':'lexical_fts5_graph','generation':'not_requested','active_records':count,
+        return {'mode':'lexical_fts5_graph' if graph else 'lexical_fts5','generation':'not_requested','active_records':count,
                 'hits':hits,'edges':edges,'graph_basis':'explicit_source_metadata_not_inferred_truth'}
+
+    def evaluate(self, benchmark, limit=10):
+        """Compare actual retrieval outputs against independent, exact-revision labels."""
+        if (not isinstance(benchmark, dict) or benchmark.get('schema_version') != 1
+                or not isinstance(benchmark.get('cases'), list) or not 1 <= len(benchmark['cases']) <= 100
+                or type(limit) is not int or not 1 <= limit <= 50):
+            raise ValueError('invalid_evaluation_contract')
+        results, seen = [], set()
+        with self.db:
+            self.db.execute('BEGIN')
+            if not self.authoritative_health()['ok']:
+                raise ValueError('authoritative_database_requires_recovery')
+            active = dict(self.db.execute('SELECT id,revision FROM records WHERE active=1 ORDER BY id'))
+            for case in benchmark['cases']:
+                if (not isinstance(case, dict) or not isinstance(case.get('id'), str) or not case['id']
+                        or len(case['id']) > 128 or case['id'] in seen
+                        or not isinstance(case.get('query'), str) or not case['query'].strip() or len(case['query']) > 4096
+                        or not isinstance(case.get('expected'), list) or len(case['expected']) > 100):
+                    raise ValueError('invalid_evaluation_case')
+                seen.add(case['id'])
+                expected = set()
+                for reference in case['expected']:
+                    if (not isinstance(reference, dict) or set(reference) != {'id','revision'}
+                            or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}',v) for v in reference.values())
+                            or active.get(reference['id']) != reference['revision']):
+                        raise ValueError('evaluation_reference_stale_or_out_of_scope')
+                    if reference['id'] in expected: raise ValueError('duplicate_evaluation_reference')
+                    expected.add(reference['id'])
+                result = {'id':case['id'],'expected':len(expected)}
+                for name, graph in (('lexical', False), ('graph', True)):
+                    start = perf_counter_ns()
+                    hits = self.lexical_search(case['query'],limit,graph)['hits']
+                    elapsed = (perf_counter_ns()-start)/1_000_000
+                    retrieved = {hit['id'] for hit in hits}
+                    matched = len(expected & retrieved)
+                    result[name] = {'returned':len(retrieved),'relevant':matched,
+                                    'precision':matched/len(retrieved) if retrieved else None,
+                                    'recall':matched/len(expected) if expected else None,
+                                    'false_positives':len(retrieved-expected),'elapsed_ms':elapsed}
+                results.append(result)
+        summary = {}
+        for name in ('lexical','graph'):
+            matched = sum(row[name]['relevant'] for row in results)
+            returned = sum(row[name]['returned'] for row in results)
+            relevant = sum(row['expected'] for row in results)
+            summary[name] = {'returned':returned,'relevant':matched,
+                             'micro_precision':matched/returned if returned else None,
+                             'micro_recall':matched/relevant if relevant else None,
+                             'elapsed_ms':sum(row[name]['elapsed_ms'] for row in results)}
+        return {'schema_version':1,'snapshot_sha256':digest(sorted(active.items())),
+                'benchmark_sha256':digest(benchmark),'cases':results,'summary':summary,
+                'lexical_limit':limit,'graph_context_limit':limit,
+                'qualification':'selected_labels_not_independently_verified; graph_may_return_extra_context',
+                'external_effects':False}
 
     @staticmethod
     def model_fingerprint(directory):
@@ -469,19 +553,45 @@ class Collection:
                 'free_candidates':[[a.isoformat(),b.isoformat()] for a,b in free], 'buffer_minutes':buffer_minutes,
                 'unknown_event_ids':unknown,'evidence':evidence,'external_effects':False}
 
-    def health(self):
+    def authoritative_health(self):
         check = self.db.execute('PRAGMA quick_check').fetchall()
         tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        missing = {'records', 'versions', 'checkpoints', 'batches', 'vectors'} - tables
+        missing = {'records', 'versions', 'checkpoints', 'batches', 'vectors', 'missing_files'} - tables
         if missing:
             return {'ok': False, 'reason': 'incomplete_schema', 'missing_tables': sorted(missing)}
-        stale = self.db.execute('SELECT count(*) FROM vectors v JOIN records r ON r.id=v.id '
-                               'WHERE v.revision!=r.revision OR r.active=0').fetchone()[0]
-        index = self.index_health() if 'lexical_index' in tables else {'consistent':False,'reason':'migration_required'}
-        return {'ok': check == [('ok',)], 'sqlite': [row[0] for row in check],
-                'active_records': self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0], 'stale_embeddings': stale,
-                'lexical_index':index, 'derived_search': 'transactional_fts5; graph_from_current_records',
-                'repair_policy': 'reimport_verified_sources_for_corruption; explicit_rebuild_index_or_embed_for_derivatives'}
+        # A valid SQLite file and a consistent derived index cannot establish source integrity.
+        checked, mismatches = 0, 0
+        for key, source, source_id, revision, payload, active, historical in self.db.execute(
+                'SELECT r.id,r.source,r.source_id,r.revision,r.payload,r.active,v.payload '
+                'FROM records r LEFT JOIN versions v ON r.id=v.id AND r.revision=v.revision'):
+            checked += 1
+            try:
+                record = json.loads(payload)
+                self.validate_record(record)
+                if (key != digest([source,source_id]) or record['id'] != source_id
+                        or revision != digest(record) or active not in (0,1) or historical != payload):
+                    mismatches += 1
+            except (ValueError, TypeError, KeyError):
+                mismatches += 1
+        return {'ok':check == [('ok',)] and mismatches == 0,
+                'sqlite':[row[0] for row in check], 'current_rows_checked':checked,
+                'current_row_mismatches':mismatches,
+                'scope':'current_rows_and_matching_history_not_authenticity_or_complete_history'}
+
+    def health(self):
+        with self.db:
+            self.db.execute('BEGIN')
+            authority = self.authoritative_health()
+            if 'missing_tables' in authority:
+                return authority
+            tables = {row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            stale = self.db.execute('SELECT count(*) FROM vectors v LEFT JOIN records r ON r.id=v.id '
+                                   'WHERE r.id IS NULL OR v.revision!=r.revision OR r.active=0').fetchone()[0]
+            index = self.index_health() if 'lexical_index' in tables else {'consistent':False,'reason':'migration_required'}
+            return {'ok':authority['ok'], 'sqlite':authority['sqlite'],'authoritative':authority,
+                    'active_records':self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0],
+                    'stale_embeddings':stale,'lexical_index':index,'derived_search':'transactional_fts5; graph_from_current_records',
+                    'repair_policy':'reimport_verified_sources_for_corruption; explicit_rebuild_index_or_embed_for_derivatives'}
 
 
 def new_batch(collection, source, records, observed_at, *, after=None, removed=None):
@@ -496,7 +606,7 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
     root = Path(root).absolute()
     if optional_python is not None and (not Path(optional_python).is_absolute() or not Path(optional_python).is_file()):
         raise ValueError('explicit_document_interpreter_required')
-    if root.is_symlink() or not root.is_dir() or not 1 <= limit <= MAX_RECORDS:
+    if any(path.is_symlink() for path in (root, *root.parents)) or not root.is_dir() or not 1 <= limit <= MAX_RECORDS:
         raise ValueError('invalid_scan_root_or_limit')
     if root.resolve().is_relative_to(collection.root):
         raise ValueError('scan_root_inside_data_root')
@@ -512,7 +622,7 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
     extractor = archive_module(collection.archive_root, 'document_extract')
     records, errors, more = [], [], False
     extraction_status=defaultdict(int)
-    candidates, seen_paths = [], set()
+    candidates, seen_paths, inventory = [], set(), []
     enumeration_errors = []
     for current, directories, files in os.walk(root, followlinks=False, onerror=enumeration_errors.append):
         directories[:] = sorted(name for name in directories if name not in ('.git', '.venv', 'node_modules')
@@ -522,15 +632,26 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
             path = Path(current) / name
             relative = path.relative_to(root).as_posix()
             seen_paths.add(relative)
+            try:
+                info = path.stat(follow_symlinks=False)
+            except OSError as error:
+                enumeration_errors.append(error)
+                continue
+            identity = (info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns)
+            inventory.append((relative, identity))
             if relative > after:
-                candidates.append((relative, path))
+                candidates.append((relative, path, identity))
         if len(seen_paths) > 100000:
             raise ValueError('inventory_limit_choose_smaller_root')
     if enumeration_errors:
         raise ValueError('source_enumeration_failed_checkpoint_unchanged')
+    # A path/metadata fingerprint is a drift guard, not a filesystem snapshot.
+    fingerprint = digest(sorted(inventory))
+    if continuing and saved.get('inventory_sha256') != fingerprint:
+        raise ValueError('inventory_changed_use_restart')
     candidates.sort()
     more = len(candidates) > limit
-    for relative, path in candidates[:limit]:
+    for relative, path, identity in candidates[:limit]:
         try:
             content = read_bytes(path)
             mime = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
@@ -543,6 +664,12 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
             else:
                 result = extractor.extract(content, mime=mime)
             extraction_status[result['status']]+=1
+            if result['status'] == 'failed':
+                errors.append({'path': relative, 'reason': 'extraction_failed'})
+                continue
+            info = path.stat(follow_symlinks=False)
+            if (info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns) != identity:
+                raise ValueError('source_changed_since_enumeration')
             text = result['text'][:262144]
             records.append({'id': relative, 'kind': 'file', 'uri': path.as_uri(), 'title': path.name,
                             'text': text, 'metadata': {'relative_path': relative, 'suffix': path.suffix.lower(),
@@ -553,7 +680,7 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
         except (OSError, ValueError):
             errors.append({'path': relative, 'reason': 'unreadable_changed_symlink_or_limit'})
     resume = candidates[min(limit, len(candidates)) - 1][0] if candidates else after
-    scan_state = {'version': 1, 'after': resume, 'has_more': more,
+    scan_state = {'version': 1, 'after': resume, 'has_more': more, 'inventory_sha256': fingerprint,
                   'error_count': previous_errors + len(errors),
                   'error_examples': (previous_examples + errors)[:100]}
     batch = new_batch(collection, source, records, observed_at, after=canonical(scan_state))
@@ -673,34 +800,6 @@ def scoped_profile(profile, fields):
     if any(not isinstance(value,str) or not value.strip() or len(value)>1024 or any(ord(c)<32 for c in value) for value in profile.values()):
         raise ValueError('invalid_provider_profile')
     return profile
-
-
-def provider_get(url, token, headers):
-    """Official HTTPS GET endpoints only; no redirects, automatic retries or stored tokens."""
-    from urllib.request import Request, build_opener, HTTPRedirectHandler
-    from urllib.error import HTTPError, URLError
-    class NoRedirect(HTTPRedirectHandler):
-        def redirect_request(self,*args,**kwargs):
-            return None
-    parsed=urlsplit(url)
-    if (parsed.scheme!='https' or parsed.hostname not in ('graph.microsoft.com','gmail.googleapis.com','www.googleapis.com')
-            or parsed.username or parsed.password or parsed.port not in (None,443) or parsed.fragment):
-        raise ValueError('provider_origin_refused')
-    try:
-        with build_opener(NoRedirect()).open(Request(url,headers={**headers,'Authorization':'Bearer '+token,'Accept':'application/json'},method='GET'),timeout=30) as response:
-            content=response.read(32*1024*1024+1)
-    except HTTPError as error:
-        code=error.code; error.close()
-        raise ValueError('provider_resync_required' if code in (404,410) else 'provider_throttled_retry_later' if code==429 else 'provider_http_'+str(code)) from None
-    except (URLError,TimeoutError,OSError):
-        raise ValueError('provider_transport_failed') from None
-    if len(content)>32*1024*1024: raise ValueError('provider_response_limit')
-    try:
-        result=json.loads(content)
-    except (ValueError,UnicodeError):
-        raise ValueError('invalid_provider_response') from None
-    if not isinstance(result,dict): raise ValueError('invalid_provider_response')
-    return result
 
 
 def sync_graph(collection, profile, observed_at, get):
@@ -834,6 +933,7 @@ def main(argv=None):
     commands.add_parser('propose')
     commands.add_parser('capabilities')
     commands.add_parser('rebuild-index')
+    withdraw = commands.add_parser('withdraw'); withdraw.add_argument('record_id'); withdraw.add_argument('--expect-revision',required=True); withdraw.add_argument('--observed-at',required=True)
     window = commands.add_parser('calendar-window'); window.add_argument('start'); window.add_argument('end'); window.add_argument('--buffer-minutes',type=int,default=0)
     for command in ('sync-graph','sync-google-calendar','sync-gmail'):
         provider = commands.add_parser(command); provider.add_argument('profile'); provider.add_argument('--observed-at',required=True)
@@ -848,33 +948,27 @@ def main(argv=None):
     mail = commands.add_parser('import-eml'); mail.add_argument('files', nargs='+')
     mail.add_argument('--source', required=True); mail.add_argument('--observed-at', required=True)
     search = commands.add_parser('search'); search.add_argument('query')
-    search.add_argument('--limit', type=int, default=10); search.add_argument('--model-directory')
+    search.add_argument('--limit', type=int, default=10); search.add_argument('--model-directory'); search.add_argument('--no-graph',action='store_true')
+    evaluate = commands.add_parser('evaluate'); evaluate.add_argument('benchmark'); evaluate.add_argument('--limit',type=int,default=10)
     embed = commands.add_parser('embed'); embed.add_argument('model_directory')
     args = parser.parse_args(argv)
     if args.command == 'capabilities':
         print((Path(__file__).parent / 'capabilities.json').read_text())
         return 0
+    if args.command in ('sync-graph','sync-google-calendar','sync-gmail'):
+        raise ValueError('live_provider_deferred')
     if args.command == 'rebuild-index':
         existing=Collection(args.data_root,args.collection,args.archive_root,read_only=True)
         try:
             if not existing.health()['ok']: raise ValueError('authoritative_database_requires_recovery')
         finally: existing.close()
-    collection = Collection(args.data_root, args.collection, args.archive_root, read_only=args.command == 'health')
+    collection = Collection(args.data_root, args.collection, args.archive_root,
+                            read_only=args.command in ('health','search','propose','calendar-window','evaluate'))
     try:
         if args.command == 'health': result = collection.health()
         elif args.command == 'rebuild-index': result = collection.rebuild_index()
         elif args.command == 'calendar-window': result = collection.calendar_window(args.start,args.end,args.buffer_minutes)
-        elif args.command in ('sync-graph','sync-google-calendar','sync-gmail'):
-            profile=json.loads(read_bytes(args.profile))
-            token=sys.stdin.readline(32769).strip()
-            if not token or len(token)>32768 or not re.fullmatch(r'[A-Za-z0-9._~+/=-]+',token): raise ValueError('valid_access_token_required_on_stdin')
-            if args.command=='sync-graph':
-                result=sync_graph(collection,profile,args.observed_at,lambda url,headers: provider_get(url,token,headers))
-            elif args.command=='sync-google-calendar':
-                path=google_calendar_url(profile)
-                result=sync_google_calendar(collection,profile,args.observed_at,lambda params: provider_get(path+'?'+urlencode(params),token,{}))
-            else:
-                result=sync_gmail(collection,profile,args.observed_at,lambda path,params: provider_get('https://gmail.googleapis.com/gmail/v1/users/me/'+path+('?' + urlencode(params) if params else ''),token,{}))
+        elif args.command == 'withdraw': result = collection.withdraw(args.record_id,args.expect_revision,args.observed_at)
         elif args.command == 'propose': result = collection.proposals()
         elif args.command == 'import-batch': result = collection.ingest(json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
         elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
@@ -882,7 +976,8 @@ def main(argv=None):
         elif args.command == 'import-eml': result = collection.ingest(new_batch(collection, args.source,
             [eml_record(path, collection.archive_root) for path in args.files], args.observed_at))
         elif args.command == 'embed': result = collection.embed(args.model_directory)
-        else: result = collection.search(args.query, args.limit, args.model_directory)
+        elif args.command == 'evaluate': result = collection.evaluate(json.loads(read_bytes(args.benchmark, 1024*1024)),args.limit)
+        else: result = collection.search(args.query, args.limit, args.model_directory,not args.no_graph)
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
         return 2 if result.get('ok') is False else 0
     finally:
