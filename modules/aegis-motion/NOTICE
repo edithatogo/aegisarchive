@@ -1,0 +1,7 @@
+Aegis Motion
+Copyright 2026 Aegis contributors
+
+Original implementation licensed under Apache-2.0.
+XES and OCEL are independently maintained standards. Referencing them does not
+claim endorsement or certification. No third-party implementation is vendored.
+Optional providers retain their separately documented licences and attribution.

@@ -1,198 +1,115 @@
-# AegisArchive
+# Aegis Workbench
 
-## AegisArchive
+A modular local workbench for preserving evidence, understanding files and work, and running explicit automations. This repository is the **superproject/monorepo workspace**. Its components remain separate repositories pinned as real Git submodules.
 
-Zero-install, server-preserving web archiver and ISO 28500 (WARC/1.1) forensic engine for offline replication and digital preservation.
+| Module | Owns | Runnable now |
+| --- | --- | --- |
+| AegisArchive | Capture, WARC/CDX, provenance, text extraction, local model/retrieval primitives | Existing application; composition fixes keep capture state outside immutable code and make isolated MCP startup coherent |
+| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, read-only Graph/Gmail/Google Calendar adapters, transactional FTS5, optional real embeddings, observed calendar windows, review-only proposals |
+| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps and typed objects, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; hash-gated Mailweft adapter |
+| Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
 
-## Badges
+This is a working local foundation. Live OAuth/account qualification, offline ICS recurrence, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native Rust4PM and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
-[![Security gates](../../actions/workflows/security.yml/badge.svg)](../../actions/workflows/security.yml)
-[![Standards CI](../../actions/workflows/standards-ci.yml/badge.svg)](../../actions/workflows/standards-ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-<!-- Scorecard badge: add only after a published result exists (standards rule). -->
+## Start
 
-## Status and scope
+Use an approved Python interpreter. The new modules run on Python 3.12+. Archive's selected distribution declares Python 3.15.2; the implementation session exercised Python 3.12.14 and records that qualification gap. No launcher downloads an interpreter or asks for elevated rights.
 
-| Capability | Status |
-| --- | --- |
-| In-browser crawler with politeness engine (rate limits, backoff, `Retry-After`) | Implemented |
-| WARC/1.1 writer with SHA-256 payload digests and `revisit` deduplication | Implemented |
-| CDX-11 index generation | Implemented |
-| In-browser replay viewer | Implemented |
-| Headless Python CLI crawl (`cli/aegis_cli.py`) | Implemented |
-| WARC/CDX integrity verifier (`cli/warc_verify.py`) | Implemented |
-| MCP server with `list_profiles`, `search_archive`, `validate_profile` | Implemented |
-| Hardened loopback station server, status page, bundle checksum verification | Implemented |
-| OPFS streaming of large archives to disk | Implemented; memory fallback when unavailable |
-| Native folder capture checkpoint/resume | Same-archive reload and retained bytes qualified; [storage-mode limits](docs/MIRRORING_COMPATIBILITY.md) apply |
-| Static-site mirroring on Mac/Windows | Capture/recovery/disconnected replay passes at `4255021`; [evidence and limits](docs/MIRRORING_COMPATIBILITY.md) |
-| Synthesised WARC `request` records | Implemented |
-| `.warc.gz` input in verifier and viewer | Implemented |
-| Record-compressed WARC, CDXJ and WACZ 1.1.1 export | [CLI commands and format limits](docs/PORTABLE_EXPORTS.md) |
-| Isolated service-worker replay | [Opt-in replay of saved WARC files](docs/CAPTURE_ACCEPTANCE.md#isolated-replay-for-a-saved-warc) |
-| Windows x64 portable Python | Maintainer preparation supported; see Windows USB setup below |
-| Offline AI features | Optional, separately qualified |
-
-### Roadmap
-
-The [Conductor roadmap](conductor/tracks.md) has executable tracks for compressed WARC, CDXJ, WACZ export, and isolated service-worker replay. The [ADR handoff](docs/adr/README.md#roadmap-handoff) records the dependencies and remaining design decisions.
-
-## Install
-
-You do **not** need Docker, Node.js, `npm`, or database installations to run the application. Python 3.15.2 and a compatible modern browser are required; see the [measured environments and limits](docs/MIRRORING_COMPATIBILITY.md). This is not a guarantee for every computer or website.
-
-### On macOS
-1. Download or clone this repository.
-2. Ensure Python 3.15.2 is available on PATH and **`START_MAC.command`** has executable permission (a preparer may need `chmod +x START_MAC.command` after extraction). Then double-click it.
-3. Your web browser will open automatically to the AegisArchive Web Console.
-
-### On Windows
-1. On a setup computer, download or clone this repository and [prepare the portable runtime](docs/WINDOWS_USB.md). Copy the whole application folder, including `runtime/`, to the USB. Git clones and source ZIPs do not include Python.
-2. On the target Windows x64 computer, double-click **`START_WINDOWS.cmd`**. No Python installation, administrator rights, or launch-time downloads are required.
-3. Your browser will open automatically. Keep the launcher window open while capturing.
-
-### On Linux
-```bash
-./START_LINUX.sh
+```sh
+python -I -B workbench.py verify
+python -I -B workbench.py --data-root /private/aegis-data doctor
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- --collection demo import-graph-page modules/aegis-knowledge/examples/calendar-page.json
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- --collection demo propose
+python -I -B workbench.py --data-root /private/aegis-data run motion -- analyse modules/aegis-motion/fixtures/synthetic.json --run-id demo-motion
+python -I -B workbench.py --data-root /private/aegis-data run archive -- --no-browser
 ```
 
-### Python package (optional)
+The example Graph page is synthetic and does not contact Microsoft. Motion refuses to overwrite an existing run ID. For Archive, the parent maps the suite data root to its `aegisarchive/` child directory. Other modules use their own named directories beneath the suite root.
 
-Installing via `pipx install git+https://github.com/edithatogo/aegisarchive` provides console entry points: `aegisarchive`, `aegisarchive-verify`, and `aegisarchive-mcp`. Note that the installed MCP server only lists profiles when run from a checkout repository.
+`START_LINUX.sh` runs the capability doctor. On Windows, set `AEGIS_PYTHON` to an approved interpreter outside the application, or prepare `../runtime/python/python.exe` beside the application directory; then run `START_WINDOWS.cmd`. For example, keep `Aegis/application/workbench.py` and `Aegis/runtime/python/python.exe` in sibling directories. Move their common `Aegis` directory together to retain the relative launcher path. The exported application's inventory remains immutable; do not place runtimes inside it. Executable presence does not prove corporate policy, UIA access, browser permission, hardware suitability or agent sandbox support.
 
-## Usage
+## Portable coding and automation
 
-### Command Line Interface (CLI)
-
-For headless servers, scheduled cron jobs, or containerized environments:
-
-```bash
-# Run headless crawl using a profile
-python3 cli/aegis_cli.py --profile profiles/default_polite.json --output-dir ./archive
-
-# Verify cryptographic integrity of any WARC file
-python3 cli/warc_verify.py archive/aegis_preservation_20260905.warc
+```sh
+python -I -B workbench.py run forge -- agent --workspace /selected/project --executable /approved/codex --prompt "Explain this project" --output /private/agent-plan.json
+python -I -B workbench.py --data-root /private/aegis-data run forge -- run /private/agent-plan.json
+python -I -B workbench.py --data-root /private/aegis-data run forge -- run /private/agent-plan.json --execute --expect-plan REVIEWED_PLAN_SHA256
 ```
 
-### Model Context Protocol (MCP) Server
+Forge fixes Codex's workspace sandbox and non-escalating approval flags. Ordinary commands retain the caller's permissions. Use the pinned Playwright, Robot Framework/RPA.Windows or pywinauto providers for browser/desktop workflows after native qualification. They are not silently installed or run. Local coding can use a permitted remote provider; completely offline coding additionally requires a qualified local inference engine and suitable model. Archive's small retrieval models are not automatically qualified coding models.
 
-AegisArchive includes a native MCP server for compatible AI agents and IDEs.
+### R6: reviewed development and automation
 
-Add this to your MCP client settings (e.g. `mcp_settings.json`):
-```json
-{
-  "mcpServers": {
-    "aegisarchive": {
-      "command": "python3",
-      "args": ["/path/to/aegisarchive/mcp/server.py"]
-    }
-  }
-}
+Forge now creates reviewed exact-commit detached Git workspaces, offline locked
+uv dependency plans and hash-bound existing browser/UI provider scripts. It also
+orders 1–20 pre-reviewed plans without adding a scheduler. Failed, ambiguous or
+changed steps hold downstream execution; successful receipts are reused rather
+than replayed. See [Forge](modules/aegis-forge/README.md) for the complete
+command examples and limitations.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data run forge -- receipt-motion REVIEWED_PLAN_SHA256 > /private/attempt.json
+python -I -B workbench.py --data-root /private/aegis-data run motion -- analyse /private/attempt.json --run-id reviewed-attempt
 ```
 
-#### Available Tools:
-* `list_profiles`: Enumerate all available preservation profiles.
-* `search_archive`: Search local CDX indexes for captured URLs and MIME types.
-* `validate_profile`: Validate a custom profile JSON against the schema.
+This models an actual terminal subprocess attempt, not completion of the business
+task. Monotonic duration and UTC bounds are retained separately. No human active
+time is inferred. Legacy untimed and ambiguous receipts cannot become completed
+Motion attempts. Forge validates its own receipt structure before Knowledge import;
+selected summaries retain the canonical receipt SHA-256 and available timing.
+The parent checks Forge ledger health read-only and never recreates a damaged or
+empty existing ledger. A recorded unsuccessful operation needs review, not repair.
 
-### Configuration Profiles
+Local checks exercised Git 2.47.3, uv 0.10.0 and a synthetic Playwright Python
+1.57.0 / Chromium 144.0.7559.96 browser task as a non-root Linux user with the
+Chromium sandbox requested. These are not qualification of the separately pinned
+provider releases, native Windows policy, actual coding agents or real websites.
 
-AegisArchive is 100% profile-driven. You can choose from bundled presets or create your own in the GUI:
+## Shared evidence and search
 
-| Profile | Target Scope | Politeness & Anti-DDoS |
-| :--- | :--- | :--- |
-| **Default Polite** (`profiles/default_polite.json`) | General preservation of public websites. | 25 req/min, 1.2s–3.2s Gaussian jitter, EWMA auto-throttle. |
-| **Enterprise Intranet** (`profiles/enterprise_intranet.json`) | Internal portals (commercial CMS and collaboration platforms). | 20 req/min, 1.5s–4.0s delay, path blacklist for calendar loops. |
-| **Rapid Research** (`profiles/rapid_research.json`) | Authorized staging servers, test mirrors, localhost. | 180 req/min, 4-worker concurrency, uniform jitter. |
+Explicitly select one or more collections and/or a saved Archive catalogue under the suite's `aegisarchive/` data directory. Each scope retains its own ranking and source citations. Archive is queried through its read-only policy-aware `SearchIndex`, never copied into a stale common cache. No unselected collection is enumerated or searched.
 
-### System Architecture
-
-```mermaid
-graph TD
-    subgraph Browser Engine [Zero-Install Client-Side Web Standards]
-        UI[Intuitive Monitor & Configuration GUI]
-        REPLAY[In-Browser Offline WARC Replay Viewer]
-        QUEUE[BFS Priority Queue & Scope Rules]
-        POLITE[Server Preservation & Rate Limiter]
-        WARC[ISO 28500 WARC/1.1 & CDX-11 Writer]
-        IDB[(localStorage frontier checkpoints)]
-    end
-
-    subgraph Server Preservation Suite
-        EWMA[EWMA Latency Dynamic Adaptation]
-        BACKOFF[Decorrelated Full Jitter Back-Off]
-        CIRCUIT[Circuit Breaker Tripwire]
-        RETRY[RFC 9110 Retry-After Parser]
-    end
-
-    subgraph Headless & AI Automation
-        CLI[Python stdlib Headless CLI]
-        MCP[Model Context Protocol MCP Server]
-        LAUNCH[Native 1-Click Launchers]
-    end
-
-    UI --> QUEUE
-    QUEUE --> POLITE
-    POLITE --> EWMA
-    POLITE --> BACKOFF
-    POLITE --> CIRCUIT
-    POLITE --> RETRY
-    POLITE --> WARC
-    POLITE --> IDB
-    WARC --> REPLAY
-    CLI -.->|Consumes Profiles| QUEUE
-    MCP -.->|Agentic Tools| CLI
-    LAUNCH --> UI
+```sh
+python -I -B workbench.py --data-root /private/aegis-data search "review" --collection demo --collection project
+python -I -B workbench.py --data-root /private/aegis-data search "reference" --archive-catalogue /private/aegis-data/aegisarchive/catalogue.sqlite
 ```
 
-## Development and verification
+Motion's normal command emits a completion receipt to stdout; keep that selected JSON outside application source. `index-evidence --motion-receipt` checks all four original run file hashes and imports only observational summaries into an explicitly selected Knowledge collection. Forge's `--forge-plan-id` reads the selected operation's actual receipt from its local read-only ledger; no command, prompt or stdout is imported or executed. When present, a reviewed Motion sequence comparison contributes only aggregate counts and source/reference hashes. These are operator-selected local evidence snapshots, not signed attestations. Motion snapshots remain historical evidence; withdraw them explicitly if needed. No source changes are inferred or performed.
 
-To run verification commands locally:
-
-```bash
-# Run stdlib smoke and unit tests
-python3 -m unittest discover -s tests -t . -p "test_*.py"
-
-# Run station hardening and loopback security tests
-python3 cli/test_station_hardening.py
-
-# Run browser engine tests (security workflow implemented; hosted qualification pending)
-node --test tests/js/*.test.js
-
-# Run repository gate checks (security workflow implemented; hosted qualification pending)
-python3 scripts/gate.py
-
-# Quick CLI verification
-python3 cli/launch.py --help
-python3 cli/aegis_cli.py --help
-python3 cli/warc_verify.py --help
+```sh
+python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --motion-receipt /private/run-receipt.json
+python -I -B workbench.py --data-root /private/aegis-data index-evidence --collection demo --observed-at 2026-01-01T00:00:00Z --forge-plan-id REVIEWED_PLAN_SHA256
 ```
 
-See [conductor/index.md](conductor/index.md) for the project knowledge base and track planning system.
+## Maintenance and agent workflows
 
-## Security
+```sh
+python -I -B workbench.py --data-root /private/aegis-data maintain
+python -B -m unittest discover -s tests -v
+```
 
-Please report vulnerabilities privately through GitHub Security Advisories as described in [SECURITY.md](SECURITY.md). Acknowledgement target is 48 hours. See [security-insights.yml](security-insights.yml) for machine-readable security posture.
+Maintenance reports integrity, capability, collection and Motion session health. It does not alter personal sources or reset operation receipts. The default is read-only; `maintain --repair-derived` explicitly reconstructs inconsistent Knowledge FTS5 indexes only after authoritative health checks. It never resets a source database or provider cursor. Three repository skills cover maintaining the suite, understanding selected tranches, and evidence-based process improvement. They reuse the same CLI contracts, source revisions and acceptance evidence. The scheduled CI workflow reports drift; it cannot auto-merge repairs or mutate user data.
 
-## Citation
+## Repository and distribution workflow
 
-Cite using `CITATION.cff` (GitHub's *Cite this repository* button).
+For a hosted source checkout, clone with `--recurse-submodules`. Parent gitlinks pin exact child commits; updates are reviewed as explicit pin changes. `.gitmodules` uses sibling-relative URLs so repositories may move together between owners or local restores. At initial local handoff, new hosted repositories are still pending authenticated creation; do not infer they exist from the planned names.
 
-## Licence and third-party rights
+For a prepared source distribution, run:
 
-AegisArchive is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
+```sh
+python -I -B scripts/build_bundle.py --destination /new/aegis-workbench-export
+```
 
-The file `web/lib/minisearch.min.js` is third-party software licensed under the MIT License; its license header is retained in the source file.
+The exporter reads committed Git content, expands the exact child revisions and records every file hash. The exported workbench verifies without Git. This export contains source, examples and project workflows; it does not include Python, models, browser binaries or native providers. Prepare those separately from official pinned assets in Forge or Archive, with platform acceptance. A file inventory detects modification but is not a publisher signature.
 
-### Ethical archival charter
+Keep writable data outside the exported application. Relocate the application and data deliberately; opaque provider checkpoints belong to the same account/scope, and Forge plans bind a specific workspace. See [standards and providers](docs/STANDARDS_AND_PROVIDERS.md) for reuse decisions, external specifications and qualification limits.
 
-AegisArchive is designed for legitimate research, digital preservation, and institutional compliance. It embodies ethical principles:
-1. **Never Flood Servers**: Strict rate limits and burst caps prevent server distress.
-2. **Back Off on Congestion**: Automatically slows down when server response latencies spike.
-3. **Respect RFC 9110**: Complies immediately with HTTP 429 (`Too Many Requests`) and `Retry-After` headers.
-4. **Transparent Identity**: Sends polite, informative `User-Agent` metadata.
+License: Apache-2.0 for this parent. Child repositories and third-party providers retain their own licenses; Forge is MIT. The private archived CareOps Process repository is not included or copied.
 
-## Deployment independence
+## R7 shared capabilities
 
-AegisArchive is a general-purpose archival engine. Keep organisation-specific URLs, credentials, source inventories, acceptance receipts and downstream analysis in the consuming project's private configuration. Examples use reserved domains or loopback addresses. A particular website's access or login state is not an engine completion gate. Upstream dependency, licence and standards references identify technical provenance, not deployment targets.
+See [shared models, graph, evaluation, dashboard and release acceptance](docs/R7_SHARED.md). The parent reuses Archive's optional native model adapters, Knowledge's current revision state, Motion reports and Forge receipts. A native-free synthetic pass does not establish local model quality, standard-user Windows acceptance or a complete interactive GUI.
+
+## R8 additions
+
+See [R8 acceptance and operating guide](docs/R8_ACCEPTANCE.md) for actual classical-model baseline evaluation, grounded graph context, per-case longitudinal regression guards, the local interactive console (`serve`), optional native process smoke probes, and Windows readiness preflight. Native LLMs, compiled providers, standard-user Windows/agent sandbox and hosted release are not established by the Linux results.
