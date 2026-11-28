@@ -3,24 +3,28 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
+import http.client
 import json
 import math
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 import uuid
+from urllib.parse import quote, urlencode
 import xml.etree.ElementTree as ET
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 SCHEMA = "aegis-motion/1"
 LIMIT = 8 * 1024 * 1024
-KINDS = {"task_start", "task_pause", "task_resume", "task_complete", "handoff", "observation"}
+KINDS = {"task_start", "task_pause", "task_resume", "task_complete", "handoff", "observation", "step"}
 STATES = {"active", "waiting", "idle", "unknown", "focus"}
-FIELDS = {"id", "at", "kind", "actor", "case", "task", "label", "source", "until", "state", "to_actor"}
+FIELDS = {"id", "at", "kind", "actor", "case", "task", "label", "source", "until", "state", "to_actor", "objects"}
 LIFECYCLE = {"task_start": "start", "task_pause": "suspend", "task_resume": "resume", "task_complete": "complete"}
 
 
@@ -95,6 +99,8 @@ def prepare(document):
     events = document.get("events")
     if not isinstance(events, list) or not events or len(events) > 10000:
         raise ValueError("require 1..10000 explicit events")
+    if any(not isinstance(e, dict) for e in events):
+        raise ValueError("events must be objects")
     events = [dict(e) for e in events]
     if any(not isinstance(e.get("id"), str) for e in events) or len({e["id"] for e in events}) != len(events):
         raise ValueError("event IDs must be unique strings")
@@ -135,6 +141,21 @@ def prepare(document):
             raise ValueError("unknown event kind")
         if "task" in e:
             token(e["task"])
+        if "objects" in e:
+            links = e["objects"]
+            if not isinstance(links, list) or len(links) > 32:
+                raise ValueError("objects require a bounded list")
+            seen = set()
+            for link in links:
+                if not isinstance(link, dict) or set(link) != {"type", "id", "qualifier"}:
+                    raise ValueError("object link requires type, id, qualifier")
+                typ = token(link["type"])
+                if ":" in typ or typ in {"case", "task", "actor"}:
+                    raise ValueError("object type is reserved or contains a separator")
+                identity = (typ, token(link["id"]), token(link["qualifier"]))
+                if identity in seen:
+                    raise ValueError("duplicate object relationship")
+                seen.add(identity)
         if e["kind"] == "observation":
             if e.get("state") not in STATES or instant(e.get("until")) <= when or "to_actor" in e:
                 raise ValueError("observation requires a positive explicit interval and known state")
@@ -153,7 +174,7 @@ def analyse(events, snapshot_at=None):
     cutoff = instant(snapshot_at) if snapshot_at is not None else None
     if cutoff is not None and any(instant(e.get("until", e["at"])) > cutoff for e in events):
         raise ValueError("event extends beyond explicit snapshot horizon")
-    tasks, completed, handoffs = {}, defaultdict(list), []
+    tasks, completed, handoffs, steps = {}, defaultdict(list), [], []
     for e in events:
         if e["kind"] == "observation":
             continue
@@ -166,6 +187,11 @@ def analyse(events, snapshot_at=None):
         if task not in tasks:
             raise ValueError("lifecycle without task_start")
         t = tasks[task]
+        if kind == "step":
+            if (e["case"], e["actor"], t["state"]) != (t["case"], t["actor"], "active"):
+                raise ValueError("procedure step requires an active task and matching context")
+            steps.append(e)
+            continue
         if (e["case"], e["label"], e["actor"]) != (t["case"], t["label"], t["actor"]) or t["state"] == "complete":
             raise ValueError("task context mismatch or event after completion")
         if kind == "task_resume":
@@ -234,10 +260,60 @@ def analyse(events, snapshot_at=None):
     hypotheses = [{"task": r["task"], "hypothesis": "Investigate recorded waiting; its cause is unestablished", "basis": "observational", "causal_proof": False, "event_ids": r["waiting_event_ids"]} for r in rows if r["waiting_seconds"] > 0]
     report = {"schema_version": SCHEMA, "event_count": len(events), "observation_count": sum(e["kind"] == "observation" for e in events), "tasks": rows, "global_active_seconds": sum(seconds(v) for v in global_active.values()), "variants": [{"activities": list(k), "cases": v} for k, v in sorted(variants.items())], "handoffs": handoffs, "hypotheses": hypotheses, "scope": "Descriptive explicit observations; focus is not task activity. Per-task overlaps are not additive; global active time is unioned per actor. No causal inference."}
 
+    if steps:
+        report["steps"] = steps
     if cutoff is not None:
         report.update(snapshot_at=snapshot_at, censored_cases=sorted(censored_cases))
         report["scope"] += " Right-censored tasks are observed only to the explicit horizon; their cases are excluded from variants. No case-completion inference."
     return report
+
+
+def reference_check(events, report, reference):
+    """Compare explicitly reviewed cases to one reviewed completion sequence."""
+    if not isinstance(reference, dict) or set(reference) != {"schema_version", "cases", "activities"} or reference["schema_version"] != "aegis-motion-reference/1":
+        raise ValueError("invalid reviewed reference")
+    cases, expected = reference["cases"], reference["activities"]
+    if not isinstance(cases, list) or not 1 <= len(cases) <= 1000 or any(not token(c) for c in cases) or len(set(cases)) != len(cases):
+        raise ValueError("require distinct reviewed case IDs")
+    if not isinstance(expected, list) or not 1 <= len(expected) <= 1000 or any(not isinstance(a, str) or not 1 <= len(a) <= 256 for a in expected):
+        raise ValueError("require a reviewed activity sequence")
+    completions = defaultdict(list)
+    for e in events:
+        if e["kind"] == "task_complete":
+            completions[e["case"]].append(e)
+    counts, follows, waits, rows = Counter(), Counter(), defaultdict(list), []
+    variants = {}
+    tasks_by_case = defaultdict(list)
+    for task in report["tasks"]:
+        tasks_by_case[task["case"]].append(task)
+    for case in cases:
+        observed = completions[case]
+        times = [instant(e["at"]) for e in observed]
+        row = {"case": case, "event_ids": [e["id"] for e in observed]}
+        if not observed or case in report.get("censored_cases", []) or len(times) != len(set(times)):
+            row.update(status="not_assessable", reason="missing, open-task or tied completion evidence")
+        else:
+            actual = [e["label"] for e in observed]
+            row.update(status="matched" if actual == expected else "deviated", observed=actual)
+            if actual != expected:
+                row["first_difference"] = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b), min(len(actual), len(expected)))
+            follows.update(zip(actual, actual[1:]))
+            variant = variants.setdefault(tuple(actual), {"activities":actual,"cases":0,"task_waiting_seconds":0,"task_unknown_seconds":0,"task_elapsed_seconds":0})
+            variant["cases"] += 1
+            for task in tasks_by_case[case]:
+                waits[task["label"]].append(task)
+                for measure in ("waiting_seconds", "unknown_seconds", "elapsed_seconds"):
+                    variant["task_"+measure] += task[measure]
+        counts[row["status"]] += 1
+        rows.append(row)
+    waiting = [{"activity": a, "tasks": len(ts), "waiting_seconds": sum(t["waiting_seconds"] for t in ts),
+                "event_ids": sorted({i for t in ts for i in t["waiting_event_ids"]})} for a, ts in waits.items()]
+    waiting.sort(key=lambda r: (-r["waiting_seconds"], r["activity"]))
+    return {**{k: counts[k] for k in ("matched", "deviated", "not_assessable")}, "cases": rows,
+            "expected": expected, "directly_follows": [{"from": a, "to": b, "count": n} for (a,b), n in sorted(follows.items())],
+            "waiting_by_activity": waiting, "variant_observations": [variants[k] for k in sorted(variants)], "causal_proof": False,
+            "competing_explanations": ["resource availability or queueing", "case complexity or observation coverage"],
+            "scope": "Exact reviewed completion-sequence comparison, not Petri-net alignment; task-level waiting can overlap; no inferred case closure or cause."}
 
 
 def exports(events):
@@ -271,6 +347,12 @@ def exports(events):
                 oid = typ + ":" + e[key]
                 objects.setdefault(oid, {"id": oid, "type": typ, "attributes": [], "relationships": []})
                 links.append({"objectId": oid, "qualifier": qualifier})
+        if e.get("objects"):
+            node(event, "string", key="aegis:objects", value=json.dumps(e["objects"], separators=(",", ":")))
+            for link in e["objects"]:
+                oid = link["type"] + ":" + link["id"]
+                objects.setdefault(oid, {"id": oid, "type": link["type"], "attributes": [], "relationships": []})
+                links.append({"objectId": oid, "qualifier": link["qualifier"]})
         attrs = {"activity": e["label"], "source": e["source"], "kind": e["kind"]}
         attrs.update({k: e[k] for k in ("state", "until") if k in e})
         oevents.append({"id": e["id"], "type": e["kind"], "time": e["at"], "attributes": [{"name": k, "value": v} for k, v in attrs.items()], "relationships": links})
@@ -312,18 +394,167 @@ def activitywatch(document, actor, provider_version):
     return {"schema_version": SCHEMA, "events": sorted(events, key=lambda e: (instant(e["at"]), e["id"])), "provenance": {"provider": "ActivityWatch", "operator_declared_version": provider_version, "dropped_fields": ["title", "url", "app", "hostname", "file", "project"]}}
 
 
+def private_root(root):
+    root = Path(root).expanduser().absolute()
+    if any(p.is_symlink() for p in (root, *root.parents)):
+        raise ValueError("data root must not traverse symlinks")
+    root = root.resolve()
+    source = Path(__file__).resolve().parent
+    app = source.parent.parent if source.parent.name == "modules" and (source.parent.parent / "suite.json").is_file() else source
+    if root.is_relative_to(app) or root == app.parent:
+        raise ValueError("data root must be separate from application source")
+    return root
+
+
 def output_dir(root, run_id):
     token(run_id)
-    root = Path(root).expanduser().resolve()
-    source = Path(__file__).resolve().parent
-    if root == source or source in root.parents or root == source.parent:
-        raise ValueError("data root must be separate from module source")
-    module_root = root / "motion"
+    module_root = private_root(root) / "motion"
     if module_root.is_symlink():
         raise ValueError("motion output directory must not be a symlink")
     destination = module_root / run_id
     destination.mkdir(parents=True, exist_ok=False)
     return destination
+
+
+def session_path(root, session):
+    path = private_root(root) / "motion-sessions" / (token(session) + ".sqlite3")
+    if any(p.is_symlink() for p in (path, path.parent)):
+        raise ValueError("session path must not be linked")
+    return path
+
+
+def verified_snapshot(row):
+    if row is None or not isinstance(row[1], str) or digest(row[1].encode()) != row[0]:
+        raise ValueError("session revision missing or damaged; restore verified backup")
+    return json.loads(row[1], object_pairs_hook=unique_pairs)
+
+
+def record(root, session, expected, document):
+    if expected != "none" and not re.fullmatch(r"[a-f0-9]{64}", expected or ""):
+        raise ValueError("require expected previous revision or none")
+    if not isinstance(document, dict) or "snapshot_at" not in document:
+        raise ValueError("recording requires explicit snapshot_at")
+    events, _ = prepare(document)
+    analyse(events, document["snapshot_at"])
+    # Validate raw evidence too, even when a correction hides an invalid original.
+    prepare({**document, "corrections": []})
+    raw = encoded(document)
+    if len(raw) > LIMIT:
+        raise ValueError("canonical recording exceeds size limit")
+    revision = digest(raw)
+    path = session_path(root, session)
+    if not path.exists() and expected != "none":
+        raise ValueError("session does not exist")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # ponytail: full snapshots, bounded to 100 revisions; use a normalized journal only if measured growth warrants it.
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS revisions (seq INTEGER PRIMARY KEY, revision TEXT UNIQUE NOT NULL, predecessor TEXT NOT NULL, document TEXT NOT NULL)")
+        last = db.execute("SELECT revision,document,seq FROM revisions ORDER BY seq DESC LIMIT 1").fetchone()
+        previous = verified_snapshot(last) if last else None
+        replay = db.execute("SELECT revision,document FROM revisions WHERE revision=? AND predecessor=?", (revision,expected)).fetchone()
+        if replay:
+            verified_snapshot(replay)
+            return {"status":"recorded", "session":session, "revision":revision, "replayed":True}
+        if last and revision == last[0] == expected:
+            return {"status":"recorded", "session":session, "revision":revision, "replayed":True}
+        if expected != (last[0] if last else "none"):
+            raise ValueError("stale session revision")
+        if previous is not None:
+            if document["events"][:len(previous["events"])] != previous["events"]:
+                raise ValueError("original events are append-only; use reviewed corrections")
+            if not {c["event_id"] for c in previous.get("corrections", [])} <= {c["event_id"] for c in document.get("corrections", [])}:
+                raise ValueError("existing corrections cannot silently disappear; explicitly restore original evidence with a reviewed replacement")
+            if instant(document["snapshot_at"]) < instant(previous["snapshot_at"]):
+                raise ValueError("snapshot horizon cannot regress")
+            if last[2] >= 100:
+                raise ValueError("session revision ceiling reached; preserve this session and start a new one")
+        db.execute("INSERT INTO revisions(revision,predecessor,document) VALUES (?,?,?)", (revision,expected,raw.decode()))
+    return {"status":"recorded", "session":session, "revision":revision, "replayed":False}
+
+
+def load_session(root, session, revision):
+    if not re.fullmatch(r"[a-f0-9]{64}", revision or ""):
+        raise ValueError("select an exact session revision")
+    path = session_path(root, session)
+    if not path.is_file():
+        raise ValueError("session unavailable")
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+        row = db.execute("SELECT revision,document FROM revisions WHERE revision=?", (revision,)).fetchone()
+    return verified_snapshot(row)
+
+
+def session_health(root, session):
+    path = session_path(root, session)
+    if not path.is_file():
+        raise ValueError("session unavailable")
+    predecessor, count = "none", 0
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
+            raise ValueError("session database integrity failed; restore verified backup")
+        for revision, document, parent in db.execute("SELECT revision,document,predecessor FROM revisions ORDER BY seq"):
+            verified_snapshot((revision,document))
+            if parent != predecessor:
+                raise ValueError("session predecessor mismatch; restore verified backup")
+            predecessor = revision
+            count += 1
+    if not 1 <= count <= 100:
+        raise ValueError("invalid session revision count")
+    return {"ok":True,"session":session,"head":predecessor,"revisions":count,"source_mutated":False}
+
+
+def collect_activitywatch(selection, actor, provider_version, port=5600):
+    """One explicitly selected read-only window; no watcher startup or raw-body retention."""
+    if not isinstance(selection, dict) or set(selection) != {"buckets", "start", "end"}:
+        raise ValueError("select buckets and explicit observation window")
+    buckets = selection["buckets"]
+    start, end = instant(selection["start"]), instant(selection["end"])
+    if not isinstance(buckets, list) or not 1 <= len(buckets) <= 8 or any(not token(b) for b in buckets) or len(set(buckets)) != len(buckets):
+        raise ValueError("select distinct bucket IDs")
+    if not 0 < (end-start).total_seconds() <= 86400 or type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("observation window must be positive and at most one day")
+    token(actor); token(provider_version)
+    def get(path):
+        # No proxy, redirect, remote host or implicit credential discovery.
+        with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
+            key = os.environ.get("AEGIS_ACTIVITYWATCH_TOKEN")
+            connection.request("GET", path, headers={"Authorization":"Bearer "+key} if key else {})
+            response = connection.getresponse()
+            if response.status != 200:
+                raise ValueError("selected ActivityWatch endpoint unavailable")
+            raw = response.read(LIMIT+1)
+            if len(raw) > LIMIT:
+                raise ValueError("ActivityWatch response exceeds bound")
+            return json.loads(raw, object_pairs_hook=unique_pairs)
+    normalized = {"buckets": {}}
+    for bucket in buckets:
+        base = "/api/0/buckets/" + quote(bucket, safe="")
+        meta = get(base)
+        if not isinstance(meta,dict) or meta.get("type") not in {"afkstatus","currentwindow"} or meta.get("id", bucket) != bucket:
+            raise ValueError("selected ActivityWatch bucket mismatch or unsupported type")
+        rows = get(base+"/events?"+urlencode({"start":selection["start"], "end":selection["end"], "limit":10001}))
+        if not isinstance(rows,list) or len(rows) > 10000:
+            raise ValueError("ActivityWatch window exceeds event limit")
+        # Require stable provider IDs; zero-duration heartbeats contribute no interval.
+        seen, clipped = set(), []
+        for row in rows:
+            if not isinstance(row,dict) or type(row.get("id")) is not int or row["id"] in seen:
+                raise ValueError("ActivityWatch requires distinct integer event IDs")
+            seen.add(row["id"])
+            if type(row.get("duration")) in {float,int} and row["duration"] == 0:
+                continue
+            item = activitywatch({"buckets":{bucket:{"type":meta["type"],"events":[row]}}},actor,provider_version)["events"][0]
+            a,b=max(start,instant(item["at"])),min(end,instant(item["until"]))
+            if a < b:
+                item.update(id=item["case"]+":"+str(row["id"])+":"+digest((a.isoformat()+b.isoformat()).encode())[:16],
+                            at=a.isoformat().replace("+00:00","Z"),until=b.isoformat().replace("+00:00","Z"))
+                clipped.append(item)
+        normalized["buckets"][bucket] = clipped
+    events=sorted((e for rows in normalized["buckets"].values() for e in rows),key=lambda e:(instant(e["at"]),e["id"]))
+    if not events or len(events)>10000:
+        raise ValueError("no usable observations or combined window exceeds event limit")
+    return {"schema_version":SCHEMA,"events":events,"snapshot_at":selection["end"],"provenance":{"provider":"ActivityWatch","operator_declared_version":provider_version,"window_start":selection["start"],"window_end":selection["end"],"bucket_count":len(buckets),"coverage":"returned positive intervals only; not proof of complete capture"}}
 
 
 def mailweft(executable, expected_hash, raw, envelope):
@@ -347,7 +578,7 @@ def mailweft(executable, expected_hash, raw, envelope):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "import-activitywatch", "mailweft"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "mailweft"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -356,20 +587,44 @@ def main(argv=None):
     parser.add_argument("--executable")
     parser.add_argument("--sha256")
     parser.add_argument("--envelope")
+    parser.add_argument("--session")
+    parser.add_argument("--expect-revision")
+    parser.add_argument("--reference")
+    parser.add_argument("--port", type=int, default=5600)
     args = parser.parse_args(argv)
     try:
+        if args.command == "health-session":
+            print(json.dumps(session_health(args.data_root,args.input)))
+            return 0
+        if args.command == "record":
+            if not args.session:
+                raise ValueError("record requires --session")
+            document, _ = read_json(args.input)
+            print(json.dumps(record(args.data_root,args.session,args.expect_revision,document)))
+            return 0
         if args.command == "mailweft":
             if not all((args.executable, args.sha256, args.envelope)):
                 raise ValueError("Mailweft requires --executable --sha256 --envelope")
             files = {"mailweft.json": encoded(mailweft(args.executable, args.sha256, args.input, args.envelope))}
         else:
-            document, source_hash = read_json(args.input)
-            if args.command == "import-activitywatch":
+            if args.command == "analyse-session":
+                document = load_session(args.data_root,args.input,args.expect_revision)
+                source_hash = args.expect_revision
+            else:
+                document, source_hash = read_json(args.input)
+            if args.command in {"import-activitywatch", "collect-activitywatch"}:
                 if not args.provider_version:
                     raise ValueError("ActivityWatch requires operator-declared --provider-version")
-                document = activitywatch(document, args.actor, args.provider_version)
+                document = (collect_activitywatch(document,args.actor,args.provider_version,args.port) if args.command == "collect-activitywatch" else activitywatch(document,args.actor,args.provider_version))
+                if args.command == "collect-activitywatch":
+                    source_hash = digest(encoded(document))
             events, corrections = prepare(document)
             report = analyse(events, document.get("snapshot_at"))
+            if args.reference:
+                reference, reference_hash = read_json(args.reference)
+                report["reference_check"] = {**reference_check(events,report,reference),"reference_sha256":reference_hash}
+            if args.command == "analyse-session":
+                report["recording"] = {"session":args.input,"revision":args.expect_revision}
             ocel, xes = exports(events)
             report.update(source_sha256=source_hash, corrections=corrections, provenance=document.get("provenance", {}))
             effective = {"schema_version": SCHEMA, "events": events}
@@ -382,7 +637,7 @@ def main(argv=None):
                 stream.write(content)
         print(json.dumps({"status": "complete", "directory": str(destination), "sha256": {n: digest(v) for n, v in files.items()}}))
         return 0
-    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError, sqlite3.Error, http.client.HTTPException) as error:
         print(json.dumps({"status": "error", "error": type(error).__name__, "message": str(error) if isinstance(error, ValueError) else "input, output or optional provider unavailable"}), file=sys.stderr)
         return 2
 
