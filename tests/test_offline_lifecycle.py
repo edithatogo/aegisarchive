@@ -104,6 +104,25 @@ class OfflineLifecycle(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'evaluation_reference_stale_or_out_of_scope'):
             self.c.evaluate(labels,limit=10)
 
+    def test_evaluation_compares_equal_result_budgets_and_no_answer(self):
+        records = [
+            {'id':'a','kind':'note','uri':'urn:test:a','title':'A','text':'needle',
+             'edges':[{'source':'a','relation':'related','target':'project'}]},
+            {'id':'b','kind':'note','uri':'urn:test:b','title':'B','text':'context',
+             'edges':[{'source':'b','relation':'related','target':'project'}]},
+        ]
+        self.c.ingest(k.new_batch(self.c,'synthetic',records,WHEN))
+        expected=[{'id':k.digest(['synthetic',record['id']]),'revision':k.digest(record)} for record in records]
+        labels={'schema_version':1,'cases':[{'id':'context','query':'needle','expected':expected},
+            {'id':'no-answer','query':'needle','expected':[]},{'id':'no-hit','query':'absent','expected':[]}]}
+        report=self.c.evaluate(labels,limit=1)
+        self.assertEqual(report['cases'][0]['graph']['returned'],2)
+        self.assertEqual(report['cases'][0]['graph']['at_k']['returned'],1)
+        self.assertEqual(report['cases'][0]['graph']['at_k']['recall'],.5)
+        self.assertEqual(report['summary']['graph']['at_k']['no_answer_cases'],2)
+        self.assertEqual(report['summary']['graph']['at_k']['no_answer_false_retrievals'],1)
+        self.assertEqual(report['summary']['graph']['at_k']['mean_reciprocal_rank'],1)
+
     def cli(self, *args, collection='test', input=None):
         return subprocess.run([sys.executable,'-I','-B',str(ROOT/'knowledge.py'),'--data-root',str(self.data),
             '--collection',collection,'--archive-root',str(ARCHIVE),*args],input=input,capture_output=True,text=True,timeout=15)

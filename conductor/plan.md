@@ -55,3 +55,11 @@ User decision: defer external providers; complete the offline core before integr
 - [ ] Native optional document wheelhouse, embeddings and generation; pinned iCalendar recurrence dependencies unavailable; target-device and representative independent-corpus qualification remain held.
 
 RED: first five focused tests yielded four failures and one missing-method error; semantic corruption/evaluation checks then failed before implementation. GREEN: 25 tests, zero skips, Linux Python 3.13.5. Existing provider CLI test now asserts refusal even with a supplied synthetic token; the optional document-worker case distinguishes unsupported from failed extraction. No personal data or live provider used.
+
+## R7 evaluation increment
+
+- [x] Report matched result-budget metrics as well as full context; reciprocal rank, no-answer false retrieval counts, frozen snapshot and label hashes.
+- [x] Fixed fictional 12-record/seven-query holdout (k=1,3,10). At k=3 lexical 7/8 relevant (87.5% recall), 7/9 precision (77.8%); graph 8/8 recall, 8/11 precision (72.7%). Both false-retrieve on 1/2 no-answer cases.
+- [ ] Independent representative corpus, model assets, runtime/hardware and generative retrieval qualification remain open. Retain ordinary lexical baseline.
+
+RED: matched-budget regression failed with missing `at_k`. GREEN: all 26 tests passed, Python 3.13.5/Linux. The evaluator does not train models or certify label independence.

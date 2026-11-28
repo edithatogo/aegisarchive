@@ -407,25 +407,36 @@ class Collection:
                     start = perf_counter_ns()
                     hits = self.lexical_search(case['query'],limit,graph)['hits']
                     elapsed = (perf_counter_ns()-start)/1_000_000
-                    retrieved = {hit['id'] for hit in hits}
-                    matched = len(expected & retrieved)
-                    result[name] = {'returned':len(retrieved),'relevant':matched,
-                                    'precision':matched/len(retrieved) if retrieved else None,
-                                    'recall':matched/len(expected) if expected else None,
-                                    'false_positives':len(retrieved-expected),'elapsed_ms':elapsed}
+                    def measures(selected):
+                        retrieved = {hit['id'] for hit in selected}
+                        matched = len(expected & retrieved)
+                        first = next((i for i,hit in enumerate(selected,1) if hit['id'] in expected),None)
+                        return {'returned':len(retrieved),'relevant':matched,
+                                'precision':matched/len(retrieved) if retrieved else None,
+                                'recall':matched/len(expected) if expected else None,
+                                'false_positives':len(retrieved-expected),
+                                'reciprocal_rank':(1/first if first else 0) if expected else None}
+                    result[name] = {**measures(hits),'at_k':measures(hits[:limit]),'elapsed_ms':elapsed}
                 results.append(result)
         summary = {}
         for name in ('lexical','graph'):
-            matched = sum(row[name]['relevant'] for row in results)
-            returned = sum(row[name]['returned'] for row in results)
-            relevant = sum(row['expected'] for row in results)
-            summary[name] = {'returned':returned,'relevant':matched,
-                             'micro_precision':matched/returned if returned else None,
-                             'micro_recall':matched/relevant if relevant else None,
+            def aggregate(rows):
+                matched = sum(item['relevant'] for item in rows)
+                returned = sum(item['returned'] for item in rows)
+                relevant = sum(row['expected'] for row in results)
+                ranks = [item['reciprocal_rank'] for item in rows if item['reciprocal_rank'] is not None]
+                return {'returned':returned,'relevant':matched,
+                        'micro_precision':matched/returned if returned else None,
+                        'micro_recall':matched/relevant if relevant else None,
+                        'mean_reciprocal_rank':sum(ranks)/len(ranks) if ranks else None,
+                        'no_answer_cases':sum(not row['expected'] for row in results),
+                        'no_answer_false_retrievals':sum(not row['expected'] and item['returned']>0 for row,item in zip(results,rows))}
+            summary[name] = {**aggregate([row[name] for row in results]),
+                             'at_k':aggregate([row[name]['at_k'] for row in results]),
                              'elapsed_ms':sum(row[name]['elapsed_ms'] for row in results)}
         return {'schema_version':1,'snapshot_sha256':digest(sorted(active.items())),
                 'benchmark_sha256':digest(benchmark),'cases':results,'summary':summary,
-                'lexical_limit':limit,'graph_context_limit':limit,
+                'lexical_limit':limit,'graph_context_limit':limit,'equal_result_budget':limit,
                 'qualification':'selected_labels_not_independently_verified; graph_may_return_extra_context',
                 'external_effects':False}
 

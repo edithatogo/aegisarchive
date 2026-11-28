@@ -27,7 +27,8 @@
     "revision_bound_withdrawal",
     "inventory_drift_guard",
     "authoritative_current_record_health",
-    "read_only_retrieval_evaluation"
+    "read_only_retrieval_evaluation",
+    "equal_budget_retrieval_metrics_and_synthetic_holdout"
   ],
   "optional": [
     "local_bge_embeddings_via_archive",
