@@ -96,3 +96,5 @@ Native iCalendar packages were unavailable (PyPI acquisition failed); no custom 
 - Motion `ed081cc25fc276d1e37afd88bd2d35a68612c886`: all 10 tests passed, zero skips. Receipt binding/substitution regressions failed first; synthetic native provider transports only. Native qualification gate returns explicit unavailable error without binaries; real Rust provider execution held.
 - Parent `9da3c889c2eb4c33e366241a01a94152d25002cf`: 8/9 integration cases observed passing; full suite not confirmed complete in this invocation. New actual CLI dispatch regression passed; matching counts generate verified artifact and mismatch withholds run directory. Evidence-only follow-up changes this document, not runtime.
 - Archive and Forge unchanged; not independently rerun. No hosted CI, publication, native device acceptance or production claim.
+
+Final parent test invocation completed: all 9 tests passed in 114.691 s, zero skips, on source revision `9da3c889c2eb4c33e366241a01a94152d25002cf`. This follow-up changes verification documentation only.
