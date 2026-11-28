@@ -1,25 +1,5 @@
-# Prepared publication
+# Single-repository publication
 
-The local implementation is reviewable before publication. Intended repository layout:
+One remote: `https://github.com/edithatogo/aegisarchive.git`. The four existing R7 child commits remain exact gitlinks, with internal branch refs `workbench/modules/aegisarchive`, `workbench/modules/aegis-knowledge`, `workbench/modules/aegis-motion` and `workbench/modules/aegis-forge`. Every relative URL points back to the same remote. The composition branch `codex/workbench-single-repo-r7` descends from both the previously observed Archive main and R7 parent; main is unchanged. Do not force-push or merge it over newer main without review. No separate Aegis module repository or cross-repo credential is required. Public dependency checkouts are for build-time providers only.
 
-| Repository | Initial publication |
-| --- | --- |
-| `edithatogo/aegis-workbench` | New parent repository; private default until visibility is explicitly selected |
-| `edithatogo/aegis-knowledge` | New child repository |
-| `edithatogo/aegis-motion` | New child repository |
-| `edithatogo/aegis-forge` | New child repository |
-| `edithatogo/aegisarchive` | Existing repository; composition branch and draft PR, preserving unrelated open work |
-
-All four parent module paths are actual Git gitlinks. The sibling-relative `.gitmodules` URLs become ordinary GitHub sibling repository URLs when the parent origin is set. Publish child commits before the parent references them. Do not merge the Archive branch merely to make a submodule pin available; a published reviewed branch is enough.
-
-The available GitHub connector can work with existing repositories but does not expose repository creation. The browser route to `/new` currently requires sign-in. No new repository or draft PR has been published in this handoff.
-
-AegisArchive's `conductor/implementation_contract.md` separately requires a `gate_authorized` G1 record based on an explicit user push instruction. The current track records the user's incorporation instruction without fabricating a literal push/merge authorization. Obtain the publication instruction, append its exact scope as G1, then publish the branch and draft PR. Keep merge/release approval separate. Do not rewrite the existing ledger to hide this gate.
-
-Suggested draft PR title: **Keep composed Archive runtime state outside immutable application files**.
-
-The draft description should explain the concrete problem: packaged captures previously wrote inside `app/`, invalidating immutable verification, while isolated MCP startup and lifecycle tool discovery were inconsistent. The branch adds an explicit writable root, package routing, compatible isolated imports and six discoverable existing tools. Cite the real relocated station/MCP regressions and final runtime limitations. Preserve protocol revision, native asset pins and unrelated open PRs.
-
-For private child repositories, the default Actions token may not read sibling repositories. The parent workflows accept an optional `AEGIS_SUBMODULE_READ_TOKEN` secret for an approved read-only token or equivalent GitHub App credential covering those repositories. Do not embed credentials in `.gitmodules`, workflow text, source bundles or URLs. Without access, report checkout failure rather than treating hosted acceptance as complete.
-
-After publication: verify each exact child head and parent gitlink, run hosted acceptance on the published head, and update Conductor with actual URLs and outcomes. Do not claim target-device acceptance from hosted Linux tests.
+After reviewing the exported histories for publication suitability, use an authenticated Git host. Clone the supplied Git bundle bare; verify its refs. Push the composition branch and all four internal module refs atomically to the existing remote. Use no force flag. Open a draft PR against current main for receiving-tree review. GitHub Actions runs the parent/module suites and required native receiving gate, and reports synthetic retrieval evaluation. Publication of the exact tree and native runtime success are not established by local preparation. The older provider-only PR #107 is independent of this candidate; do not treat its outcome as parent acceptance.

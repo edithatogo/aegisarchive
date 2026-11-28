@@ -109,3 +109,15 @@ No new runtime dependency or framework; no independent recorder service, graph d
 - [!] Run pinned native provider builds and `modules/aegis-motion/tests/qualify_native.py` on an approved isolated host; Cargo/rustc absent and network DNS failed locally. Authenticated build evidence, typed roundtrips, discovery and conformance still required.
 - [ ] Representative held-out retrieval corpus, local model and document/calendar provider runtime qualification; existing synthetic comparison is not representative.
 - [ ] Target observation/desktop automation, causal evaluation, and hosted publication remain held. External providers remain intentionally deferred; prior R4 live-provider planning is superseded by R6.
+
+## Single remote hosted qualification (29 November 2026)
+
+Owner instruction: "Run these in GitHub actions in the single monorwpo."
+
+- [x] Prepare one repository containing the exact four R7 module histories as gitlinks with refs `workbench/modules/*` and a separate composition branch. All modules resolve to the same remote; no sibling repo or extra submodule token is needed.
+- [x] Prepare central synthetic acceptance (including the fixed retrieval holdout), native receiving and maintenance workflows. Native receiving requires the actual Motion runner; no provider-only fallback can pass it.
+- [ ] Publish the candidate branch and four internal refs without force; protect current main and reconcile any newer Archive work before integration.
+- [ ] Record exact hosted runs for the full candidate. Provider-only draft PR #107 and run 46196894448 are separate evidence, not qualification of the parent or its child revisions.
+- [ ] Native device/browser/model/corpus and process-discovery acceptance remain separate.
+
+No live providers, production data, credentials or cloud settings included.

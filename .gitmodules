@@ -3,10 +3,10 @@
 	url = ../aegisarchive
 [submodule "modules/aegis-knowledge"]
 	path = modules/aegis-knowledge
-	url = ../aegis-knowledge
+	url = ../aegisarchive
 [submodule "modules/aegis-motion"]
 	path = modules/aegis-motion
-	url = ../aegis-motion
+	url = ../aegisarchive
 [submodule "modules/aegis-forge"]
 	path = modules/aegis-forge
-	url = ../aegis-forge
+	url = ../aegisarchive
