@@ -42,12 +42,12 @@
     {
       "id": "mailweft-subprocess",
       "status": "adapter_transport_verified_provider_unqualified",
-      "scope": "explicit convert-evidence; executable SHA256; object-shape checks; post-run 8 MiB stdout acceptance only, no streaming capture/resource bound"
+      "scope": "Synthetic receiving: selected raw byte/envelope snapshots; receipt source/time/rights/scope/identity/link consistency; pinned parser and schemas; no full semantic or native qualification; post-run stdout cap only"
     },
     {
       "id": "rust4pm-native-analysis",
-      "status": "optional_not_built",
-      "scope": "exact source candidate inspected; Cargo unavailable on PATH"
+      "status": "type_counts_adapter_synthetic_verified_native_held",
+      "scope": "Pinned ocel_type_stats CLI explicit JSON output; identity/type count conservation only; native toolchain absent; full roundtrip/mining unqualified"
     },
     {
       "id": "descriptive-variants-handoffs-waiting",
@@ -116,7 +116,7 @@
       "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
       "version": "0.6.0",
       "license": "MIT OR Apache-2.0",
-      "status": "optional_native_adapter_pending"
+      "status": "type_counts_cli_source_inspected_synthetic_adapter_native_not_executed"
     }
   ]
 }

@@ -158,18 +158,22 @@ python motion.py mailweft selected.eml --envelope source-envelope.json \
   --data-root /path/to/user-data
 ```
 
-This calls only `convert-evidence` and preserves the complete conversion and
-receipt. A 30-second timeout, nonzero exit and output-size checks fail explicitly.
-The 8 MiB stdout limit is an acceptance check **after completion**. Stdout and
-stderr are captured without a streaming cap, so a selected provider can consume
-more memory before that check. This is trusted-provider transport, not resource
-confinement or a streaming output bound. Conversion, log and receipt containers
-must be JSON objects; this shape check does not independently validate receipts.
-The executable's SHA256 is required; a source commit is not a substitute for the
-binary hash. The caller must trust the executable: a subprocess with user rights
-is not an OS sandbox, and its descendants/network capabilities are not confined.
-Transport was tested with an explicitly fake synthetic provider. Native Mailweft
-execution, source-version attestation and Windows acceptance remain unqualified.
+This calls only `convert-evidence` using a temporary snapshot of selected raw
+EML (16 MiB maximum) and source envelope (64 KiB maximum). The receiver checks
+byte length and digest, receipt/selection time, fidelity, coverage, assurance and
+pinned schema/parser versions, deterministic source-copy/message and rights/scope
+identities, and the receipt's observation event and linked object IDs. The
+metadata/producer digests are shape-checked, not independently canonicalized.
+No rights, source authenticity, provider provenance or full OCEL validity is
+certified by these consistency checks. The complete conversion remains intact.
+
+Both native routes use the operator-selected absolute executable and SHA256,
+30-second timeout, a nonzero-exit check, discarded stderr and a post-completion
+8 MiB stdout acceptance bound. Rust4PM's output file is read with an 8 MiB cap
+but disk writes during execution are not confined. This is trusted-provider
+transport, not a streaming resource bound or OS sandbox. Use only approved,
+isolated, already-built binaries; source commit does not authenticate the binary.
+No native execution is claimed from synthetic fake-executable tests.
 
 ### Rust4PM
 
@@ -177,10 +181,34 @@ Reuse [the pinned public Rust4PM candidate](https://github.com/edithatogo/rust4p
 for further DFG, variant discovery and conformance. Useful actual APIs include
 `SlimLinkedOCEL::import_from_path`, `get_dfg_of_object_type`,
 `get_variants_of_object_type`, `import_xes_path` and `discover_dfg`.
-Its existing `r4pm` CLI mixes explanatory output with results, so Motion does not
-pretend it is a pure JSON subprocess. Cargo was absent from PATH in this session;
-no native Rust4PM adapter was built or certified. The next increment is one small
-native JSON adapter against those APIs, with independent import/result fixtures.
+The R7 receiving adapter calls the existing `r4pm ocel_type_stats --ocel INPUT OUTPUT`
+command (not a custom Rust process-mining engine). It reads the explicit JSON
+output file, not the mixed stdout diagnostics. The receiver checks declared types,
+unique IDs and event/object type-count conservation, permitting omitted declared
+zero-count types but not unknown types or inconsistent counts. No full typed
+attribute/relationship roundtrip or mining is claimed.
+
+```sh
+python motion.py rust4pm-stats selected.ocel.json --executable /absolute/path/to/r4pm   --sha256 OPERATOR_VERIFIED_BINARY_SHA256 --data-root /private/aegis-data
+```
+
+On an approved offline build host, prepare exact reviewed provider checkouts
+and cached Rust dependencies. Verify the source revision and clean tree before
+`cargo build --locked --offline --release -p mailweft-cli` in Mailweft, and
+`cargo build --locked --offline --release -p r4pm` in Rust4PM. Use their repository
+pinned toolchains; do not substitute an unreviewed dependency or relax a lock.
+Then run the opt-in synthetic native gate (no real mailbox):
+
+```sh
+python tests/qualify_native.py --mailweft /absolute/path/to/mailweft   --mail-hash VERIFIED_MAILWEFT_SHA256 --rust4pm /absolute/path/to/r4pm   --rust-hash VERIFIED_R4PM_SHA256
+```
+
+This tests the known-answer one-message conversion, role links, deterministic
+replay, rejection of altered source bytes, and native type counts of Mailweft
+and Motion exports. Keep the successful receipt and separately authenticated
+build provenance. Cargo/rustc were unavailable here; the gate was exercised
+only for explicit unavailable refusal. Native acceptance, full roundtrips,
+DFG, variants and conformance remain open.
 
 [Dapane](https://github.com/edithatogo/dapane/tree/b6aa4fae15a2b87654f9eab779fda19d24772fb9)
 owns observed-use/censoring and valuation contracts. [Kairos](https://github.com/edithatogo/kairos/tree/5562bbfc2da9a0149c94de60ace847809ebc103a)

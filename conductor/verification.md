@@ -139,3 +139,21 @@ loopback server. No native ActivityWatch, Mailweft or Rust4PM process ran.
 Cargo and native providers were unavailable. Existing external schema checks
 were not rerun for new links: structural tests only. No real desktop capture,
 causal inference or live account access.
+
+## R7 provider receiving increment
+
+Linux/Python 3.13.5. Exact pinned Mailweft `a45d4a8cdbd9a52073cb3acac0ff015dcf420176`
+source receipt/schema and Rust4PM `85179f2aa80ba0be2bc0855c6c21d771c58264c9`
+CLI/binding source inspected via GitHub. Initial receiving tests reproduced six
+false acceptances and the absent stats adapter; additional source-ID, rights
+and scope substitution cases failed before the identity guard. Final complete
+`python -B -m unittest discover -s tests -v`: 10 tests, zero skips, 41.179 s.
+Synthetic executable tests only. Known-answer native gate refuses unavailable
+binaries (exit 2); Cargo/rustc absent, Rust distribution DNS resolution failed.
+No native success, build attestation, model/device qualification or full typed
+OCEL roundtrip asserted. The fixture independently specifies 11 Motion events,
+five objects; local export counts match. Stdout cap is post-completion and
+provider subprocesses are not sandboxed; temporary output files have bounded
+reads, not a disk-write cap. Metadata/producer digest verification is limited
+to shape; other source-selection and identity checks are explicit. No native
+mining engine added, no live mailbox or external provider connection.
