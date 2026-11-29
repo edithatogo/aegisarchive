@@ -25,6 +25,7 @@
 - [Architecture and module boundaries](ARCHITECTURE.md)
 - [Standards, providers and supported boundaries](STANDARDS_AND_PROVIDERS.md)
 - [Archive compatibility and measured platform limits](../modules/aegisarchive/docs/MIRRORING_COMPATIBILITY.md)
+- [Accessibility statement and barrier reporting](../ACCESSIBILITY.md)
 - [Security reporting](../SECURITY.md)
 - [Licence and notices](../NOTICE)
 
