@@ -211,6 +211,6 @@
 
 ---
 
-- [ ] **Track: Aegis Study macOS pilot**
-  *Status: Planned*
+- [~] **Track: Aegis Study macOS pilot**
+  *Status: In progress*
   *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*
