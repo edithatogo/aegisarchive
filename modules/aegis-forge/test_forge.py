@@ -1,7 +1,7 @@
 """Synthetic local acceptance: no provider, network, or user's workspace is used."""
 
 from copy import deepcopy
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 import io
 import json
 from pathlib import Path
@@ -78,7 +78,7 @@ class ForgeAcceptance(unittest.TestCase):
             self.assertEqual(fake.call_args.kwargs["cwd"], self.workspace)
             self.assertNotIn("env", fake.call_args.kwargs)  # Preserve the host's managed configuration.
         ambiguous = forge.make_plan(self.workspace, [sys.executable, "-c", "pass"])
-        with sqlite3.connect(self.data / "forge" / "operations.sqlite") as db:
+        with closing(sqlite3.connect(self.data / "forge" / "operations.sqlite")) as db, db:
             db.execute("INSERT INTO operations VALUES (?, ?)", (ambiguous["plan_id"], json.dumps({
                 "plan_id": ambiguous["plan_id"], "status": "running_or_interrupted",
                 "returncode": None, "execution_attempted": False})))

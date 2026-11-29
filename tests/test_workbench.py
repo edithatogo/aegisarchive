@@ -1,3 +1,4 @@
+from contextlib import closing
 import importlib.util
 import json
 from pathlib import Path
@@ -124,7 +125,8 @@ class Integration(unittest.TestCase):
             ledger=data/'motion-sessions/study.sqlite3'; before=ledger.read_bytes()
             health=call('maintain')['motion_sessions']
             self.assertTrue(health[0]['health']['ok']);self.assertEqual(ledger.read_bytes(),before)
-            with sqlite3.connect(ledger) as db: db.execute("update revisions set document='{}'")
+            with closing(sqlite3.connect(ledger)) as db, db:
+                db.execute("update revisions set document='{}'")
             damaged=ledger.read_bytes()
             report=call('maintain','--repair-derived',expected=2)
             self.assertTrue(any(x['kind']=='motion_session_health' for x in report['findings']))
@@ -152,14 +154,15 @@ class Integration(unittest.TestCase):
             call('index-evidence','--collection','selected','--observed-at','2026-11-28T12:00:00Z','--forge-plan-id',plan['plan_id'])
             hit=call('search','Forge operation succeeded','--collection','selected')['scopes'][0]['hits'][0]
             self.assertIn('elapsed_seconds',hit['excerpt'])
-            with sqlite3.connect(data/'knowledge/selected/state.sqlite3') as db:
+            with closing(sqlite3.connect(data/'knowledge/selected/state.sqlite3')) as db:
                 stored=json.loads(db.execute('SELECT payload FROM records WHERE id=?',(hit['id'],)).fetchone()[0])
             self.assertEqual(stored['metadata']['receipt_sha256'],event['id'])
             ledger=data/'forge/operations.sqlite';before=ledger.read_bytes()
             health=call('maintain')['forge_ledger']
             self.assertTrue(health['ok']);self.assertEqual(health['operations'],1)
             self.assertEqual(ledger.read_bytes(),before)
-            with sqlite3.connect(ledger) as db: db.execute("update operations set receipt='{}'")
+            with closing(sqlite3.connect(ledger)) as db, db:
+                db.execute("update operations set receipt='{}'")
             damaged=ledger.read_bytes()
             report=call('maintain','--repair-derived',expected=2)
             self.assertFalse(report['forge_ledger']['ok'])

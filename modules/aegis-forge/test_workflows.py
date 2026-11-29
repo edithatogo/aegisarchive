@@ -1,4 +1,5 @@
 """Synthetic workflows; no external account, agent or personal project."""
+from contextlib import closing
 import copy
 import json
 from pathlib import Path
@@ -80,7 +81,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue(all(e['actor'] == 'forge-runtime' for e in motion['events']))
         path = self.data / 'forge' / 'operations.sqlite'
         ambiguous = self.plan('print("synthetic")')
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute('INSERT INTO operations VALUES (?, ?)', (ambiguous['plan_id'], json.dumps({'plan_id': ambiguous['plan_id'], 'status': 'running_or_interrupted', 'execution_attempted': False, 'returncode': None})))
         before = path.read_bytes()
         health = forge.ledger_health(self.data)
@@ -90,7 +91,7 @@ class WorkflowTests(unittest.TestCase):
         last = self.plan("from pathlib import Path; Path('forbidden').touch()")
         self.assertEqual(self.run_workflow(forge.make_workflow([ambiguous, last]))['status'], 'blocked')
         self.assertFalse((self.work / 'forbidden').exists())
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute('UPDATE operations SET receipt=? WHERE id=?', ('{}', plan['plan_id']))
         before = path.read_bytes()
         self.assertFalse(forge.ledger_health(self.data)['ok'])
