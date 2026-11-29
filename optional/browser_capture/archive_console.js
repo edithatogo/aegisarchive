@@ -2,6 +2,7 @@
 'use strict';
 
 const {spawnSync} = require('node:child_process');
+const {constants} = require('node:fs');
 const {open, readFile, readdir, unlink} = require('node:fs/promises');
 const http = require('node:http');
 const {resolve, join, isAbsolute} = require('node:path');
@@ -13,6 +14,7 @@ const {gunzip} = require('node:zlib');
 const {NativeCapture, captureFailureReport} = require('../../web/lib/native_capture.js');
 const WarcReader = require('../../web/lib/warc_reader.js');
 const CoreCrawler = require('../../web/lib/core_crawler.js');
+const ArchiveReports = require('../../web/lib/capture_report.js');
 
 globalThis.PolitenessEngine = require('../../web/lib/politeness_engine.js');
 globalThis.WarcWriter = require('../../web/lib/warc_writer.js');
@@ -25,7 +27,8 @@ const decompress = promisify(gunzip);
 const commands = [
   'help', 'profiles', 'profile', 'profile-create', 'profile-validate', 'discover',
   'start', 'capture', 'pause', 'resume', 'stop', 'suspend', 'wait', 'status', 'recover',
-  'assets', 'coverage', 'audit', 'report', 'debug-start', 'debug-status', 'index', 'record', 'quit',
+  'assets', 'coverage', 'audit', 'report', 'coverage-report', 'link-graph', 'preview-rules',
+  'station-status', 'debug-start', 'debug-status', 'index', 'record', 'quit',
 ];
 const liveOnly = new Set(['start', 'pause', 'resume', 'stop', 'suspend', 'wait', 'quit']);
 const usage = [
@@ -33,7 +36,7 @@ const usage = [
   '       [--python /absolute/python3.15] (--stdio | --request \'{"command":"help"}\')',
   '',
   'Control an Archive station started with cli/launch.py --no-browser.',
-  'Profiles, saved WARC records and search are available without a station.',
+  'Profiles, saved coverage reports, rule previews and WARC records are available without a station.',
   'Commands: ' + commands.join(', ') + '. See docs/CLI.md for arguments and examples.',
 ].join('\n');
 
@@ -68,7 +71,7 @@ function stationURL(address) {
 function stationTransport(station) {
   const agent = new http.Agent({keepAlive: true});
   return (path, options = {}) => new Promise((resolveResponse, reject) => {
-    if (typeof path !== 'string' || !path.startsWith('/__station/capture/')) {
+    if (typeof path !== 'string' || (path !== '/__station/status' && !path.startsWith('/__station/capture/'))) {
       reject(new TypeError('Unexpected station path.'));
       return;
     }
@@ -149,6 +152,30 @@ async function newFile(path, data) {
     throw error;
   }
   return destination;
+}
+
+async function savedCoverageReport(request) {
+  const flags = process.platform === 'win32' ? constants.O_RDONLY : constants.O_RDONLY | constants.O_NONBLOCK;
+  const file = await open(text(request.receipt, 'receipt'), flags);
+  let source;
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.size > ArchiveReports.receiptByteLimit) {
+      throw new CommandError('invalid_receipt', 'Use a coverage receipt file of at most 16 MiB.');
+    }
+    const bytes = Buffer.alloc(stat.size + 1);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const {bytesRead} = await file.read(bytes, offset, bytes.length - offset);
+      if (!bytesRead) break;
+      offset += bytesRead;
+    }
+    if (offset !== stat.size) throw new CommandError('invalid_receipt', 'Coverage receipt size changed while reading.');
+    source = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes.subarray(0, offset));
+  } finally {
+    await file.close();
+  }
+  return ArchiveReports.buildReport(ArchiveReports.strictParse(source), request.sha256 ?? null, source);
 }
 
 const corsSafe = new Set(['cache-control', 'content-language', 'content-length', 'content-type', 'expires', 'last-modified', 'pragma']);
@@ -256,9 +283,14 @@ class ArchiveConsole {
     };
   }
 
-  async start(request) {
+  start(request) {
     this.requireStation();
-    if (this.active()) throw new CommandError('invalid_state', 'A capture is already active.');
+    if (this.starting || this.active()) throw new CommandError('invalid_state', 'A capture is already active.');
+    this.starting = this.connect(request).finally(() => { this.starting = undefined; });
+    return this.starting;
+  }
+
+  async connect(request) {
     await this.running;
     const route = request.route ?? 'native';
     if (!['native', 'browser'].includes(route)) throw new CommandError('invalid_request', 'Choose native or browser route.');
@@ -280,7 +312,7 @@ class ArchiveConsole {
       if (!existing) throw new CommandError('checkpoint_mismatch', 'The saved archive ID, generation and profile must all match.');
     }
     Object.assign(this, {state: 'connecting', results: undefined, report: undefined, diagnosticPath: undefined,
-      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, closed: false});
+      archive: undefined, crawler: undefined, native: undefined, checkpoint: undefined, closing: undefined});
     try {
       this.archive = await NativeCapture.archive();
       if (existing) checkpoint = await this.archive.reopen(existing, profileHash);
@@ -322,10 +354,12 @@ class ArchiveConsole {
     catch { this.diagnosticPath = undefined; }
   }
 
-  async closeTransport() {
-    if (!this.native || this.closed) return;
-    this.closed = true;
-    try { await this.native.close(); } catch { /* Finalization and receipt are independent of close diagnostics. */ }
+  closeTransport() {
+    if (this.native) {
+      // Finalization and receipt are independent of close diagnostics.
+      this.closing ??= this.native.close().catch(() => {});
+    }
+    return this.closing;
   }
 
   async wait() {
@@ -334,6 +368,7 @@ class ArchiveConsole {
   }
 
   async stop() {
+    await this.starting?.catch(() => {});
     if (this.crawler?.isRunning) {
       this.crawler.stop();
       await this.closeTransport();
@@ -387,6 +422,28 @@ class ArchiveConsole {
       case 'assets': return {assets: this.results?.documents ?? this.crawler?.documents ?? []};
       case 'coverage': return {coverage: this.results?.coverage ?? this.report?.coverage ?? liveCoverage(this.crawler)};
       case 'report': return {report: this.report, output: this.diagnosticPath};
+      case 'coverage-report': case 'link-graph': {
+        const report = await savedCoverageReport(request);
+        let result = {report};
+        let format = 'json';
+        if (request.command === 'link-graph') {
+          format = request.format ?? 'json';
+          if (!['json', 'svg'].includes(format)) throw new CommandError('invalid_request', 'Choose json or svg.');
+          const graph = ArchiveReports.graphData(report, request.filter ?? 'all');
+          result = format === 'svg' ? {svg: ArchiveReports.graphSvg(graph)} : {graph};
+        }
+        if (!request.output) return result;
+        const data = format === 'svg' ? result.svg : JSON.stringify(result.report ?? result.graph, null, 2);
+        return {output: await newFile(request.output, data), capture_receipt_sha256: report.capture_receipt_sha256};
+      }
+      case 'preview-rules':
+        return {decisions: ArchiveReports.preview(request.rules, request.resources, request.allowed_hosts)};
+      case 'station-status': {
+        this.requireStation();
+        const response = await fetch('/__station/status');
+        if (!response.ok) throw new CommandError('station_unavailable', 'The station status endpoint is unavailable.');
+        return {station: await response.json()};
+      }
       case 'audit': {
         const csv = auditCSV(this.results?.auditLedger ?? this.crawler?.auditLedger ?? []);
         return request.output ? {output: await newFile(request.output, csv)} : {csv};

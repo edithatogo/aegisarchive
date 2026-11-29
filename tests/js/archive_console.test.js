@@ -1,13 +1,15 @@
 const assert = require('node:assert/strict');
 const {spawn, spawnSync} = require('node:child_process');
+const {createHash} = require('node:crypto');
 const {once} = require('node:events');
 const {existsSync} = require('node:fs');
-const {mkdtemp, readFile, rm} = require('node:fs/promises');
+const {mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
 const http = require('node:http');
 const {tmpdir} = require('node:os');
 const {join, resolve} = require('node:path');
 const {createInterface} = require('node:readline');
 const {test} = require('node:test');
+const {setTimeout: delay} = require('node:timers/promises');
 
 const root = resolve(__dirname, '../..');
 const entry = join(root, 'optional/browser_capture/archive_console.js');
@@ -58,12 +60,22 @@ function value(answer) {
 }
 
 const stationCode = [
-  'import sys',
+  'import sys, time',
   'from http.server import ThreadingHTTPServer',
   'from pathlib import Path',
   'from cli import launch',
   'class Fixture(launch.AegisArchiveHandler):',
   '    def log_message(self, *args): pass',
+  '    def do_POST(self):',
+  '        if len(sys.argv) > 2 and self.path == "/__station/capture/start":',
+  '            directory = Path(sys.argv[1])',
+  '            (directory / "start-seen").touch()',
+  '            deadline = time.monotonic() + 5',
+  '            while not (directory / "release-start").is_file() and time.monotonic() < deadline:',
+  '                time.sleep(0.02)',
+  '        if len(sys.argv) > 2 and self.path == "/__station/capture/stop":',
+  '            (Path(sys.argv[1]) / "stop-seen").touch()',
+  '        super().do_POST()',
   'server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)',
   'port = server.server_port',
   'Fixture.allowed_hosts = {f"127.0.0.1:{port}"}',
@@ -72,8 +84,8 @@ const stationCode = [
   'server.serve_forever()',
 ].join('\n');
 
-async function station(t, directory) {
-  const process = spawn(python, ['-u', '-c', stationCode, directory], {cwd: root, stdio: ['ignore', 'pipe', 'inherit']});
+async function station(t, directory, ...args) {
+  const process = spawn(python, ['-u', '-c', stationCode, directory, ...args], {cwd: root, stdio: ['ignore', 'pipe', 'inherit']});
   t.after(() => { if (process.exitCode === null) process.kill(); });
   const lines = createInterface({input: process.stdout});
   const address = await once(lines, 'line');
@@ -107,10 +119,70 @@ test('Archive CLI advertises offline tasks and refuses an external station', () 
   assert.equal(rejected.status, 64);
 });
 
+test('Archive CLI reconciles saved coverage, exports filtered graphs and previews rules offline', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-report-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const source = 'https://example.test/';
+  const target = 'https://outside.test/page?one=1&two=2';
+  const fingerprint = {sha256: 'a'.repeat(64), bytes: 10};
+  const resource = {url: source, state: 'captured', status: 200, bytes: 10, sha256: fingerprint.sha256};
+  const receipt = {
+    schema_version: 1, discovered: 2, counts: {captured: 1, excluded: 1, failed: 0, pending: 0, unsupported: 0},
+    resources: [resource, {url: target, state: 'excluded', parentUrl: source}],
+    complete: false, limitations: [], archives: {warc: fingerprint, cdx: fingerprint},
+    scope_hosts: ['example.test'], link_edges: [{source, target}, {source, target}],
+  };
+  const input = JSON.stringify(receipt, null, 2) + '\n';
+  const path = join(directory, 'coverage.json');
+  const sha256 = createHash('sha256').update(input).digest('hex');
+  await writeFile(path, input);
+  const summary = value(one(null, {command: 'coverage-report', receipt: path, sha256})).report;
+  assert.equal(summary.capture_receipt_sha256, sha256);
+  assert.equal(summary.receipt_identity_format, 'source_json_utf8');
+  assert.equal(summary.storage.captured_payload_bytes, 10);
+  assert.equal(one(null, {command: 'coverage-report', receipt: path, sha256: '0'.repeat(64)}, 1).ok, false);
+  const graph = {command: 'link-graph', receipt: path};
+  assert.deepEqual(value(one(null, {...graph, filter: 'external'})).graph.edges, [{source, target}]);
+  assert.deepEqual(value(one(null, {...graph, filter: 'internal'})).graph.edges, []);
+  const output = join(directory, 'graph.svg');
+  assert.equal(value(one(null, {...graph, format: 'svg', output})).output, output);
+  assert.match(await readFile(output, 'utf8'), /one=1&amp;two=2/);
+  assert.equal(one(null, {...graph, format: 'svg', output}, 1).ok, false);
+  const candidates = [{url: source, kind: 'page'}, {url: target, kind: 'page'}];
+  const preview = value(one(null, {command: 'preview-rules', rules: {version: 1, rules: []},
+    resources: candidates, allowed_hosts: ['example.test']}));
+  assert.deepEqual(preview.decisions.map(row => row.decision.state), ['decided', 'out_of_scope']);
+  if (process.platform !== 'win32') {
+    const pipe = join(directory, 'receipt.pipe');
+    assert.equal(spawnSync('mkfifo', [pipe]).status, 0);
+    assert.equal(one(null, {command: 'coverage-report', receipt: pipe}, 1).error.code, 'invalid_receipt');
+  }
+});
+
+test('Archive CLI closes its native session when signalled during connection', {
+  ...fixtureGate, skip: fixtureGate.skip || (process.platform === 'win32' && 'POSIX SIGTERM delivery is required'),
+}, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'aegis-connect-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const address = await station(t, directory, 'hold-start');
+  const profile = await fixtureProfile(address + '/fixture');
+  const client = peer(address);
+  t.after(() => { if (client.child.exitCode === null) client.child.kill('SIGKILL'); });
+  client.child.stdin.write(JSON.stringify({command: 'start', profile}) + '\n');
+  const marker = join(directory, 'start-seen');
+  for (let attempt = 0; attempt < 150 && !existsSync(marker); attempt++) await delay(20);
+  assert.ok(existsSync(marker), 'native start request reached the station');
+  client.child.kill('SIGTERM');
+  await writeFile(join(directory, 'release-start'), '');
+  assert.equal((await client.exited)[0], 143);
+  assert.ok(existsSync(join(directory, 'stop-seen')), 'client closed its own native session before exiting');
+});
+
 test('Archive CLI resumes a verified checkpoint and extracts saved bytes', fixtureGate, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'aegis-console-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
   const address = await station(t, directory);
+  assert.ok(value(one(address, {command: 'station-status'})).station);
   let startRoot, releaseRoot;
   const sawRoot = new Promise(resolvePromise => { startRoot = resolvePromise; });
   const release = new Promise(resolvePromise => { releaseRoot = resolvePromise; });

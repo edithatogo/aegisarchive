@@ -38,6 +38,10 @@ Use `--python /absolute/path/to/python` when the verified Python 3.15 interprete
 | Find and resume a saved capture | `discover` returns archive ID, generation, profile fingerprint and frontier counts. `start` or `capture` accepts `archive_id` and `generation` with the same profile and route. `suspend` safely exits after the latest durable checkpoint. |
 | Stop an abandoned capture on the station | `recover` uses the station's existing recovery command. Use it only for a station you own. |
 | Open audit and diagnostics | `audit` returns `csv` or writes a new file at absolute `output`. `report` returns final JSON and the saved diagnostic path when available. `debug-start` opens the station journal and `debug-status` reads its progress. |
+| Inspect station health | `station-status` returns the JSON shown by the station status page. Pass the local station origin. |
+| Reconcile a saved coverage receipt | `coverage-report` takes a local `receipt` path and optional `sha256` and absolute `output`. It validates the source bytes and returns totals, storage, redirects, duplicates and missing resources. |
+| Export a receipt's link graph | `link-graph` takes `receipt`, optional `sha256`, `filter` (`all`, `internal`, `external`), `format` (`json` or `svg`) and an optional absolute `output`. The two scope filters require recorded scope hosts. |
+| Preview crawl rules locally | `preview-rules` takes a `rules` object, a `resources` array and an `allowed_hosts` array. It returns a decision for each supplied resource, including any metadata needed for a decision. |
 | Browse and download saved records | `index` takes `archive` and optional case-insensitive URL `query`. `record` takes `archive`, exact `url` and optional absolute `output`. It returns response metadata and can save the exact resolved body. |
 | Close a CLI run | `quit` finalizes a live capture and ends `--stdio`. |
 
@@ -67,6 +71,19 @@ node optional/browser_capture/archive_console.js --request \
 
 The reader accepts WARC and record-compressed WARC, resolves revisit bodies and writes captured content as bytes. Use the verifier for integrity checks. An isolated replay server is also available for human review, and CLI clients can use `record` and `index` against the same input.
 
+### Report from saved evidence
+
+Coverage and graph commands accept the saved coverage JSON from a capture, up to 16 MiB. Both use the same validation and receipt fingerprint as the web report. The optional `sha256` checks the exact receipt bytes. Exports describe what the receipt records. Use the archive verifier to check the underlying archive. File exports require a fresh path.
+
+```sh
+node optional/browser_capture/archive_console.js --request \
+  '{"command":"coverage-report","receipt":"/path/to/coverage.json"}'
+node optional/browser_capture/archive_console.js --request \
+  '{"command":"link-graph","receipt":"/path/to/coverage.json","filter":"internal","format":"svg","output":"/path/to/links.svg"}'
+node optional/browser_capture/archive_console.js --request \
+  '{"command":"preview-rules","rules":{"version":1,"rules":[]},"resources":[{"url":"https://example.test/","kind":"page","depth":0}],"allowed_hosts":["example.test"]}'
+```
+
 ### Other Archive commands
 
 | Task | Command |
@@ -76,6 +93,6 @@ The reader accepts WARC and record-compressed WARC, resolves revisit bodies and 
 | Index the text of saved WARC files | `.venv/bin/python -m portable.archive_search_intake --help` |
 | Search indexed documents | `.venv/bin/python -m portable.document_search --help` |
 | Read or update capture job metadata | The [headless job and MCP contract](HEADLESS_JOBS.md) |
-| Serve isolated interactive replay | `.venv/bin/python -m cli.replay_serve ARCHIVE` |
+| Start and stop isolated replay | Run `.venv/bin/python -m cli.replay_serve ARCHIVE` and read the printed local URL. Send SIGINT to that process to stop it. Use `index` and `record` to navigate and extract without a browser. |
 
 Theme, native file dialogs, browser navigation history and OS permission prompts belong to the host presentation surface. Agents can use paths, exact URLs and existing OS permissions through the commands above.
