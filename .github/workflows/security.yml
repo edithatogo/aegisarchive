@@ -158,18 +158,49 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          # Atheris 3.1.0 publishes wheels only through CPython 3.14.
-          python-version: "3.14"
+          python-version: '3.15.2'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-      - run: python -m pip install --quiet -r tests/requirements-fuzz.txt
-      - name: atheris harnesses (60 s each, crash = failure)
+      - name: Build the pinned Atheris source
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
+          clang --version
+          libfuzzer=$(clang -print-file-name=libclang_rt.fuzzer_no_main.a)
+          if [[ ! -f "$libfuzzer" ]]; then
+            libfuzzer=$(clang -print-file-name="libclang_rt.fuzzer_no_main-$(uname -m).a")
+          fi
+          echo "libFuzzer archive: $libfuzzer"
+          test -f "$libfuzzer"
+          python -m pip install --only-binary=:all: --require-hashes --no-deps -r /dev/stdin <<'REQUIREMENTS'
+          setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+          pybind11==3.1.0 --hash=sha256:b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0
+          REQUIREMENTS
+          CC=clang CXX=clang++ LIBFUZZER_LIB="$libfuzzer" python -m pip install \
+            --no-build-isolation --require-hashes --no-deps -r tests/requirements-fuzz.txt
+      - name: Verify Atheris bytecode instrumentation
+        run: |
+          python --version
+          python -c 'import atheris; from importlib.metadata import version; print("Atheris", version("atheris"))'
+          python -m atheris.version_dependent_test
+          # These modules initialize the mock libFuzzer in their entrypoints.
+          python -m atheris.instrument_bytecode_test
+          python -m atheris.instrument_all_test
+      - name: Atheris harnesses (60 s each, crash = failure)
+        shell: bash
+        run: |
+          set -euo pipefail
           for harness in tests/fuzz/fuzz_*.py; do
             echo "== $harness"
-            python "$harness" -max_total_time=60 -atheris_runs=500000 -rss_limit_mb=2048
+            log="$RUNNER_TEMP/$(basename "$harness" .py).log"
+            python "$harness" -max_total_time=60 -atheris_runs=500000 -rss_limit_mb=2048 2>&1 | tee "$log"
+            # The Atheris run cap can finish before libFuzzer prints a DONE row.
+            if ! grep -Eq '^#[0-9]+[[:space:]]+[[:alpha:]]+[[:space:]]+cov: [1-9][0-9]*' "$log" ||
+                ! grep -Eq '^Done [1-9][0-9]*( runs)? in [0-9]+ second' "$log"; then
+              echo "::error::No completed libFuzzer coverage result for $harness"
+              exit 1
+            fi
           done
       - name: JS property tests (node --test)
         run: FUZZ_RUNS=2000 node --test tests/js/*.test.js
