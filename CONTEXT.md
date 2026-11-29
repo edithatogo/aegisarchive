@@ -1,9 +1,16 @@
-# System Context & Architecture: AegisArchive
+# System Context and Architecture for Aegis
 
-## Core Mission
-AegisArchive provides an enterprise-grade, zero-install, server-preserving web archiver and ISO 28500 forensic engine for high-fidelity offline replication, digital preservation, and resilient research.
+## Modules
+
+| Module | Purpose | Entry point |
+| --- | --- | --- |
+| Archive | Capture, map, search and replay websites. Preserve bytes in WARC/1.1 with CDX indexes. | [AegisArchive launchers and CLI](README.md) |
+| Study | Time desktop workflows, review labelled cases and selected-window clips, and document steps for automation. | [Optional macOS pilot](optional/study/README.md) |
+
+Archive uses the browser and Python standard library. Study uses its own native application, local case files and CSV export.
 
 ## Component Map
+
 * **`web/`**: Zero-install client-side web application.
   * `index.html`: Main harvesting console, live telemetry dashboard, and profile editor.
   * `viewer.html`: In-browser offline WARC replay viewer.

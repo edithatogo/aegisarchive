@@ -1,0 +1,4 @@
+item_id,expected,observed
+ALPHA,10,10
+BETA,5,4
+GAMMA,0,0
