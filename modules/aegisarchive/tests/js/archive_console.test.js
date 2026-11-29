@@ -88,7 +88,10 @@ async function station(t, directory, ...args) {
   const process = spawn(python, ['-u', '-c', stationCode, directory, ...args], {cwd: root, stdio: ['ignore', 'pipe', 'inherit']});
   t.after(() => { if (process.exitCode === null) process.kill(); });
   const lines = createInterface({input: process.stdout});
-  const address = await once(lines, 'line');
+  const address = await Promise.race([
+    once(lines, 'line'),
+    once(process, 'close').then(([code, signal]) => { throw new Error(`Fixture station exited before binding (${signal ?? code})`); }),
+  ]);
   return address[0];
 }
 

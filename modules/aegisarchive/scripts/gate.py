@@ -70,7 +70,9 @@ def check_test():
     if os.path.isfile(station):
         rc |= _run([sys.executable, station])
     if os.path.isdir(os.path.join(ROOT, "tests", "js")) and shutil.which("node"):
-        rc |= _run(["node", "--test", *sorted(glob.glob(os.path.join(ROOT, "tests", "js", "*.test.js")))])
+        env = os.environ.copy()
+        env.setdefault("AEGIS_ARCHIVE_TEST_PYTHON", sys.executable)
+        rc |= _run(["node", "--test", *sorted(glob.glob(os.path.join(ROOT, "tests", "js", "*.test.js")))], env=env)
     return rc
 
 
