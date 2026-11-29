@@ -1,2 +1,4 @@
-# Coverage-guided CI fuzzing on the qualified Linux runner.
-atheris==3.1.0
+# CPython 3.15 source candidate from google/atheris#115.
+# Fuzz smoke runs the upstream instrumentation tests before the harnesses.
+atheris @ https://github.com/google/atheris/archive/d82f7720122e2a07618e337e364426327e506f3f.tar.gz \
+    --hash=sha256:bd91125fcc16bef3bca95eda2fdf83fbbd11a50463a7780269062f33f4813971
