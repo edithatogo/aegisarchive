@@ -1,13 +1,13 @@
 cff-version: 1.2.0
-message: "If you use AegisArchive, please cite it using the metadata in this file."
-title: "AegisArchive"
-abstract: "Zero-install, server-preserving web archiver and ISO 28500 (WARC/1.1) forensic engine with CDX-11 indexing, an in-browser replay viewer, a Python standard-library CLI, and a Model Context Protocol server."
+message: "If you use Aegis Workbench, please cite it using the metadata in this file."
+title: "Aegis Workbench"
+abstract: "Local-first open-source workbench for digital preservation, selected-source knowledge management, process observation and reviewed automation, composed of Archive, Knowledge, Motion and Forge."
 type: software
 authors:
   - family-names: Mordaunt
     given-names: Dylan
-repository-code: "https://github.com/edithatogo/aegisarchive"
-url: "https://github.com/edithatogo/aegisarchive"
+repository-code: "https://github.com/edithatogo/aegisworkbench"
+url: "https://github.com/edithatogo/aegisworkbench"
 license: Apache-2.0
 keywords:
   - web-archiving
@@ -15,3 +15,6 @@ keywords:
   - cdx
   - digital-preservation
   - iso-28500
+  - knowledge-management
+  - process-analysis
+  - automation
