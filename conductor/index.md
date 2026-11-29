@@ -13,3 +13,5 @@
 - [Lessons Ledger](./lessons.md)
 - [Implementation Contract](./implementation_contract.md)
 - [Review Policy](./review-policy.md)
+
+- [Consolidation and GUI to CLI receiving contract](./tracks/consolidation_cli_parity_20261129/index.md)
