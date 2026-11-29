@@ -137,3 +137,30 @@ The original publication gate names the earlier main revision. This intake
 is local. The receiving workflow still needs the Python 3.15 Atheris
 qualification, related PR reconciliation and its own GitHub and native
 acceptance.
+
+
+## Issue 108 receiving branch
+
+The owner authorized the draft transfer against current main on 29 November
+2026, followed by qualification and merge-commit integration. The receiver
+incorporates base `1a99528e835ef44b564b0b359df3c7234deeb29e`; bundle
+head `e09d437680e8e8c5843b6b10429eb9f8b5415cd3` remains exact ancestry.
+Knowledge and Forge retain their prior trees. The optional macOS Study code
+now lives with Motion. The Archive CLI and Conductor records moved with
+Archive. Three snapshot files from #107 match the live Motion module bytes,
+and the receiving workflow now calls those live files. The #109 assay uses
+the same frozen cohort and model inputs at their relocated paths.
+
+#105 is merged at `46b642cd0b9c0d459f3f09292e02994c356d67e2`. Its privacy
+workflow and action pin are unchanged. #91 is held by its owner while the
+locked image findings and isolated runner are addressed. Python 3.15 fuzz
+and optional native packaging are tracked separately in #112 and #113.
+
+The clean nested mirroring snapshot passed after the repair, and all 28
+mirroring tests passed, including existing receipts from the standalone
+layout and hidden source-change refusal. The macOS signed Study build
+passed timing, review, storage, report and permission checks via the CLI.
+On Python 3.15.2 the receiving suite passed 29 Knowledge, 10 Motion, 11
+Forge and 24 Workbench tests. Both Workbench and standalone Archive source
+archives matched their repeated builds. Hosted and device acceptance
+remain open.

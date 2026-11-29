@@ -98,5 +98,5 @@ open -n "$aegis_study_app" --args --data-directory "$aegis_study_data"
 The model checks use fixed elapsed offsets and run without recording the desktop:
 
 ```sh
-swift run --build-system native --package-path optional/study --scratch-path modules/aegis-motion/optional/study/build StudyChecks
+swift run --build-system native --package-path modules/aegis-motion/optional/study --scratch-path modules/aegis-motion/optional/study/build StudyChecks
 ```

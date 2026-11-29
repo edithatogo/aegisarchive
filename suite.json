@@ -2,8 +2,8 @@
   "schema_version": 1,
   "name": "aegis-workbench",
   "description": "Local evidence, process understanding and explicit automation through reusable modules.",
-  "core_python": ">=3.12",
-  "archive_runtime_requirement": ">=3.15.2,<3.16; R4 native-free integration tested on 3.13.5, target qualification remains separate",
+  "core_python": ">=3.15.2,<3.16",
+  "archive_runtime_requirement": ">=3.15.2,<3.16",
   "modules": {
     "archive": {
       "path": "modules/aegisarchive",

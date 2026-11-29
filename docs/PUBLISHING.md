@@ -6,30 +6,40 @@ The owner superseded the former multi-repository topology: one existing hosted r
 
 User instruction: "There should only be one repo with subrepos." After the proposed no-squash migration into the existing repository, the user replied "Proceed". The subsequent owner instruction explicitly requests exact-history publication, owner reconciliation, remaining workflow relocation, receiving-head qualification and eventual non-squash integration. This authorizes publishing the reviewed migration branch and integrating only after the required gates pass; it does not authorize rewriting main, taking over independent PRs, weakening protection or publishing releases. It supersedes the former sibling-repository creation plan.
 
-Use the existing repository's main as the receiving baseline, verify it has not moved, and verify that the planned branch name is unused before pushing. Reconcile active Archive PRs #91 and #105 with their owners; this migration does not take them over. Do not use a squash/rebase merge of the migration because its additional parent ancestry is required. Preserve the history through a reviewed merge commit or fast-forward only.
+Use the recovered R11 bundle with SHA-256
+`a1668902fb954c9cdd3a871522f6ab8af75789cca46d4b890b207e7efda96eef`.
+Its exact head is `e09d437680e8e8c5843b6b10429eb9f8b5415cd3`. The staged
+receiving branch integrates that head with the current default branch and
+retains all imported ancestors. See the reconciliation record for the frozen
+base and the verified launch point.
 
-```sh
-# In an authenticated local Git environment, after reviewing the included bundle:
-git clone -b codex/monorepo-r8-20261129 aegisarchive-monorepo-r10.bundle aegis-monorepo
-cd aegis-monorepo
-git remote set-url origin https://github.com/edithatogo/aegisarchive.git
-git fetch origin main
-# Stop if origin/main differs from the recorded receiving baseline.
-test "$(git rev-parse origin/main)" = 874685617389121d5e37ae2ef496e98577143f21
-git merge-base --is-ancestor origin/main HEAD
-# Confirm the target migration branch does not already exist.
-git ls-remote --heads origin refs/heads/codex/monorepo-r8-20261129
-# Only proceed if the above query succeeds and returns no ref.
-git push origin HEAD:refs/heads/codex/monorepo-r8-20261129
-```
+Before the first push, run `git bundle verify`, compare the bundle hash, use
+`git merge-base --is-ancestor` for the R11 head and each original head, and
+confirm that `git ls-remote origin refs/heads/main` matches the receiving base.
+Check the migration ref is vacant. An explicit empty lease on that ref
+ensures the first authenticated Git push only creates the intended branch.
 
-Open a draft PR. Do not merge until independent review and the protected receiving checks pass. An authenticated Git push, not API-created replacement commits, is required to preserve exact identities. The receiving baseline is `874685617389121d5e37ae2ef496e98577143f21`; verify equality, not just ancestry, before pushing. No remote rewrite is authorized.
+Open the migration as a draft against `main`. Wait for independent review,
+the unchanged protected checks and applicable native, browser and target
+acceptance before using GitHub's merge-commit method. Keep #91's owner work
+separate pending offline qualification. Preserve the workflow from the
+merged #105 privacy change.
 
 ## CI migration hold
 
-The old Archive workflow definitions and security configuration are preserved byte-for-byte in the imported Archive tree, under `modules/aegisarchive/`. Moving a `.github/workflows` directory into a module does **not** activate it in GitHub Actions. The existing Workbench acceptance and reporting workflows now use one checkout without submodule tokens. Root matrix acceptance includes Archive's existing test and leak gates. The five root workflow definitions covering all fourteen live required check contexts have been prepared with relocated paths, repository-wide history, CodeQL, privacy and workflow scanning, and the existing severity thresholds. Their actual hosted execution is still unverified. R10 ports the remaining ten legacy workflow definitions to root, retains all 15 original workflow filenames, and preserves their trigger types, job identities, action pins and permission scopes. Paths for reusable-workflow commands, dependency caches, actions, artifacts, native/scheduled tests and release source archives are reconciled; all hosted checks on the migration head remain outstanding. Before integrating, reconcile the security and privacy PRs with their owners, preserve all required check identities and thresholds and review the receiving ruleset. Do not remove a required check to make a migration green. In particular, #91 and #105 remain independent; reconcile security workflow changes before relocating their files. Do not publish a release from the draft migration.
+Root workflows activate both Workbench acceptance and the relocated Archive
+checks. Archive job working directories, action inputs and artifact uploads
+refer to the tracked module path. The shared privacy workflow and all
+fourteen required check names retain their existing ruleset and thresholds.
+Configuration snapshots under the module preserve the standalone package.
 
-Archive-specific scripts that insist on a standalone Git root (including measured mirroring acceptance) still require explicit adaptation and qualification by the existing owner. The relocated measured-mirroring workflow now explicitly fails closed if its Archive snapshot is not clean and revision-bound. Do not synthesize a nested Git root or bypass that guard. Do not claim that these workflows passed merely because the code was moved. Standalone Archive and the Workbench retain their existing runtime dependency boundaries.
+Measured mirroring derives its snapshot from the committed Archive tree,
+checks its tracked bytes independently of the Git index and retains
+verification of historical standalone receipts. Both hosted platform
+measurements and their comparison still have to run on the receiving tree.
+The release workflow's manual mode builds source artifacts only. The
+separate portable full-native workflow verifies runtime payloads and retains
+its receipts. This migration does not publish a release.
 
 Hosted qualification order: ordinary CPU model benchmarks; exact native-provider builds and acceptance; cross-platform module/browser and portable-runtime checks; model quality and regression assessment; source and runtime release attestations; final actual managed-device standard-user acceptance. No self-hosted persistent personal machine is exposed to untrusted PR workflows.
 

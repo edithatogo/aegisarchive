@@ -15,7 +15,7 @@
     "motion": "exact_R7_tree",
     "forge": "retain_R10_tree_timed_receipt_contract_subsumes_R7"
   },
-  "remote_publication": "pending_exact_git_transport",
+  "remote_publication": "prepared_for_authenticated_draft",
   "hosted_evidence": {
     "motion_exact_source": {
       "pr": 107,
@@ -28,5 +28,18 @@
       "run": 46215355416
     }
   },
-  "receiving_qualification": "not_run"
+  "receiving_qualification": "not_run",
+  "bundle": {
+    "head": "e09d437680e8e8c5843b6b10429eb9f8b5415cd3",
+    "sha256": "a1668902fb954c9cdd3a871522f6ab8af75789cca46d4b890b207e7efda96eef"
+  },
+  "draft_publication": {
+    "kind": "gate_authorized",
+    "gate": "G1",
+    "issue": 108,
+    "branch": "codex/monorepo-r11-receiving-20261129",
+    "initial_receiving_base": "1a99528e835ef44b564b0b359df3c7234deeb29e",
+    "ruleset": 22326769,
+    "first_push_expected_ref": "absent"
+  }
 }

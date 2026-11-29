@@ -678,6 +678,9 @@ def intervention_evaluate(data, proposal_file, expected, after_receipt, after_ta
 
 
 def main(argv=None):
+    if sys.version_info[:2] != (3, 15) or sys.version_info[:3] < (3, 15, 2):
+        print(json.dumps({'error': 'python_3_15_required', 'minimum': '3.15.2'}), file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data-root', default=os.environ.get('AEGIS_DATA_ROOT', str(Path.home() / '.aegis-workbench')))
     commands = parser.add_subparsers(dest='command', required=True)
