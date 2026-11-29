@@ -2,7 +2,7 @@
 
 The Study track is owned by codex-study. Source scope covers `optional/study/`, the platform context and this track's registry entries. Native scope covers the locally built Study bundle and a disposable synthetic session. The next operation is to qualify the time model.
 
-- [x] T1 Implement and verify the Study session format. *(AC1)*
+- [x] T1 Implement and verify the Study session format. *(AC1)* — commit b22babe
   - **Files**: `optional/study/.gitignore`, `optional/study/Package.swift`, `optional/study/Sources/StudyCore/StudySession.swift`, `optional/study/Sources/StudyCore/StudyStore.swift`, `optional/study/Tests/StudyChecks/main.swift`.
   - **Change**: Define a macOS 15 Swift package exposing StudyCore and its command-line checks. Use monotonic millisecond offsets, UTC at case start, participant classifications, pause gaps, application observations and selected-window clip references. Store JSON atomically per UUID with exclusive access to the local store and export UTF-8 activity CSV preserving observed and reviewed classifications. Recover interrupted cases through the last saved observation.
   - **Verify**: `swift run --build-system native --package-path optional/study --scratch-path optional/study/build StudyChecks`. Expected exit code 0.
