@@ -63,7 +63,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: Every persisted media file falls inside the recorded interval, pause and stop preserve the case and a blocked CLI output pipe leaves capture control available.
   - **Do not**: Add a capture dependency, change OS permissions, or record another window.
 
-- [x] T9 Complete the Archive reporting and shutdown command paths. *(AC6)*
+- [x] T9 Complete the Archive reporting and shutdown command paths. *(AC6)* — commit c634c39
   - **Files**: `web/reports.html`, `web/lib/capture_report.js`, `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `tests/test_reports_view.py`, `web/lib/self_reflection.js`, `tests/js/diagnostic_report.test.js`, `docs/CLI.md` and `README.md`.
   - **Change**: Share the existing report validation, graph and rule preview logic with the headless console. Provide station status readback and wait for a connecting capture to settle before CLI shutdown. Apply the existing diagnostic URL sanitizer to parent, redirect and link-edge URLs.
   - **Verify**: Run `node --test tests/js/archive_console.test.js`, `python -m unittest tests.test_reports_view` and the repository baseline.
