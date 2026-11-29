@@ -307,11 +307,13 @@ class NativeReceiptGateTests(unittest.TestCase):
             path = Path(directory) / 'native-qualification.json'
             path.write_text(json.dumps({
                 'status': 'failed',
+                'inference_claimed': True,
                 'checks': {'scout': {'status': 'failed'}},
             }))
             report, code = evaluate(path)
             self.assertEqual(code, 1)
             self.assertEqual(report['status'], 'failed')
+            self.assertFalse(report['inference_claimed'])
             self.assertEqual(json.loads(path.read_text())['status'], 'failed')
 
     def test_hosted_gate_requires_child_version_platform_and_all_checks(self):
@@ -325,11 +327,16 @@ class NativeReceiptGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'receipt.json'
             path.write_text(json.dumps(receipt))
-            self.assertEqual(evaluate(path, '3.15.2')[1], 0)
+            report, code = evaluate(path, '3.15.2')
+            self.assertEqual(code, 0)
+            self.assertTrue(report['inference_claimed'])
             for alteration in ({'python_version': '3.12.14'}, {'machine': 'wrong-machine'}, {'checks': {}},
+                               {'checks': ['unexpected']},
                                {'checks': checks | {'synthesis': {'status': 'failed'}}}):
                 path.write_text(json.dumps(receipt | alteration))
-                self.assertEqual(evaluate(path, '3.15.2')[1], 1)
+                report, code = evaluate(path, '3.15.2')
+                self.assertEqual(code, 1)
+                self.assertFalse(report['inference_claimed'])
 
 
 class PrefetchBashTests(unittest.TestCase):

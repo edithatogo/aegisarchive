@@ -51,8 +51,10 @@ def evaluate(path: Path, python_version=None) -> tuple[dict, int]:
             if actual != expected or missing:
                 return dict(report, status='failed', inference_claimed=False,
                             error=f'Expected runtime {expected}, observed {actual}. Missing passing checks: {missing}'), 1
+            # Older full receipts record each model result without a top-level inference flag.
+            report.setdefault('inference_claimed', True)
         return report, 0
-    report.setdefault('inference_claimed', False)
+    report['inference_claimed'] = False
     return report, 1
 
 
@@ -62,9 +64,9 @@ def main(argv=None) -> int:
     parser.add_argument('--python-version', help='Require the embedded version, runner platform and all native checks')
     args = parser.parse_args(argv)
     report, code = evaluate(args.receipt, args.python_version)
-    checks = report.get('checks') if isinstance(report, dict) else {}
+    checks = report.get('checks')
     summary = {name: (item.get('status') if isinstance(item, dict) else item)
-               for name, item in (checks or {}).items()}
+               for name, item in checks.items()} if isinstance(checks, dict) else {}
     print(json.dumps({
         'status': report.get('status'),
         'inference_claimed': report.get('inference_claimed', False),
