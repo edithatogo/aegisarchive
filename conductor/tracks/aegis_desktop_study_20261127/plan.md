@@ -56,7 +56,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: Every documented domain operation is mapped to a verified CLI entry point and the tested native capture outcomes are recorded.
   - **Do not**: Change OS permissions or capture unrelated windows.
 
-- [x] T8 Enforce the recording cutoff during pause and stop. *(AC2, AC5)*
+- [x] T8 Enforce the recording cutoff during pause and stop. *(AC2, AC5)* — commit 1c6611f
   - **Files**: `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `StudyController.swift` and `StudyCLI.swift` in the same directory, `optional/study/README.md` and `optional/study/fixtures/verify_cli.py`.
   - **Change**: Request the capture stop before persisting the case, verify the finalized video against the allowed interval, and keep CLI reply writes off the capture actor.
   - **Verify**: Build with `sh optional/study/build-app.sh`, run `StudyChecks` and `verify_cli.py` on the signed bundle, then exercise a permitted synthetic window with independent media-duration readback. Run the repository baseline.
@@ -64,8 +64,15 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Do not**: Add a capture dependency, change OS permissions, or record another window.
 
 - [ ] T9 Complete the Archive reporting and shutdown command paths. *(AC6)*
-  - **Files**: `web/reports.html`, `web/lib/capture_report.js`, `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `tests/test_reports_view.py` and `docs/CLI.md`.
-  - **Change**: Share the existing report validation, graph and rule preview logic with the headless console. Provide station status readback and wait for a connecting capture to settle before CLI shutdown.
+  - **Files**: `web/reports.html`, `web/lib/capture_report.js`, `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `tests/test_reports_view.py`, `web/lib/self_reflection.js`, `tests/js/diagnostic_report.test.js` and `docs/CLI.md`.
+  - **Change**: Share the existing report validation, graph and rule preview logic with the headless console. Provide station status readback and wait for a connecting capture to settle before CLI shutdown. Apply the existing diagnostic URL sanitizer to parent, redirect and link-edge URLs.
   - **Verify**: Run `node --test tests/js/archive_console.test.js`, `python -m unittest tests.test_reports_view` and the repository baseline.
   - **Done when**: CLI and browser report results share validation and identity, graph and preview output require no network, and an interrupted connection closes its owned station session.
   - **Do not**: Change station authentication, archive formats, capture scope, or report evidence claims.
+
+- [ ] T10 Remove unreachable duplicate MCP job handlers. *(AC6)*
+  - **Files**: `mcp/server.py`.
+  - **Change**: Keep the single existing scoped dispatcher for job lifecycle commands. Remove the three branches that are unreachable because those commands already return from that dispatcher.
+  - **Verify**: Run `python -m unittest tests.test_headless_jobs tests.test_mcp_profile_review` and compile `mcp/server.py`.
+  - **Done when**: The same advertised tools start, inspect and transition a job against an isolated store.
+  - **Do not**: Change tool names, request fields, storage scope or result shapes.
