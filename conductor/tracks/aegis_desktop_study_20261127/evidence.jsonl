@@ -6,3 +6,4 @@
 {"ts": "2026-11-29T08:49:31Z", "kind": "task_started", "task": "T2", "actor": "codex-study", "summary": "Start T2 in the approved Study worktree."}
 {"ts": "2026-11-29T08:58:11Z", "kind": "task_verified", "task": "T2", "actor": "codex-study", "summary": "StudyChecks passed again. Swift 6.4.2 release build produced an arm64 app with a verified ad hoc signature and executable SHA-256 5fcace594839430949e8be68568db239cf433ba1fd3da48aa56e6a6d3354f84a. Leak gate and shell syntax passed. Archive baseline reused from T1."}
 {"ts": "2026-11-29T08:58:11Z", "kind": "task_completed", "task": "T2", "actor": "codex-study", "summary": "Implemented the local macOS app and recorded the packaged executable for the interactive exercise."}
+{"ts": "2026-11-29T08:58:16Z", "kind": "task_started", "task": "T3", "actor": "codex-study", "summary": "Start T3 in the approved Study worktree."}
