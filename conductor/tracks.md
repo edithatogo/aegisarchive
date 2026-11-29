@@ -212,3 +212,9 @@
 - [ ] **Track: Consolidation and GUI to CLI receiving contract**
   *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
   *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
+
+---
+
+- [x] **Track: Aegis Study macOS pilot**
+  *Status: Completed — local Study and Archive CLI release candidate*
+  *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*

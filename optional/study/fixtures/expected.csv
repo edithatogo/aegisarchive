@@ -1,0 +1,4 @@
+item_id,expected,observed,status
+ALPHA,10,10,MATCH
+BETA,5,4,REVIEW
+GAMMA,0,0,MATCH
