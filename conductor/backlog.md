@@ -57,6 +57,7 @@ Archived tracks in `conductor/tracks.md` are `done` here. Hosted G1 work already
 | P1 | cdxj_index_export_20261127 | T2 | done | codex | - |
 | P1 | wacz_export_20261127 | T2 | done | codex | - |
 | P2 | isolated_worker_replay_20261127 | T2 | done | codex | - |
+| P2 | aegis_desktop_study_20261127 | T10 | done | codex-study | - |
 
 The archived baseline and static capture are complete. Extension work is tracked individually; do not use the former blanket count of nine pending tracks because several registry/backlog statuses were stale. Deployment-specific work remains outside engine completion gates.
 
@@ -74,6 +75,8 @@ Rows below are not selectable until moved into **Approved**.
 | --- | --- | --- | --- | --- | --- |
 
 ### Proposal notes
+
+Use the existing [web archive](../CONTEXT.md#component-map) as the `archive` module of Aegis and evaluate a separate `study` module on one synthetic desktop workflow with participant-controlled timing, optional selected-window recording, and a reviewed handoff for automating one step.
 
 The HTML declaration compatibility regression identified during platform T2 verification was adopted as a narrowly scoped T2 prerequisite under the user's standing issue-repair instructions, verified in the coordinating chat. Its files and controls are recorded in the existing platform plan; it is no longer an unapproved proposal or a separate document-lifecycle track. Focused cross-version and lifecycle/station checks pass; platform T2 still requires its full baseline and acceptance gates. No test expectation was weakened.
 

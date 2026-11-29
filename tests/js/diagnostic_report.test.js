@@ -11,10 +11,19 @@ test('five failed attempts never become five saved pages or optimal health', () 
 });
 test('JSON report preserves failure evidence and strips credentials and query tokens', () => {
   const url = 'https://user:secret@example.test/page?token=secret#secret';
-  const report = engine.generateJSONReport({coverage:{counts:{captured:0,failed:1},resources:[{url,state:'failed'}]},auditLedger:[{url,status:0,stage:'archive_write',error_type:'QuotaExceededError'}]}, {route:'browser',authentication:'secret'});
+  const report = engine.generateJSONReport({
+    coverage:{
+      counts:{captured:0,failed:1},
+      resources:[{url,state:'failed',parentUrl:url,redirect_to:url}],
+      link_edges:[{source:url,target:url}]
+    },
+    auditLedger:[{url,status:0,stage:'archive_write',error_type:'QuotaExceededError'}]
+  }, {route:'browser',authentication:'secret'});
   assert.equal(report.outcome,'failed');
   assert.equal(report.events[0].stage,'archive_write');
   assert.equal(report.events[0].error_type,'QuotaExceededError');
+  assert.equal(report.coverage.resources[0].redirect_to,'https://example.test/page');
+  assert.deepEqual(report.coverage.link_edges,[{source:'https://example.test/page',target:'https://example.test/page'}]);
   assert.equal(JSON.stringify(report).includes('secret'),false);
 });
 global.PolitenessEngine = require('../../web/lib/politeness_engine.js');

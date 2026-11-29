@@ -11,3 +11,7 @@
 ## Optional portable intelligence
 
 Verified optional packages use pinned llama.cpp/GGUF inference, Whisper transcription, Piper synthesis, 384-dimensional BGE embeddings and SQLite BM25/vector/graph retrieval. Native qualification covers Linux x86_64, Windows AMD64 and Darwin arm64, including relocated bundled Python, Git and console execution under outbound-network restrictions. These optional assets do not add core runtime dependencies; qualification is separate from release.
+
+## Optional desktop study
+
+Study targets macOS 15 or later and builds with Swift 6, SwiftUI, AppKit, ScreenCaptureKit and AVFoundation. The standard library case model stores JSON checkpoints and produces activity CSV with UTC timestamps and elapsed milliseconds. ScreenCaptureKit writes silent local MP4 clips for selected windows. Study opens saved clips in QuickTime Player. The fictional automation exercise uses the repository-local Python standard library. [Pilot guide](../optional/study/README.md)

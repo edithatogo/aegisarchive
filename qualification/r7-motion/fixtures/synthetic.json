@@ -1,0 +1,19 @@
+{
+  "schema_version": "aegis-motion/1",
+  "events": [
+    {"id":"s1","at":"2026-11-28T09:00:00Z","kind":"task_start","actor":"alice","case":"request-1","task":"review-1","label":"Review request","source":"manual"},
+    {"id":"a1","at":"2026-11-28T09:00:00Z","until":"2026-11-28T09:10:00Z","kind":"observation","state":"active","actor":"alice","case":"request-1","task":"review-1","label":"Declared activity","source":"synthetic"},
+    {"id":"a2","at":"2026-11-28T09:05:00Z","until":"2026-11-28T09:14:00Z","kind":"observation","state":"active","actor":"alice","case":"request-1","task":"review-1","label":"Overlapping sensor","source":"synthetic"},
+    {"id":"w1","at":"2026-11-28T09:08:00Z","until":"2026-11-28T09:10:00Z","kind":"observation","state":"waiting","actor":"alice","case":"request-1","task":"review-1","label":"Waiting declared","source":"manual"},
+    {"id":"g1","at":"2026-11-28T09:12:00Z","until":"2026-11-28T09:13:00Z","kind":"observation","state":"unknown","actor":"alice","case":"request-1","task":"review-1","label":"Capture gap","source":"synthetic"},
+    {"id":"h1","at":"2026-11-28T09:15:00Z","kind":"handoff","actor":"alice","to_actor":"bob","case":"request-1","task":"review-1","label":"Review request","source":"manual"},
+    {"id":"b1","at":"2026-11-28T09:16:00Z","until":"2026-11-28T09:18:00Z","kind":"observation","state":"active","actor":"bob","case":"request-1","task":"review-1","label":"Declared activity","source":"synthetic"},
+    {"id":"c1","at":"2026-11-28T09:20:00Z","kind":"task_complete","actor":"bob","case":"request-1","task":"review-1","label":"Review request","source":"manual"},
+    {"id":"s2","at":"2026-11-28T09:21:00Z","kind":"task_start","actor":"alice","case":"request-1","task":"file-1","label":"File result","source":"manual"},
+    {"id":"a3","at":"2026-11-28T09:21:00Z","until":"2026-11-28T09:22:00Z","kind":"observation","state":"active","actor":"alice","case":"request-1","task":"file-1","label":"Declared activity","source":"synthetic"},
+    {"id":"c2","at":"2026-11-28T09:22:00Z","kind":"task_complete","actor":"alice","case":"request-1","task":"file-1","label":"File result","source":"manual"}
+  ],
+  "corrections": [
+    {"event_id":"a2","reviewer":"alice","reason":"Synthetic independently supplied endpoint correction","replacement":{"id":"a2","at":"2026-11-28T09:05:00Z","until":"2026-11-28T09:15:00Z","kind":"observation","state":"active","actor":"alice","case":"request-1","task":"review-1","label":"Overlapping sensor","source":"synthetic"}}
+  ]
+}
