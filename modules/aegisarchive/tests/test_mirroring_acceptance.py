@@ -95,6 +95,28 @@ class MirroringAcceptanceTests(unittest.TestCase):
         self.git('-c', 'user.name=Contract Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'update lock')
         self.assertTrue(acceptance.check(self.output))
 
+    def test_monorepo_snapshot_and_standalone_receipt(self):
+        path, _ = self.observations()
+        old = acceptance.receipt(self.output, path)['provenance']
+        module = self.root / 'modules/aegisarchive'
+        module.mkdir(parents=True)
+        for name in ('scripts', 'tests', 'package-lock.json'):
+            (self.root / name).rename(module / name)
+        self.git('add', '-A', '--', 'modules', 'scripts', 'tests', 'package-lock.json')
+        self.git('-c', 'user.name=Contract Test', '-c', 'user.email=test@example.invalid',
+                 'commit', '-qm', 'relocate Archive into monorepo')
+        with patch.object(acceptance, 'ROOT', module):
+            (module / 'artifacts').mkdir()
+            (module / 'artifacts/evidence.txt').write_text('generated output')
+            source = acceptance.snapshot()
+            self.assertTrue(source['worktree_clean'])
+            self.assertEqual(source['revision'], self.git('rev-parse', 'HEAD').decode().strip())
+            self.assertEqual(source['implementation_sha256'], old['implementation_sha256'])
+            self.assertTrue(acceptance.check(self.output))
+            self.git('update-index', '--skip-worktree', 'modules/aegisarchive/scripts/implementation.py')
+            (module / 'scripts/implementation.py').write_text('changed outside the index')
+            self.assertFalse(acceptance.snapshot()['worktree_clean'])
+
     def test_supported_numeric_runtime_required(self):
         valid = {'python': '3.9.0', 'browser': {'name': 'chromium',
                  'version': '149.0.0.0', 'playwright_version': '1.63.0'}}

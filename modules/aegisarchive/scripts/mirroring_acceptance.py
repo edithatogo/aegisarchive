@@ -19,6 +19,7 @@ import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE_TREE = 'modules/aegisarchive'
 FIXTURE = 'tests/browser/fixtures/mirroring-site.json'
 SCHEMA = 'aegis.mirroring-acceptance.v2'
 # Historical receipts were qualified with Python 3.9 or newer.
@@ -124,16 +125,29 @@ def git(*args):
     return subprocess.check_output(['git', '-C', str(ROOT), *args], stderr=subprocess.DEVNULL)
 
 
-def committed_source(revision):
+def source_prefix():
+    repository = Path(git('rev-parse', '--show-toplevel').decode().strip()).resolve()
+    directory = ROOT.resolve()
+    if directory == repository:
+        return ''
+    if directory == repository / ARCHIVE_TREE:
+        return ARCHIVE_TREE + '/'
+    raise ValueError('missing Archive repository')
+
+
+def committed_source(revision, *, allow_standalone_history=False):
     """Hash committed blobs, independent of checkout line-ending conversion."""
     if type(revision) is not str or not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('invalid recorded revision')
-    if Path(git('rev-parse', '--show-toplevel').decode().strip()).resolve() != ROOT.resolve():
-        raise ValueError('missing repository')
     if git('rev-parse', '--verify', revision + '^{commit}').decode().strip() != revision:
         raise ValueError('recorded revision is not a commit')
+    prefix = source_prefix()
+    tree = revision
+    if prefix:
+        if not allow_standalone_history or git('ls-tree', '--full-tree', revision, '--', ARCHIVE_TREE):
+            tree = f'{revision}:{ARCHIVE_TREE}'
     entries = []
-    for row in git('ls-tree', '-rz', '--full-tree', revision).split(b'\0'):
+    for row in git('ls-tree', '-rz', '--full-tree', tree).split(b'\0'):
         if not row:
             continue
         header, name = row.split(b'\t', 1)
@@ -172,12 +186,11 @@ def snapshot():
     Only untracked evidence under artifacts/ is excluded from cleanliness.
     Every tracked file is read independently of index flags. Text checkouts may
     differ only by uniform LF-to-CRLF expansion (no NUL or preexisting CRLF).
-    Git metadata must belong to ROOT, never an enclosing repository.
+    Git metadata must belong to Archive's standalone checkout or tracked module.
     """
     result = {'revision': None, 'implementation_sha256': None, 'worktree_clean': False}
     try:
-        if Path(git('rev-parse', '--show-toplevel').decode().strip()).resolve() != ROOT.resolve():
-            return result
+        prefix = source_prefix()
         revision = git('rev-parse', '--verify', 'HEAD').decode().strip()
         if not re.fullmatch('[0-9a-f]{40}', revision):
             return result
@@ -188,8 +201,8 @@ def snapshot():
             crlf_checkout = (b'\0' not in committed and b'\r\n' not in committed
                              and actual == committed.replace(b'\n', b'\r\n'))
             bytes_match &= actual == committed or crlf_checkout
-        changes = git('status', '--porcelain=v1', '-z', '--untracked-files=all').decode().split('\0')
-        clean = all(not line or line.startswith('?? artifacts/') for line in changes)
+        changes = git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.').decode().split('\0')
+        clean = all(not line or line.startswith(f'?? {prefix}artifacts/') for line in changes)
         clean &= FIXTURE in blobs and bytes_match
         result.update(source, worktree_clean=clean)
     except (OSError, ValueError, subprocess.SubprocessError, UnicodeError):
@@ -285,7 +298,7 @@ def build(output, observations_path=None, enforce_runtime=True, recorded_source=
     if recorded_source is None:
         source = snapshot()
     else:
-        source, blobs = committed_source(recorded_source.get('revision'))
+        source, blobs = committed_source(recorded_source.get('revision'), allow_standalone_history=True)
         if canonical(recorded_source) != canonical(source):
             raise ValueError('recorded provenance does not match Git tree')
     hashes, fixture_digest = fixture_hashes(blobs)
