@@ -61,6 +61,8 @@ class R8(unittest.TestCase):
 
     def test_interactive_api_scope_and_manual_record(self):
         import http.client
+        import subprocess
+        import sys
         import threading
         server=r8.make_server(self.data,[],session='manual')
         worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
@@ -82,8 +84,24 @@ class R8(unittest.TestCase):
         event={'expected':'none','kind':'task_start','actor':'test','case':'case1','task':'task1','label':'Review'}
         status,first=request('record',event);self.assertEqual(status,200)
         self.assertEqual(request('record',event)[0],400)
-        status,second=request('record',{**event,'kind':'task_complete','expected':first['revision']});self.assertEqual(status,200)
-        self.assertNotEqual(first['revision'],second['revision']);self.assertEqual(request('session',{})[1]['revision'],second['revision'])
+        def terminal(action, fields=None):
+            body = json.dumps({'action': action, **(fields or {})})
+            return subprocess.run([sys.executable, '-I', '-B', str(ROOT/'workbench.py'),
+                                   '--data-root', str(self.data), 'console', '--session',
+                                   'manual', '--request', body], capture_output=True, text=True, timeout=30)
+
+        for action in ('status', 'session', 'queue'):
+            result = terminal(action)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), request(action, {})[1])
+        self.assertEqual(terminal('record', event).returncode, 2)
+        result = terminal('record', {**event, 'kind': 'task_complete', 'expected': first['revision']})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        second = json.loads(result.stdout)
+        self.assertNotEqual(first['revision'],second['revision'])
+        session = request('session', {})[1]
+        self.assertEqual(session['revision'], second['revision'])
+        self.assertEqual(session['document']['events'][-1]['source'], 'manual-cli')
 
     def test_native_oracles_reject_changed_output(self):
         spec=importlib.util.spec_from_file_location('native',ROOT/'scripts/qualify_providers.py')

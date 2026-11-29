@@ -131,14 +131,10 @@ def review_queue(data,paths):
     return result
 
 
-def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,port=0):
-    """Loopback interface. Fixed scopes, explicit manual event entry, no execution route."""
-    import secrets
-    import hmac
+def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,source='manual-ui'):
+    """Share selected scopes and manual actions between the CLI and web console."""
     import uuid
     from datetime import datetime,timezone
-    from http.server import HTTPServer,BaseHTTPRequestHandler
-    if type(port) is not int or not 0<=port<=65535:raise ValueError('invalid_port')
     if collections or archive_catalogues:w.graph(data,collections,archive_catalogues,archive_query='aegis' if archive_catalogues else None,links=links,expected=expected)
     if queue:review_queue(data,queue)
     motion=w.module_owner('motion')
@@ -155,7 +151,7 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
         if state['revision']!=args['expected']:raise ValueError('stale_session_revision')
         now=datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00','Z')
         doc=state['document'] or {'schema_version':motion.SCHEMA,'events':[]}
-        event={key:args[key] for key in ('kind','actor','case','task','label')};event.update(id=uuid.uuid4().hex,at=now,source='manual-ui')
+        event={key:args[key] for key in ('kind','actor','case','task','label')};event.update(id=uuid.uuid4().hex,at=now,source=source)
         doc={**doc,'events':[*doc['events'],event],'snapshot_at':now}
         return motion.record(data,session,args['expected'],doc)
     def action(doc):
@@ -171,6 +167,17 @@ def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),l
         if name=='session':return current_session()
         if name=='record':return manual_record(args)
         return review_queue(data,queue)
+    return action
+
+
+def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,port=0):
+    """Loopback interface. Fixed scopes, explicit manual event entry, no execution route."""
+    import secrets
+    import hmac
+    from http.server import HTTPServer,BaseHTTPRequestHandler
+    if type(port) is not int or not 0<=port<=65535:raise ValueError('invalid_port')
+    action=console_actions(data,collections,archive_catalogues=archive_catalogues,session=session,
+                           queue=queue,links=links,expected=expected)
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup();self.connection.settimeout(15)

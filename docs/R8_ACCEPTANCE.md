@@ -26,6 +26,34 @@ Reuse current FTS5 results or explicitly pass `--bundle` and `--expect-manifest`
 
 Optional repeated `--collection`, `--archive-catalogue`, `--review`; reviewed links as above. Open the printed private loopback URL. The per-server token is in its fragment, not an HTTP query; reopen the printed URL after reload. Do not share it. Bind only 127.0.0.1, check exact Host and Origin and bearer token, no request logs or CORS, fixed assets with CSP. Scope selection occurs at startup. Stop with Ctrl-C. This is a single-user local interface, not a sandbox against hostile local processes.
 
+### Run console actions from the terminal
+
+Use the same scope flags on `console` and `serve`. Each CLI invocation takes
+one JSON object and prints the action result as JSON. A refused request exits
+with status 2 and an error on stderr.
+
+```sh
+.venv/bin/python -I -B workbench.py --data-root /path/to/data console \
+  --collection demo --session case-ledger --request '{"action":"status"}'
+.venv/bin/python -I -B workbench.py --data-root /path/to/data console \
+  --session case-ledger --request '{"action":"session"}'
+.venv/bin/python -I -B workbench.py --data-root /path/to/data console \
+  --session case-ledger --request '{"action":"record","expected":"none","kind":"task_start","actor":"operator","case":"case1","task":"review","label":"Open work"}'
+```
+
+| Action | Request and result |
+| --- | --- |
+| `status` | Returns the selected collections, archive count, session, queue count and execution status. |
+| `search`, `grounded` | Send `query` for matches or cited evidence in the selected scopes. |
+| `graph` | Returns nodes and links for the selected collections. Use the node ID and the links' `source`, `target` and `evidence` fields to inspect one item. |
+| `session` | Returns the selected session and its current `revision`. A new session has revision `none`. |
+| `record` | Send the loaded revision as `expected` and supply `kind`, `actor`, `case`, `task` and `label`. Reads and writes use the same Motion ledger as the web console. A stale revision is refused. |
+| `queue` | Repeat `--review PATH` to select prepared Forge plans and read their status. This action does not execute them. |
+
+Recording kinds are `task_start`, `task_pause`, `task_resume`, `task_complete`
+and `step`. Send `none` only for the first observation in a new session and
+use the returned revision for the next observation.
+
 Search uses explicitly selected Knowledge collections and Archive catalogues. Graph explorer and grounded context operate on selected Knowledge collections. Manual Motion form records explicit lifecycle/step events to a selected revision-bound session; stale writes refuse. No automated recording. Review queue validates selected Forge plan/workflow IDs, bindings and receipts. No command execution or approval endpoint; inspect complete plans and execute through existing reviewed terminal workflow.
 
 ## Native process smoke acceptance
