@@ -100,9 +100,12 @@ final class StudyController {
         let offset = elapsedMS
         guard current?.finish(at: offset) == true else { return }
         stopObserving()
-        saveCurrent()
         recorder.stop(at: offset)
-        settleFinishedCase()
+        if recorder.phase == .idle {
+            settleFinishedCase()
+        } else {
+            saveCurrent()
+        }
     }
 
     func retrySave() {

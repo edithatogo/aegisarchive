@@ -101,9 +101,28 @@ def verify(executable, folder):
     assert len(completed) == 1 and not completed[0]["recovered"]
     assert one("start", workflow="No", label="No", category="work")["error"]["code"] == "stdio_required"
 
+    with subprocess.Popen([*base, "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as peer:
+        try:
+            good("start", workflow="Large export", label="a" * 200_000, category="work")
+            for index in range(3):
+                good("mark", label=str(index) * 200_000, category="work")
+            good("stop")
+            good("start", workflow="Signal exercise", label="Finish on signal", category="work")
+            peer.stdin.write(json.dumps({"command": "export", "workflow": "Large export"}) + "\n")
+            peer.stdin.flush()
+            assert select.select([peer.stdout], [], [], 10)[0], "no export bytes"
+            peer.terminate()
+            assert peer.wait(timeout=10) == 143
+        finally:
+            if peer.poll() is None:
+                peer.kill()
+                peer.wait(timeout=10)
+    completed = one("cases", workflow="Signal exercise")["cases"]
+    assert len(completed) == 1 and not completed[0]["recovered"]
+
 
 if __name__ == "__main__":
     assert sys.version_info[:2] == (3, 15), sys.version
     with tempfile.TemporaryDirectory(prefix="aegis-study-cli-") as directory:
         verify(str(Path(sys.argv[1]).resolve()), directory)
-    print("Study CLI passed timing, pause, review, repeated cases, CSV, permissions and EOF checks")
+    print("Study CLI passed timing, pause, review, repeated cases, CSV, permissions, EOF and blocked-output shutdown checks")

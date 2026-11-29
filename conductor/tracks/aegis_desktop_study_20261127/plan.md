@@ -56,7 +56,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: Every documented domain operation is mapped to a verified CLI entry point and the tested native capture outcomes are recorded.
   - **Do not**: Change OS permissions or capture unrelated windows.
 
-- [ ] T8 Enforce the recording cutoff during pause and stop. *(AC2, AC5)*
+- [x] T8 Enforce the recording cutoff during pause and stop. *(AC2, AC5)*
   - **Files**: `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `StudyController.swift` and `StudyCLI.swift` in the same directory, `optional/study/README.md` and `optional/study/fixtures/verify_cli.py`.
   - **Change**: Request the capture stop before persisting the case, verify the finalized video against the allowed interval, and keep CLI reply writes off the capture actor.
   - **Verify**: Build with `sh optional/study/build-app.sh`, run `StudyChecks` and `verify_cli.py` on the signed bundle, then exercise a permitted synthetic window with independent media-duration readback. Run the repository baseline.

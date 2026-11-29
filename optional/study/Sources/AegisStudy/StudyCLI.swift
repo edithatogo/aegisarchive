@@ -150,6 +150,7 @@ final class StudyCLI {
             if let request {
                 let result = await runner.respond(request, persistent: false)
                 await runner.finish(code: result.success ? 0 : 1)
+                return
             }
             while let line = readLine() {
                 let result = await runner.respond(line, persistent: true)
@@ -160,7 +161,13 @@ final class StudyCLI {
         withExtendedLifetime(signals) { app.run() }
     }
 
-    private func respond(_ line: String, persistent: Bool) async -> (success: Bool, quit: Bool) {
+    private nonisolated func respond(_ line: String, persistent: Bool) async -> (success: Bool, quit: Bool) {
+        let (data, success, quit) = await prepareReply(line, persistent: persistent)
+        if let data { FileHandle.standardOutput.write(data + Data([10])) }
+        return (success, quit)
+    }
+
+    private func prepareReply(_ line: String, persistent: Bool) async -> (Data?, Bool, Bool) {
         var response = Response(id: nil)
         var wantsQuit = false
         do {
@@ -174,6 +181,7 @@ final class StudyCLI {
                 throw CommandError("invalid_request", "Supply a command object with documented field types.")
             }
             response = Response(id: request.id)
+            guard !closing else { throw CommandError("shutting_down", "Study is finishing the current case.") }
             try await execute(request, response: &response, persistent: persistent)
             wantsQuit = request.command == "quit"
         } catch let error as CommandError {
@@ -183,10 +191,7 @@ final class StudyCLI {
             response.ok = false
             response.error = CommandError("operation_failed", error.localizedDescription)
         }
-        if let data = try? encode.encode(response) {
-            FileHandle.standardOutput.write(data + Data([10]))
-        }
-        return (response.ok, wantsQuit)
+        return (try? encode.encode(response), response.ok, wantsQuit)
     }
 
     private func execute(_ request: Request, response: inout Response, persistent: Bool) async throws {
@@ -287,6 +292,7 @@ final class StudyCLI {
             guard let window = try await windows(owner: owner).first(where: { $0.windowID == id }) else {
                 throw CommandError("unknown_window", "The exact window and owner are no longer available.")
             }
+            guard !closing else { throw CommandError("shutting_down", "Study is finishing the current case.") }
             controller.recordWindow(window)
             while controller.recorder.phase == .starting {
                 try await Task.sleep(for: .milliseconds(40))
@@ -366,10 +372,8 @@ final class StudyCLI {
         }
     }
 
-    private func finish(code: Int32) async -> Never {
-        if closing {
-            while true { try? await Task.sleep(for: .seconds(1)) }
-        }
+    private func finish(code: Int32) async {
+        guard !closing else { return }
         closing = true
         controller.stop()
         await waitForClipToFinish()

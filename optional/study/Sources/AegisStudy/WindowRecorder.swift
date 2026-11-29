@@ -168,11 +168,7 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
             return
         }
         capture.streamStarted = true
-        if phase == .finishing {
-            stopStream(capture)
-        } else {
-            attachWriterWhenReady(capture)
-        }
+        attachWriterWhenReady(capture)
     }
 
     private func stopStream(_ capture: Capture) {
@@ -229,24 +225,58 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         armDeadline(capture.id)
         stopStream(capture)
         let asset = AVURLAsset(url: capture.url)
-        let seconds = (try? await asset.load(.duration))?.seconds ?? 0
+        let measured = try? await durationMS(asset)
         guard self.capture?.id == capture.id else { return }
         guard let start = capture.startedMS, let cutoff,
-              seconds.isFinite, seconds > 0,
-              let length = Int64(exactly: (seconds * 1000).rounded()), length > 0,
+              var length = measured, length > 0,
               cutoff > start,
               let fileSize = try? capture.url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
               fileSize > 0 else {
             finish("No usable video was saved for this case.")
             return
         }
-        let end = start + min(length, cutoff - start)
-        let clip = StudyClip(id: capture.id, startMS: start, endMS: end)
+        if length > cutoff - start {
+            do {
+                length = try await boundVideo(asset, capture: capture, maximumMS: cutoff - start)
+            } catch {
+                if self.capture?.id == capture.id {
+                    finish("The video exceeded the recording cutoff and could not be shortened. No clip was kept.")
+                }
+                return
+            }
+        }
+        let clip = StudyClip(id: capture.id, startMS: start, endMS: start + length)
         guard addClip(capture.caseID, clip) else {
             finish("The clip was outside the observed case interval.")
             return
         }
         finish("Window clip saved.", keepFile: true)
+    }
+
+    private func durationMS(_ asset: AVURLAsset) async throws -> Int64 {
+        let seconds = try await asset.load(.duration).seconds
+        guard let length = Int64(exactly: (seconds * 1000).rounded(.up)) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return length
+    }
+
+    private func boundVideo(_ asset: AVURLAsset, capture: Capture, maximumMS: Int64) async throws -> Int64 {
+        let temporary = capture.url.deletingPathExtension().appendingPathExtension("bounded.mp4")
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        // Re-encode the permitted range so the result does not retain frames
+        // from a later keyframe group outside the requested interval.
+        exporter.timeRange = CMTimeRange(start: .zero, duration: CMTime(value: maximumMS, timescale: 1000))
+        try await exporter.export(to: temporary, as: .mp4)
+        let length = try await durationMS(AVURLAsset(url: temporary))
+        guard self.capture?.id == capture.id, length > 0, length <= maximumMS else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        _ = try FileManager.default.replaceItemAt(capture.url, withItemAt: temporary)
+        return length
     }
 
     nonisolated func recordingOutput(_ recordingOutput: SCRecordingOutput, didFailWithError error: any Error) {

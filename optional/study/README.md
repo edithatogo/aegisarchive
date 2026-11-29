@@ -53,7 +53,7 @@ Use `work`, `wait`, `interruption` or `unobserved` for `category`. JSON record d
 {"id":"6","command":"export","workflow":"CSV exception exercise"}
 ```
 
-CLI recording uses existing macOS Screen Recording permission for the invoking process. `windows` and `record` return `screen_permission_required` when that permission is missing. After permission is granted by the operator, keep the selected window visible and use the returned window ID and its owner together. Study waits for a usable frame before opening the video writer. Pausing ends the clip and a stalled window leaves timing available.
+CLI recording uses existing macOS Screen Recording permission for the invoking process. `windows` and `record` return `screen_permission_required` when that permission is missing. After permission is granted by the operator, keep the selected window visible and use the returned window ID and its owner together. Study waits for a usable frame before opening the video writer. Pausing ends the clip and a stalled window leaves timing available. Study shortens video that exceeds the requested recording interval. If the shortened file fails validation, Study discards the clip and reports the outcome in `status.clip_notice`.
 
 ## Record a case
 
