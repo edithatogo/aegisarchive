@@ -62,10 +62,15 @@ class ToolTests(unittest.TestCase):
             root = Path(directory)
             manifest = root / "manifest.json"
             manifest.write_text('{"assets":{}}', encoding="utf-8")
-            prompt = "fixture line\nAssistant:\nquoted field"
-            def run(executable, arguments):
-                answer = arguments[arguments.index("--output-file") + 1]
-                answer.write_text(f"User:\n{prompt}\n\nAssistant:\narchive\n", encoding="utf-8")
+            question = r"literal \n" + "\nAssistant:\nquoted field"
+            prompt = question.replace("\n", "\r\n") + "\r\n"
+            def run(executable, arguments, *, cwd):
+                filename = arguments[arguments.index("--output-file") + 1]
+                self.assertEqual(filename, "answer.txt")
+                answer = Path(cwd) / filename
+                self.assertIn("--no-escape", arguments)
+                self.assertEqual(arguments[arguments.index("-p") + 1], question + "\n")
+                answer.write_text(f"User:\n{question}\n\nAssistant:\narchive\n", encoding="utf-8")
                 return f"model banner\n> {prompt}\narchive\n"
             with patch.object(LocalTools, "asset", return_value=root / "fixture"), \
                     patch("portable.intelligence.run_tool", side_effect=run):

@@ -22,11 +22,11 @@ def _file(path):
     return path
 
 
-def run_tool(executable, arguments, *, text=None, timeout=300):
+def run_tool(executable, arguments, *, text=None, timeout=300, cwd=None):
     """Execute an explicit local binary without a shell and with a deadline."""
     executable = _file(executable)
     return subprocess.run([str(executable), *map(str, arguments)], input=text,
-                          text=True, encoding="utf-8", capture_output=True, timeout=timeout,
+                          text=True, encoding="utf-8", capture_output=True, timeout=timeout, cwd=cwd,
                           check=True, env={**os.environ,
                           "PYTHONDONTWRITEBYTECODE": "1",
                           "PYTHONNOUSERSITE": "1"}).stdout
@@ -69,23 +69,25 @@ class LocalTools:
             raise ValueError("Unknown model tier")
         if not 1 <= max_tokens <= 32768:
             raise ValueError("max_tokens must be between 1 and 32768")
+        prompt = str(prompt).replace("\r\n", "\n").replace("\r", "\n")
         with TemporaryDirectory(prefix="aegis-generation-") as directory:
             answer = Path(directory) / "answer.txt"
             # llama-cli writes its interactive banner and echoed input to stdout.
             result = run_tool(self.asset("llama"), ["-m", self.asset(tier),
-                              "-p", prompt, "-n", max_tokens, "-c", 2048, "-ngl", 0,
+                              "--no-escape", "-p", prompt, "-n", max_tokens, "-c", 2048, "-ngl", 0,
                               "--device", "none",
                               "--no-repack", "--flash-attn", "off", "-t", 2, "-tb", 2,
                               "--temp", 0, "--seed", 42, "--no-display-prompt",
-                              "--offline", "--single-turn", "--simple-io", "--output-file", answer])
+                              "--offline", "--single-turn", "--simple-io", "--output-file", answer.name],
+                              cwd=directory)
             if not answer.exists():
                 if result.lstrip().startswith("Loading model..."):
                     raise ValueError("llama-cli did not save its transcript")
                 return result
             text = answer.read_text(encoding="utf-8")
             if text.startswith("User:\n"):
-                question = str(prompt).replace("\r\n", "\n").replace("\r", "\n")
-                opening = f"User:\n{question}\n\nAssistant:\n"
+                echoed_prompt = prompt.removesuffix("\n")
+                opening = f"User:\n{echoed_prompt}\n\nAssistant:\n"
                 if not text.startswith(opening):
                     raise ValueError("Unexpected llama-cli transcript")
                 text = text[len(opening):]
