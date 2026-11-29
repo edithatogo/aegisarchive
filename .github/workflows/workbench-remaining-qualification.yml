@@ -3,7 +3,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/workbench-remaining-qualification.yml'
-      - 'tests/fixtures/workbench-qualification/**'
+      - 'modules/aegisarchive/tests/fixtures/workbench-qualification/**'
+      - 'modules/aegisarchive/portable/**'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,9 @@ jobs:
         with:
           egress-policy: audit
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: edithatogo/dapane
@@ -40,7 +44,7 @@ jobs:
           sha256sum target/debug/dapane fixtures/newborn-screening.json
           mkdir -p "$RUNNER_TEMP/dapane-evidence"
           target/debug/dapane evaluate fixtures/newborn-screening.json > "$RUNNER_TEMP/dapane-evidence/result.json"
-          python3 - <<'PY'
+          python - <<'PY'
           import json, os
           from decimal import Decimal
           from pathlib import Path
@@ -71,6 +75,9 @@ jobs:
         with:
           egress-policy: audit
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: edithatogo/kairos
@@ -87,7 +94,7 @@ jobs:
           for attempt in first second; do
             target/debug/kairo-ecs-cli replay --scenario examples/experiments/factory_bottleneck_v1.scenario.toml --seed-manifest examples/experiments/factory_bottleneck_v1.seeds.toml --output "$RUNNER_TEMP/kairos-evidence/$attempt"
           done
-          python3 - <<'PY'
+          python - <<'PY'
           import json, os
           from pathlib import Path
           root = Path(os.environ['RUNNER_TEMP']) / 'kairos-evidence'
@@ -131,14 +138,16 @@ jobs:
         with:
           python-version: '3.15.2'
       - name: Acquire exact existing licensed model pins
+        working-directory: modules/aegisarchive
         run: |
           set -euo pipefail
           echo '2b0dcf7d3148e710a7661a929441d2e563ced671187917d02a49dc3d5beb51b1  portable/model-lock.json' | sha256sum --check
           echo '8bccdba2745d28ae7d23acbd6658f563ea143452960af61d615fefc753cde915  portable/gguf_embeddings.py' | sha256sum --check
-          echo 'a489352ae5fd86789307a0e23a0782a29bb74e76b67f0100f2cefb316be59dce  portable/intelligence.py' | sha256sum --check
+          echo '628ba9023e5ec86dc7de3913a6d5c532de126e46d0453314bf2305ed89194123  portable/intelligence.py' | sha256sum --check
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --attempts 2
           python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --audit
       - name: Execute native adapters on frozen fictional cases
+        working-directory: modules/aegisarchive
         run: python -B tests/fixtures/workbench-qualification/neural_smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

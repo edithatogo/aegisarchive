@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.sqlite3
+*.sqlite3-*
+data/
+.env
+*.eml
+*.mbox
+*.ics
+!examples/*

@@ -1,0 +1,62 @@
+# Forge delivery
+
+## Scope
+
+Independent Git module for portable preparation, existing-agent launch and
+reviewed command execution. Parent integration uses its exact commit. This is a
+module plan, not a claim that the Gemini Conductor extension has been installed.
+
+## Implemented source and local synthetic acceptance
+
+- [x] Read-only capability reporting with explicit unqualified capabilities.
+- [x] Direct-provider/source/license pins and four official archive hashes.
+- [x] Offline archive verification and bounded extraction to a new directory.
+- [x] Codex launch plan with fixed workspace sandbox and managed-config inheritance.
+- [x] Explicit execution bound to reviewed plan, workspace and declared inputs.
+- [x] Persistent operation reservations; no replay after failure or ambiguity.
+- [x] Retrieve exact recorded receipts after an operation changes its own inputs;
+  reject altered plans and reserve the receipt filename's entire ZIP subtree.
+- [x] Run synthetic acceptance: `python -m unittest -v`, four tests passed on
+  Linux x86_64 / Python 3.12.14, 28 November 2026. Tests use temporary inputs,
+  the local Python executable and a mocked agent call; no network or native
+  provider execution occurred.
+- [x] Ponytail review follow-up, 28 November 2026: use the standard-library
+  `hashlib.file_digest` for streaming hashes, retaining the file/type/size guards
+  and the independent ZIP preflight. This removes three implementation lines.
+  `python3 -B -m unittest -v` passed all four existing acceptance tests with no
+  skips on Linux / Python 3.12.14. No new provider or native qualification is
+  claimed.
+
+## Open acceptance
+
+- [ ] Verify official publisher signatures and fully resolved dependency bundles.
+- [ ] Test standard-user Windows x64/ARM64 preparation and relocation.
+- [ ] Test sandbox implementation and managed application-control policy on target machines.
+- [ ] Qualify Playwright browser and RPA.Windows/pywinauto desktop workflows.
+- [ ] Qualify offline model inference, proxy/certificate profiles and native toolchains.
+- [ ] Add process-tree containment only with native acceptance evidence.
+
+No production installation, real agent session, user-file access or external
+communication is authorized by completion of the synthetic gate.
+
+## R6 — reviewed workspace and workflow execution
+
+- [x] Exact-commit detached Git worktree plan; destination absence bound and
+  rechecked, original dirty working file preserved; read-only change summary.
+- [x] Offline locked uv dependency preparation; actual uv 0.10.0 run against
+  synthetic empty-dependency project, existing interpreter and isolated cache.
+- [x] Ordered 1–20 reviewed plans with preflight, exact sequence digest, per-step
+  durable receipts and stop-on-failure/ambiguity/binding changes. No scheduler.
+- [x] Provider script-plan adapters for selected Node/Python Playwright,
+  Robot Framework and Windows-only pywinauto. Actual Python Playwright 1.57.0 /
+  Chromium 144.0.7559.96 synthetic page executed under non-root Linux with the
+  browser sandbox enabled; exact repeated plan did not execute again.
+- [x] Timed receipts, read-only health, CloudEvents and selected Motion export.
+  Older receipts retain unknown timing. Empty/corrupt existing ledger is not reset.
+- [x] Local RED/GREEN: five new tests initially failed for missing capabilities;
+  a separate pre-existing empty-ledger defect and worktree destination-change
+  defect were reproduced then fixed. All 11 module tests passed (Linux / Python
+  3.13.5 / Git 2.47.3 / uv 0.10.0). No native Windows or real agent execution.
+- [ ] Qualify pinned provider artifacts, native Windows policy and accessibility,
+  actual Codex and offline local inference, target toolchains, and external-effect
+  compensation. The local Python browser smoke does not close these gates.

@@ -1,19 +1,9 @@
 #!/bin/sh
-# ---------------------------------------------------------
-# AegisArchive 1-Click Launcher for Linux
-# ---------------------------------------------------------
-cd "$(dirname "$0")" || exit 1
-
-echo "=========================================================="
-echo "  Starting AegisArchive Web Console (Linux)..."
-echo "=========================================================="
-
-if command -v python3 >/dev/null 2>&1; then
-    exec python3 cli/launch.py
-elif command -v python >/dev/null 2>&1; then
-    exec python cli/launch.py
-else
-    echo "[Error] Python 3 was not found."
-    printf "%s" "Press Enter to exit..."
-    read -r reply
+set -eu
+suite_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+suite_python=${AEGIS_PYTHON:-"$suite_root/.venv/bin/python"}
+if ! command -v "$suite_python" >/dev/null 2>&1; then
+    printf '%s\n' 'Set AEGIS_PYTHON to the qualified Python 3.15 interpreter.' >&2
+    exit 2
 fi
+exec "$suite_python" -I -B "$suite_root/workbench.py" doctor

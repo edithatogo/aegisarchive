@@ -12,6 +12,10 @@ concurrency:
   group: portable-native-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
 jobs:
   acquire:
     name: Acquire locked artefacts (${{ matrix.os }})
@@ -55,9 +59,9 @@ jobs:
         with:
           name: locked-acquire-${{ matrix.os }}
           path: |
-            artifacts/acquire/native-source-inventory.json
-            artifacts/acquire/acquisition.json
-            artifacts/empty-model-cache/model-audit.json
+            modules/aegisarchive/artifacts/acquire/native-source-inventory.json
+            modules/aegisarchive/artifacts/acquire/acquisition.json
+            modules/aegisarchive/artifacts/empty-model-cache/model-audit.json
           if-no-files-found: error
           retention-days: 14
 
@@ -100,5 +104,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: platform-probe-${{ matrix.os }}
-          path: artifacts/platform-probe.json
+          path: modules/aegisarchive/artifacts/platform-probe.json
           if-no-files-found: error

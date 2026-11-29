@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "module": "aegis-knowledge",
+  "entrypoint": "knowledge.py",
+  "requires": [
+    "aegisarchive:portable.intelligence.Memory",
+    "aegisarchive:portable.document_extract.extract"
+  ],
+  "implemented": [
+    "bounded_read_only_file_inventory",
+    "eml_import",
+    "exported_graph_delta_page_import",
+    "transactional_tranches",
+    "opaque_checkpoints",
+    "revision_history",
+    "explicit_tombstones",
+    "scoped_lexical_graph_retrieval",
+    "cited_organisation_proposals",
+    "mail_rule_proposals",
+    "calendar_overlap_proposals",
+    "transactional_fts5_search",
+    "derived_index_rebuild",
+    "missing_file_review",
+    "observed_calendar_window",
+    "opt_in_archive_document_worker",
+    "synthetic_provider_protocol_helpers_live_cli_deferred",
+    "revision_bound_withdrawal",
+    "inventory_drift_guard",
+    "authoritative_current_record_health",
+    "read_only_retrieval_evaluation",
+    "equal_budget_retrieval_metrics_and_synthetic_holdout",
+    "revision_aware_incremental_shared_encoder"
+  ],
+  "optional": [
+    "local_bge_embeddings_via_archive",
+    "archive_document_processing_exact_pins"
+  ],
+  "not_implemented": [
+    "filesystem_mutations",
+    "mailbox_or_calendar_mutations",
+    "ics_recurrence_expansion",
+    "llm_entity_extraction",
+    "multitenant_acl_enforcement",
+    "unbounded_corpus_search",
+    "oauth_consent_or_token_issuance",
+    "live_provider_qualification",
+    "expired_cursor_resync",
+    "automatic_polling",
+    "offline_ics_recurrence",
+    "local_answer_generation",
+    "live_external_provider_acquisition"
+  ],
+  "limits": {
+    "active_records_per_collection": 10000,
+    "records_per_tranche": 2000,
+    "source_bytes": 8388608,
+    "vector_records_per_collection": 2000
+  },
+  "native_acceptance": {
+    "windows_no_admin": "not_run",
+    "macos": "not_run",
+    "linux_standard_library": "synthetic_acceptance"
+  }
+}

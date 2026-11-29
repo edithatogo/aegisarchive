@@ -1,0 +1,122 @@
+{
+  "module": "aegis-motion",
+  "version": "0.2.0",
+  "entrypoint": "motion.py",
+  "runtime": {
+    "kind": "python-stdlib",
+    "tested": "3.13.5"
+  },
+  "data_root": {
+    "argument": "--data-root",
+    "environment": "AEGIS_DATA_ROOT",
+    "default": "~/.aegis-workbench",
+    "subdirectory": "motion",
+    "session_subdirectory": "motion-sessions"
+  },
+  "capabilities": [
+    {
+      "id": "manual-lifecycle-and-observations",
+      "status": "implemented_synthetic_verified",
+      "scope": "explicit closed-task or right-censored snapshot JSON inputs; no native recording"
+    },
+    {
+      "id": "interval-accounting",
+      "status": "implemented_synthetic_verified",
+      "scope": "unions, overlaps, explicit unknown gaps, pauses and handoffs"
+    },
+    {
+      "id": "manual-corrections",
+      "status": "implemented_synthetic_verified",
+      "scope": "immutable original events, revision-selected corrected views and retained reviewed correction history"
+    },
+    {
+      "id": "xes-and-ocel2-export",
+      "status": "implemented_synthetic_verified",
+      "scope": "bounded case-centric XES and OCEL 2.0 JSON with additional typed qualified object links; structural tests, not certification"
+    },
+    {
+      "id": "activitywatch-file-import",
+      "status": "implemented_synthetic_verified",
+      "scope": "currentwindow and afkstatus JSON only; no task inference"
+    },
+    {
+      "id": "mailweft-subprocess",
+      "status": "adapter_transport_verified_provider_unqualified",
+      "scope": "Synthetic receiving: selected raw byte/envelope snapshots; receipt source/time/rights/scope/identity/link consistency; pinned parser and schemas; no full semantic or native qualification; post-run stdout cap only"
+    },
+    {
+      "id": "rust4pm-native-analysis",
+      "status": "type_counts_adapter_synthetic_verified_native_held",
+      "scope": "Pinned ocel_type_stats CLI explicit JSON output; identity/type count conservation only; native toolchain absent; full roundtrip/mining unqualified"
+    },
+    {
+      "id": "descriptive-variants-handoffs-waiting",
+      "status": "implemented_synthetic_verified",
+      "scope": "declared case/task labels, reviewed sequence reference and stratified variant observations; not causal proof"
+    },
+    {
+      "id": "native-desktop-browser-capture",
+      "status": "external_device_acceptance_required"
+    },
+    {
+      "id": "mail-calendar-incremental-collection",
+      "status": "parent_integration_not_implemented_here"
+    },
+    {
+      "id": "causal-root-cause-validation",
+      "status": "not_implemented",
+      "scope": "descriptive waiting by activity and variant; competing explanations, not causal identification"
+    },
+    {
+      "id": "automated-process-execution",
+      "status": "parent_execution_boundary"
+    },
+    {
+      "id": "revisioned-session-recording",
+      "status": "implemented_synthetic_verified",
+      "scope": "explicit cumulative snapshots, expected revision, replay, append-only raw events, 100 revisions/session, read-only digest and predecessor health"
+    },
+    {
+      "id": "reviewed-procedure-steps",
+      "status": "implemented_synthetic_verified",
+      "scope": "explicit semantic step labels and typed object links; not native UI capture or execution"
+    },
+    {
+      "id": "reviewed-sequence-conformance",
+      "status": "implemented_synthetic_verified",
+      "scope": "exact comparison on explicitly selected cases, hold missing/censored/tied cases; not model alignment"
+    },
+    {
+      "id": "activitywatch-loopback-window",
+      "status": "adapter_transport_verified_provider_unqualified",
+      "scope": "explicit selected loopback GET window, clipped positive intervals, no persisted application/window content; synthetic HTTP server, native provider unqualified"
+    }
+  ],
+  "providers": [
+    {
+      "name": "ActivityWatch",
+      "source": "https://github.com/ActivityWatch/activitywatch",
+      "license": "MPL-2.0",
+      "version": null,
+      "version_policy": "operator-declared --provider-version retained per import",
+      "status": "optional_file_and_read_only_loopback_adapter_synthetic_verified"
+    },
+    {
+      "name": "Mailweft",
+      "source": "https://github.com/edithatogo/mailweft",
+      "source_commit": "a45d4a8cdbd9a52073cb3acac0ff015dcf420176",
+      "version": "0.7.0",
+      "license": "Apache-2.0",
+      "binary_sha256": "operator-supplied-required",
+      "status": "source_inspected_native_not_executed"
+    },
+    {
+      "name": "Rust4PM",
+      "source": "https://github.com/edithatogo/rust4pm",
+      "source_commit": "85179f2aa80ba0be2bc0855c6c21d771c58264c9",
+      "version": "0.6.0",
+      "license": "MIT OR Apache-2.0",
+      "status": "type_counts_cli_source_inspected_synthetic_adapter_native_not_executed"
+    }
+  ]
+}
