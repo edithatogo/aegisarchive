@@ -190,6 +190,28 @@ SearchIndex(c).add(extract(b'archiveneedle'),r['source_id'],r['revision_id']);c.
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertEqual(search()['scopes'][0]['hits'],[])
 
+    def test_federated_search_refuses_linked_archive_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            data = base / 'data'
+            data.mkdir()
+            outside = base / 'outside'
+            outside.mkdir()
+            catalogue = outside / 'catalogue.sqlite'
+            catalogue.touch()
+            archive = data / 'aegisarchive'
+            if sys.platform == 'win32':
+                link = subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J', str(archive), str(outside)],
+                                      capture_output=True, text=True, timeout=30)
+                self.assertEqual(link.returncode, 0, link.stderr + link.stdout)
+                self.assertTrue(archive.is_junction())
+            else:
+                archive.symlink_to(outside, target_is_directory=True)
+            with patch.object(workbench, 'child_json', return_value={'hits': []}) as search:
+                with self.assertRaisesRegex(ValueError, 'selected_archive_catalogue_unavailable'):
+                    workbench.selected_search(data, 'needle', [], [str(catalogue)], 1)
+                search.assert_not_called()
+
     def test_explicit_derived_repair_does_not_modify_authoritative_rows(self):
         with tempfile.TemporaryDirectory() as directory:
             base=Path(directory); data=base/'data'; source=base/'files';source.mkdir();(source/'one.txt').write_text('needle')

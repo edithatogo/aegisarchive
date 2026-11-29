@@ -145,7 +145,8 @@ No separate repositories, no security threshold changes, and no hosted merge or 
 - [x] Detect R7/R10 divergent history and preserve both as exact Git ancestry; retain R10 Archive and Forge, shared encoder and workflow relocation.
 - [x] Restore R7 offline Knowledge lifecycle/evaluation and exact Motion receiving source; retain structured owner health evidence in parent.
 - [x] Prepare mandatory actual-receiver native workflow on ordinary tracked module trees. Existing #107/#109 hosted evidence is separate from receiving CI.
-- [ ] Publish reconciled exact history, reconcile outstanding PR owners and run all applicable receiving-head checks, independent review and protected non-squash integration.
+- [x] Publish reconciled exact history through authenticated Git in PR #114. Reconcile #91 and #105 while keeping their merged callers and the 14 protected check identities intact.
+- [ ] Finish exact receiving-head qualification, independent review and protected merge-commit integration.
 - [ ] Complete native mining/conformance, abstention/reranking/model evaluation, bounded desktop and target-device acceptance; keep external providers deferred.
 
 See `docs/R11_RECONCILIATION.md`. The older R4 live acquisition milestone is superseded by the offline-only decision; live REST is not a supported route.

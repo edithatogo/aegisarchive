@@ -164,3 +164,32 @@ On Python 3.15.2 the receiving suite passed 29 Knowledge, 10 Motion, 11
 Forge and 24 Workbench tests. Both Workbench and standalone Archive source
 archives matched their repeated builds. Hosted and device acceptance
 remain open.
+
+## Issue 108 hosted qualification update
+
+The authenticated draft [PR #114](https://github.com/edithatogo/aegisworkbench/pull/114)
+began at `54e31a1fe80a6692526f3d3008f280d6e09c1ae4` with all five original
+heads reachable. A fresh remote clone verified the exact R11 ancestry.
+The repository rename preserved GitHub repository ID `1357780061` and
+the 14 required checks in ruleset `22326769`.
+
+The owner merged #91 at `1891f524f5b9ea05856d84decf7b314339977478`.
+The receiving branch preserves the merged caller with `enforce_ai: false`.
+Offline enforcement remains held pending isolated runner and image
+qualification. The #105 privacy caller remains byte-identical to its
+merged version. The #112 Atheris runner passed on Python 3.15.2. Eight
+source, lock and test files from #113 match the qualified portable files
+after relocation into Archive.
+
+The hosted Windows test verified a medium-integrity standard-user token,
+the Workbench launcher and Archive CLI at `f3581b746bbd5627ec8c79687b965c04bf99470e`.
+Release preview built both source archives and their provenance. Codecov
+accepted the report after the rename. These receipts identify their
+tested revision. [Windows acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46261901975)
+· [Source preview](https://github.com/edithatogo/aegisworkbench/actions/runs/46261901530)
+· [Coverage](https://app.codecov.io/github/edithatogo/aegisworkbench/commit/f3581b746bbd5627ec8c79687b965c04bf99470e)
+
+Independent review found that resolving the Archive directory could widen
+the selected catalogue scope through a linked directory. The regression
+failed on `f3581b7` and passed after adding a guard for the nominal Archive
+directory while retaining canonical naming for valid Windows paths.
