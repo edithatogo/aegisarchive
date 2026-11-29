@@ -16,3 +16,4 @@
 {"ts": "2026-11-29T09:14:07Z", "kind": "task_started", "task": "T5", "actor": "codex-study", "summary": "Start T5 in the approved Study worktree."}
 {"ts": "2026-11-29T09:20:06Z", "kind": "task_verified", "task": "T5", "actor": "codex-study", "summary": "The signed arm64 executable e4a415a23eeb7eb31958d3c30a5aa5e0190febe52ac4c44fc0c71c332d246a82 passed verify_cli.py on Python 3.15.2. It exercised native timing, pause, correction, repeated cases, CSV, one-shot readback, overwrite rejection and EOF finalization through CLI alone. The screen command returned a supported permission outcome; positive recording is T7."}
 {"ts": "2026-11-29T09:20:06Z", "kind": "task_completed", "task": "T5", "actor": "codex-study", "summary": "Added the documented JSON Study CLI to the same binary and state model."}
+{"ts": "2026-11-29T09:20:38Z", "kind": "task_started", "task": "T6", "actor": "codex-study", "summary": "Start T6 in the approved Study worktree."}
