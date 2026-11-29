@@ -95,13 +95,16 @@ class R8(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), request(action, {})[1])
         self.assertEqual(terminal('record', event).returncode, 2)
-        result = terminal('record', {**event, 'kind': 'task_complete', 'expected': first['revision']})
+        result = terminal('record', {**event, 'kind': 'step', 'expected': first['revision']})
         self.assertEqual(result.returncode, 0, result.stderr)
         second = json.loads(result.stdout)
         self.assertNotEqual(first['revision'],second['revision'])
         session = request('session', {})[1]
         self.assertEqual(session['revision'], second['revision'])
         self.assertEqual(session['document']['events'][-1]['source'], 'manual-cli')
+        status, complete = request('record', {**event, 'kind':'task_complete', 'expected':second['revision']})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(terminal('session').stdout)['revision'], complete['revision'])
 
     def test_native_oracles_reject_changed_output(self):
         spec=importlib.util.spec_from_file_location('native',ROOT/'scripts/qualify_providers.py')

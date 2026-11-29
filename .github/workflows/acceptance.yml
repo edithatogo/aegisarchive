@@ -26,6 +26,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.3'
+      - name: Use a physical temporary directory for macOS fixtures
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          fixture_temp="$(mktemp -d /private/tmp/aegis-receiving.XXXXXXXX)"
+          printf 'TMPDIR=%s\n' "$fixture_temp" >> "$GITHUB_ENV"
       - name: Verify committed module trees and contracts
         run: python -I -B workbench.py verify
       - name: Knowledge acceptance
