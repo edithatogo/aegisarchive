@@ -1,6 +1,6 @@
 # Implementation plan
 
-## Status: COMPLETED (2026-11-29 — local CLI and native pilot verified)
+## Status: IN PROGRESS (release review follow-ups)
 
 The Study track is owned by codex-study. Source scope covers `optional/study/`, the platform context and this track's registry entries. Native scope covers the locally built Study bundle and a disposable synthetic session. The next operation is to qualify the time model.
 
@@ -55,3 +55,17 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Verify**: Read back all shell test outputs and any finalized clip with independent media track metadata. Record a missing permission or unavailable route precisely.
   - **Done when**: Every documented domain operation is mapped to a verified CLI entry point and the tested native capture outcomes are recorded.
   - **Do not**: Change OS permissions or capture unrelated windows.
+
+- [ ] T8 Enforce the recording cutoff during pause and stop. *(AC2, AC5)*
+  - **Files**: `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `StudyController.swift` and `StudyCLI.swift` in the same directory, `optional/study/README.md` and `optional/study/fixtures/verify_cli.py`.
+  - **Change**: Request the capture stop before persisting the case, verify the finalized video against the allowed interval, and keep CLI reply writes off the capture actor.
+  - **Verify**: Build with `sh optional/study/build-app.sh`, run `StudyChecks` and `verify_cli.py` on the signed bundle, then exercise a permitted synthetic window with independent media-duration readback. Run the repository baseline.
+  - **Done when**: Every persisted media file falls inside the recorded interval, pause and stop preserve the case and a blocked CLI output pipe leaves capture control available.
+  - **Do not**: Add a capture dependency, change OS permissions, or record another window.
+
+- [ ] T9 Complete the Archive reporting and shutdown command paths. *(AC6)*
+  - **Files**: `web/reports.html`, `web/lib/capture_report.js`, `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `tests/test_reports_view.py` and `docs/CLI.md`.
+  - **Change**: Share the existing report validation, graph and rule preview logic with the headless console. Provide station status readback and wait for a connecting capture to settle before CLI shutdown.
+  - **Verify**: Run `node --test tests/js/archive_console.test.js`, `python -m unittest tests.test_reports_view` and the repository baseline.
+  - **Done when**: CLI and browser report results share validation and identity, graph and preview output require no network, and an interrupted connection closes its owned station session.
+  - **Do not**: Change station authentication, archive formats, capture scope, or report evidence claims.
