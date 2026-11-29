@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
+from tempfile import TemporaryDirectory
 
 
 def _file(path):
@@ -68,12 +69,27 @@ class LocalTools:
             raise ValueError("Unknown model tier")
         if not 1 <= max_tokens <= 32768:
             raise ValueError("max_tokens must be between 1 and 32768")
-        return run_tool(self.asset("llama"), ["-m", self.asset(tier),
-                        "-p", prompt, "-n", max_tokens, "-c", 2048, "-ngl", 0,
-                        "--device", "none",
-                        "--no-repack", "--flash-attn", "off", "-t", 2, "-tb", 2,
-                        "--temp", 0, "--seed", 42, "--no-display-prompt",
-                        "--offline", "--single-turn", "--simple-io"])
+        with TemporaryDirectory(prefix="aegis-generation-") as directory:
+            answer = Path(directory) / "answer.txt"
+            # llama-cli writes its interactive banner and echoed input to stdout.
+            result = run_tool(self.asset("llama"), ["-m", self.asset(tier),
+                              "-p", prompt, "-n", max_tokens, "-c", 2048, "-ngl", 0,
+                              "--device", "none",
+                              "--no-repack", "--flash-attn", "off", "-t", 2, "-tb", 2,
+                              "--temp", 0, "--seed", 42, "--no-display-prompt",
+                              "--offline", "--single-turn", "--simple-io", "--output-file", answer])
+            if not answer.exists():
+                if result.lstrip().startswith("Loading model..."):
+                    raise ValueError("llama-cli did not save its transcript")
+                return result
+            text = answer.read_text(encoding="utf-8")
+            if text.startswith("User:\n"):
+                question = str(prompt).replace("\r\n", "\n").replace("\r", "\n")
+                opening = f"User:\n{question}\n\nAssistant:\n"
+                if not text.startswith(opening):
+                    raise ValueError("Unexpected llama-cli transcript")
+                text = text[len(opening):]
+            return text
 
     def transcribe(self, audio):
         return run_tool(self.asset("whisper"), ["-m", self.asset("whisper_model"),

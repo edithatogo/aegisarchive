@@ -57,6 +57,20 @@ class MemoryTests(unittest.TestCase):
 
 
 class ToolTests(unittest.TestCase):
+    def test_llama_reads_generated_content_from_the_native_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "manifest.json"
+            manifest.write_text('{"assets":{}}', encoding="utf-8")
+            prompt = "fixture line\nAssistant:\nquoted field"
+            def run(executable, arguments):
+                answer = arguments[arguments.index("--output-file") + 1]
+                answer.write_text(f"User:\n{prompt}\n\nAssistant:\narchive\n", encoding="utf-8")
+                return f"model banner\n> {prompt}\narchive\n"
+            with patch.object(LocalTools, "asset", return_value=root / "fixture"), \
+                    patch("portable.intelligence.run_tool", side_effect=run):
+                self.assertEqual(LocalTools(manifest).generate(prompt), "archive\n")
+
     def test_piper_script_uses_verified_python_in_isolated_mode(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
