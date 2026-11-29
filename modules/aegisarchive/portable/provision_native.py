@@ -31,7 +31,8 @@ from portable.provision_models import (
     write_provenance, fetch as fetch_model, retry_delay)
 from portable.provision_speech import (
     provision as speech_provision, normalize, WHISPER_REVISION, WHISPER_SOURCE_SHA256,
-    PIPER_REVISION, PIPER_SOURCE_SHA256, VOICE_REVISION, VOICE_FILES, WHEEL_PINS)
+    PIPER_REVISION, PIPER_SOURCE_SHA256, VOICE_REVISION, VOICE_FILES, WHEEL_PINS,
+    CONDA_CHANNEL, onnx_packages)
 
 LLAMA = {
     'Darwin': ('llama-b10819-bin-macos-arm64.tar.gz', '8933e736495eadfef0731ae32054acfaa75699bf4a6ccba77cd8475db085ec66'),
@@ -45,9 +46,29 @@ BASH_SHA = '0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba'
 WIN_GIT_URL = 'https://github.com/git-for-windows/git/releases/download/v2.55.0.windows.5/PortableGit-2.55.0.5-64-bit.7z.exe'
 WIN_GIT_SHA = '5aa8a20f6e9abb2c755f0e73c91c687701a46b309ad84a0ca6509380fa4ae290'
 
-PYTHON_LICENSES = {'LICENSE': '1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5', 'LICENSE.bzip2.txt': '1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441', 'LICENSE.cpython.txt': '86e61415828a8b5b06ec8d024e6f086ce155a8b85fd0c419c0ba4dc004e74fdd', 'LICENSE.expat.txt': '122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534', 'LICENSE.libedit.txt': '29cea33c32bbc9785142386377915612a2fa786482c46843383384aded2e09b1', 'LICENSE.libffi.txt': 'deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0', 'LICENSE.liblzma.txt': '9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02', 'LICENSE.mpdecimal.txt': '669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b', 'LICENSE.ncurses.txt': '87a4c4442337b8968ef956031c406b74f9cb7149b7ba87311bdaba534816201c', 'LICENSE.openssl-3.txt': '7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a', 'LICENSE.sqlite.txt': '38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719', 'LICENSE.tcl.txt': 'c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16', 'LICENSE.tix.txt': '3ac5cdd0bef6c43ce34c6a7ced452081d9e5a0bf94082b9f9147d23ec9e214f5', 'LICENSE.zlib.txt': '818922b2620f12801a12bf78e399644a30990e66824abd8ca8ec24d451d6f92c'}
+PYTHON_LICENSES = {'LICENSE': '1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5',
+ 'LICENSE.bdb.txt': '3bdff06e69991c94664f2ef5c5f8096f60b7dbec071756ea6cc26b445e06ec5b',
+ 'LICENSE.bzip2.txt': '1f38bbc7caacafd65169276d759c0d88c991b753b643ce35d0e45ea1971dd441',
+ 'LICENSE.cpython.txt': '86e61415828a8b5b06ec8d024e6f086ce155a8b85fd0c419c0ba4dc004e74fdd',
+ 'LICENSE.expat.txt': '122f2c27000472a201d337b9b31f7eb2b52d091b02857061a8880371612d9534',
+ 'LICENSE.libX11.txt': '2daec087a88e7c9b8082557cdeebad5bbb8155a4137472f0b22e269cd99d0c1e',
+ 'LICENSE.libXau.txt': '56abe29bb1d9806a9e04fa9f80fed2c0f18027594df3f098148d814aef6bddfa',
+ 'LICENSE.libedit.txt': '29cea33c32bbc9785142386377915612a2fa786482c46843383384aded2e09b1',
+ 'LICENSE.libffi.txt': 'deaf3a42effb551a5b140fa9afefed183a27f1341c6d1bf430d106a5e6931fc0',
+ 'LICENSE.liblzma.txt': '9a4062de0a2c388a98cf35a35d348b62fa97c838a71c3c28ee1a2d7d0a565b02',
+ 'LICENSE.libuuid.txt': '122ee1f7e258f2c3c0e538a75c037684f420454bf3850ddc74ce750bbf5fe86b',
+ 'LICENSE.libxcb.txt': 'c5ffbfeaa501071ceeb97b7de2c0d703fdaa35de01c0fb6cbac1c28453a3e9fd',
+ 'LICENSE.mpdecimal.txt': '669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b',
+ 'LICENSE.ncurses.txt': '87a4c4442337b8968ef956031c406b74f9cb7149b7ba87311bdaba534816201c',
+ 'LICENSE.openssl-3.txt': '7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a',
+ 'LICENSE.sqlite.txt': '38bef3d28b24f145ea293bd3b6eb4b20396982abc8303128fb493986ea5bc719',
+ 'LICENSE.tcl.txt': 'c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16',
+ 'LICENSE.tix.txt': '3ac5cdd0bef6c43ce34c6a7ced452081d9e5a0bf94082b9f9147d23ec9e214f5',
+ 'LICENSE.zlib-ng.txt': '6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee',
+ 'LICENSE.zlib.txt': 'e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2',
+ 'LICENSE.zstd.txt': '7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8'}
 QUALIFIED_PYTHON = (('Darwin', 'arm64'), ('Linux', 'x86_64'), ('Windows', 'AMD64'))
-PYTHON_LICENSE_BASE = 'https://raw.githubusercontent.com/astral-sh/python-build-standalone/4bb01f09aaf362c71e891be4a41cb6d6ddf830b3/'
+PYTHON_LICENSE_BASE = 'https://raw.githubusercontent.com/astral-sh/python-build-standalone/48d61fcd7d85d7013b95576f62f779008c316a63/'
 WHEEL_PLATFORM_MARKERS = (
     'macosx_14_0_arm64', 'macosx_11_0_arm64', 'macosx_10_9_x86_64',
     'manylinux_2_28_x86_64', 'manylinux_2_27_x86_64', 'manylinux_2_17_x86_64',
@@ -187,11 +208,11 @@ execv(t,argv);perror("bundled git");return 126;}
     return git,'bin/git',console,'bin/bash','COPYING','COPYING',GIT_URL
 
 
-def retain_linux_libraries(root, receipts):
+def retain_linux_libraries(root, receipts, executables=None):
     """Retain non-glibc ELF dependencies and make their lookup relocatable."""
     system_names=('libc.so', 'libm.so', 'libdl.so', 'librt.so', 'libpthread.so', 'ld-linux')
     original=[]
-    for path in root.rglob('*'):
+    for path in (root.rglob('*') if executables is None else executables):
         if path.is_file():
             with path.open('rb') as source:
                 if source.read(4)==b'\x7fELF':original.append(path)
@@ -352,6 +373,7 @@ def source_inventory():
             'piper_revision': PIPER_REVISION, 'piper_source_sha256': PIPER_SOURCE_SHA256,
             'voice_revision': VOICE_REVISION, 'voice_files': VOICE_FILES,
             'wheels': WHEEL_PINS,
+            'onnx_runtime': {'channel': CONDA_CHANNEL, 'packages': onnx_packages()},
             'licences': {'whisper': 'MIT', 'piper': 'GPL-3.0', 'voice_repository': 'MIT',
                          'voice_dataset': 'public domain'},
         },
@@ -402,6 +424,9 @@ def locked_runtime_targets():
                       'url': (f'https://huggingface.co/rhasspy/piper-voices/resolve/'
                               f'{VOICE_REVISION}/en/en_US/ljspeech/medium/{filename}'),
                       'sha256': sha, 'license': 'Public-Domain' if filename.endswith('.onnx') else 'MIT'})
+    for target, packages in onnx_packages().items():
+        for filename, pin in packages.items():
+            items.append({'id': f'speech-native/{target}/{filename}', 'url': f'{CONDA_CHANNEL}/{target}/{filename}', **pin})
     return items
 
 
@@ -689,7 +714,7 @@ def main():
         (work/'python/PRUNED.txt').write_text('Optional share/terminfo database omitted: upstream case-distinct terminal aliases conflict with cross-platform package path rules. Required CLI, SQLite, SSL, inference and speech functions do not use curses; console is built without readline.\n')
     python=work/'python'/('python.exe' if system=='Windows' else 'bin/python3')
     for name,sha in PYTHON_LICENSES.items():
-        fetch('https://raw.githubusercontent.com/astral-sh/python-build-standalone/4bb01f09aaf362c71e891be4a41cb6d6ddf830b3/'+name,work/'python/licenses'/name,sha,receipts)
+        fetch(PYTHON_LICENSE_BASE+name,work/'python/licenses'/name,sha,receipts)
     pylicense=next((work/'python').rglob('LICENSE.txt')).relative_to(work/'python').as_posix()
     add('python',work/'python',python.relative_to(work/'python').as_posix(),pylicense,'Python-2.0',python_url)
     llama_name,llama_sha=LLAMA[system]
@@ -709,7 +734,7 @@ def main():
     add('console',console,console_entry,console_license,'GPL-3.0-or-later',WIN_GIT_URL if system=='Windows' else BASH_URL)
     speech_provision(work,python,jobs=2)
     speech=work/'speech'
-    if system=='Linux':retain_linux_libraries(speech,receipts)
+    if system=='Linux':retain_linux_libraries(speech,receipts,[speech/'whisper-cli'])
     add('whisper',speech,'whisper-cli'+suffix,'WHISPER-LICENSE','MIT','https://github.com/ggml-org/whisper.cpp')
     add('piper',speech,'piper_entry.py','PIPER-COPYING','GPL-3.0','https://pypi.org/project/piper-tts/1.8.0/',interpreter='python')
     for identifier,filename in [('piper_model','en_US-ljspeech-medium.onnx'),('piper_config','en_US-ljspeech-medium.onnx.json')]:

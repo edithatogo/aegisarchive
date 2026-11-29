@@ -7,6 +7,7 @@ import unittest
 
 from portable.provision_models import audit_cache, load_lock, main, source_inventory
 from portable import provision_native as native
+from portable.native_platform_probe import check_runtime_identity
 
 
 class NativeAssetAuditTests(unittest.TestCase):
@@ -265,6 +266,17 @@ class NativeAssetAuditTests(unittest.TestCase):
             self.assertTrue((root / 'app' / 'keep.py').is_file())
 
 
+class NativePlatformProbeTests(unittest.TestCase):
+    def test_probe_rejects_missing_or_mismatched_runtime_identity(self):
+        identity = {"python_version": "3.15.2", "system": "Darwin", "machine": "arm64"}
+        check_runtime_identity(identity, "3.15.2", "Darwin", "arm64")
+        for key, wrong in (("python_version", "3.12.14"), ("system", "Linux"), ("machine", "x86_64")):
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, key):
+                check_runtime_identity(identity | {key: wrong}, "3.15.2", "Darwin", "arm64")
+        with self.assertRaisesRegex(RuntimeError, "python_version"):
+            check_runtime_identity({}, "3.15.2", "Darwin", "arm64")
+
+
 class NativeReceiptGateTests(unittest.TestCase):
     def test_missing_receipt_is_blocked_not_passed(self):
         from portable.check_native_receipt import evaluate, main
@@ -295,12 +307,36 @@ class NativeReceiptGateTests(unittest.TestCase):
             path = Path(directory) / 'native-qualification.json'
             path.write_text(json.dumps({
                 'status': 'failed',
+                'inference_claimed': True,
                 'checks': {'scout': {'status': 'failed'}},
             }))
             report, code = evaluate(path)
             self.assertEqual(code, 1)
             self.assertEqual(report['status'], 'failed')
+            self.assertFalse(report['inference_claimed'])
             self.assertEqual(json.loads(path.read_text())['status'], 'failed')
+
+    def test_hosted_gate_requires_child_version_platform_and_all_checks(self):
+        import platform
+        from portable.check_native_receipt import evaluate
+        checks = {name: {'status': 'passed'} for name in (
+            'external_egress_denied', 'bundled_python', 'integrity', 'scout', 'general', 'deep', 'synthesis',
+            'transcription', 'embeddings_hybrid_graph', 'git', 'console', 'relocated_launcher', 'relocated_station', 'integrity_after')}
+        receipt = dict(status='passed', system=platform.system(), machine=platform.machine(),
+                       python_version='3.15.2', checks=checks)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt.json'
+            path.write_text(json.dumps(receipt))
+            report, code = evaluate(path, '3.15.2')
+            self.assertEqual(code, 0)
+            self.assertTrue(report['inference_claimed'])
+            for alteration in ({'python_version': '3.12.14'}, {'machine': 'wrong-machine'}, {'checks': {}},
+                               {'checks': ['unexpected']},
+                               {'checks': checks | {'synthesis': {'status': 'failed'}}}):
+                path.write_text(json.dumps(receipt | alteration))
+                report, code = evaluate(path, '3.15.2')
+                self.assertEqual(code, 1)
+                self.assertFalse(report['inference_claimed'])
 
 
 class PrefetchBashTests(unittest.TestCase):

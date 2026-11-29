@@ -57,11 +57,11 @@ jobs:
       - name: Provision pinned assets and qualify relocated offline bundle
         id: provision
         shell: bash
-        continue-on-error: true
         run: python portable/provision_native.py --work "$RUNNER_TEMP/aegis-full-native" --output artifacts/full-native
       - name: Fail closed unless native qualification passed
+        if: ${{ !cancelled() && (steps.provision.outcome == 'success' || steps.provision.outcome == 'failure') }}
         shell: bash
-        run: python portable/check_native_receipt.py artifacts/full-native/native-qualification.json
+        run: python portable/check_native_receipt.py artifacts/full-native/native-qualification.json --python-version 3.15.2
       - name: Retain native receipts and provisioning logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
