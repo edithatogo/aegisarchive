@@ -28,6 +28,7 @@ Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `cod
   - **Verify**: Hosted Fuzz smoke executes all three libFuzzer harnesses and the current JavaScript property tests. Confirm actual Python version, Atheris import and libFuzzer startup in retained logs.
   - **Done when**: The existing required Fuzz smoke check passes with actual coverage-guided execution on Python 3.15.
   - **Do not**: Substitute deterministic smoke tests for the coverage-guided engine.
+  - The checksum-pinned source candidate from [Atheris PR #115](https://github.com/google/atheris/pull/115) passed the upstream instrumentation checks on macOS and Ubuntu 26.04 x86-64 with Python 3.15.2. Ubuntu ran the committed workflow commands with the published Actions runtime. All three harnesses completed 500,000 runs each with positive coverage, and all 96 JavaScript property tests passed. The earlier 19 failures reproduced when generic unittest skipped Atheris's mock libFuzzer setup. The workflow calls the upstream module entrypoints. Hosted Fuzz smoke is required to close T3.
 
 - [ ] T4 Qualify the offline AI caller. (AC3)
   - **Files**: .github/workflows/offline-ai-security.yml and this plan and evidence.
