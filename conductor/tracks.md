@@ -208,3 +208,9 @@
 - [~] **Track: Workflow and dependency reconciliation**
   *Status: In progress*
   *Link: [./tracks/workflow_reconciliation_20261127/index.md](./tracks/workflow_reconciliation_20261127/index.md)*
+
+---
+
+- [ ] **Track: Aegis Study macOS pilot**
+  *Status: Planned*
+  *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*
