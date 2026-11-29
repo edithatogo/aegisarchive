@@ -21,20 +21,12 @@ import tarfile
 import tempfile
 import urllib.request
 
-RELEASE = "20260901"
-VERSION = "3.12.14"
+RELEASE = "20261124"
+VERSION = "3.15.2"
 ASSETS = {
-    ("Darwin", "arm64"): ("aarch64-apple-darwin", "3ee3ee547cedfeb7c2b16b2b7156039f7b470bb8f857e226fd3d2eb11db83c76"),
-    ("Darwin", "x86_64"): ("x86_64-apple-darwin", "2e31b23f3f1319f707d0e620b48847a0046577541d357276821f9f1b5492e0ba"),
-    ("Linux", "x86_64"): ("x86_64-unknown-linux-gnu", "936c246dfdbbfa7cb22dd01814a21f582a892689fae96b06071a5e433baffa22"),
-    ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "b61b856c3e1a4fc65b8f6e6b0495ef975dd0924f90c59f3ea61b38a079173b84"),
-    ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "e90c1b6419da3bd812dd73bb3de40287a21abf153438147639ec5e20375ea93f"),
-}
-
-CANDIDATE_RELEASE = "20261124"
-CANDIDATE_VERSION = "3.15.2"
-CANDIDATE_ASSETS = {
     ("Darwin", "arm64"): ("aarch64-apple-darwin", "ca5a25ce351817d7c6fcc7c2f2c327ec28c540f728d2a5c8b4e380ed92c68936"),
+    ("Darwin", "x86_64"): ("x86_64-apple-darwin", "3b02a3d29d7ca1260228b644a04c19ee1e22d26e69133365db8b94ebacfef4b7"),
+    ("Linux", "aarch64"): ("aarch64-unknown-linux-gnu", "f0d81c7a7490c51676e44462c9630ceb9bed6298af6cfcdb0c05c1c798c971e6"),
     ("Linux", "x86_64"): ("x86_64-unknown-linux-gnu", "9fbcb18c390909c3f30542d097a14443bee7a5c678d4b06b5b63cc7a9af624d3"),
     ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "7e46b25f73bda26d6e9f4b711e2a51bb7fcd0f6798d76ba07d37655e308c3346"),
 }
@@ -82,7 +74,7 @@ def check_runtime_identity(evidence: dict, version: str, system: str, machine: s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("platform-probe.json"))
-    parser.add_argument("--python-version", choices=(VERSION, CANDIDATE_VERSION), default=VERSION,
+    parser.add_argument("--python-version", choices=(VERSION,), default=VERSION,
                         help="Pinned standalone Python version to probe (default: %(default)s)")
     parser.add_argument("--child", action="store_true")
     args = parser.parse_args()
@@ -91,13 +83,12 @@ def main() -> None:
         return
     system, machine = platform.system(), platform.machine()
     version = args.python_version
-    release, assets = (CANDIDATE_RELEASE, CANDIDATE_ASSETS) if version == CANDIDATE_VERSION else (RELEASE, ASSETS)
-    if (system, machine) not in assets:
+    if (system, machine) not in ASSETS:
         parser.error(f"No pinned Python {version} for {system} {machine}")
-    target, expected = assets[(system, machine)]
+    target, expected = ASSETS[(system, machine)]
     url = (
-        f"https://github.com/astral-sh/python-build-standalone/releases/download/{release}/"
-        f"cpython-{version}%2B{release}-{target}-install_only.tar.gz"
+        f"https://github.com/astral-sh/python-build-standalone/releases/download/{RELEASE}/"
+        f"cpython-{version}%2B{RELEASE}-{target}-install_only.tar.gz"
     )
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -6,10 +6,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import platform
 import sys
 
 
-def evaluate(path: Path) -> tuple[dict, int]:
+def evaluate(path: Path, python_version=None) -> tuple[dict, int]:
     if not path.is_file():
         report = {
             'schema_version': 1,
@@ -38,6 +39,18 @@ def evaluate(path: Path) -> tuple[dict, int]:
         return {'status': 'blocked', 'inference_claimed': False,
                 'error': 'receipt is not a JSON object'}, 1
     if report.get('status') == 'passed':
+        if python_version:
+            expected = (python_version, platform.system(), platform.machine())
+            actual = (report.get('python_version'), report.get('system'), report.get('machine'))
+            checks = report.get('checks') or {}
+            required = ('external_egress_denied', 'bundled_python', 'integrity', 'scout', 'general', 'deep',
+                        'synthesis', 'transcription', 'embeddings_hybrid_graph', 'git', 'console',
+                        'relocated_launcher', 'relocated_station', 'integrity_after')
+            missing = [name for name in required if not isinstance(checks, dict)
+                       or not isinstance(checks.get(name), dict) or checks[name].get('status') != 'passed']
+            if actual != expected or missing:
+                return dict(report, status='failed', inference_claimed=False,
+                            error=f'Expected runtime {expected}, observed {actual}. Missing passing checks: {missing}'), 1
         return report, 0
     report.setdefault('inference_claimed', False)
     return report, 1
@@ -46,8 +59,9 @@ def evaluate(path: Path) -> tuple[dict, int]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('receipt', type=Path)
+    parser.add_argument('--python-version', help='Require the embedded version, runner platform and all native checks')
     args = parser.parse_args(argv)
-    report, code = evaluate(args.receipt)
+    report, code = evaluate(args.receipt, args.python_version)
     checks = report.get('checks') if isinstance(report, dict) else {}
     summary = {name: (item.get('status') if isinstance(item, dict) else item)
                for name, item in (checks or {}).items()}

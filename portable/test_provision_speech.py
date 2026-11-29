@@ -7,6 +7,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 from portable import provision_speech as speech
@@ -20,6 +21,7 @@ class SpeechProvisioningTests(unittest.TestCase):
             root = Path(directory)
             site = root / 'piper-site'
             site.mkdir()
+            (root / 'onnx-runtime' / 'Library' / 'bin').mkdir(parents=True)
             (site / 'onnxruntime.py').write_text(
                 'seed = None\ndef set_seed(value):\n    global seed\n    seed = value\n')
             (site / 'piper.py').write_text(
@@ -87,7 +89,8 @@ class SpeechProvisioningTests(unittest.TestCase):
                 wheel_name: hashlib.sha256(wheel_bytes).hexdigest()}}}
             with patch.object(speech, "download", side_effect=download), \
                  patch.object(speech, "run", side_effect=run), \
-                 patch.object(speech.subprocess, "check_output", return_value="3.12\n"), \
+                 patch.object(speech.subprocess, "check_output", return_value="3.15.2\n"), \
+                 patch.object(speech, "stage_onnx_runtime", autospec=True) as stage_runtime, \
                  patch.object(speech, "WHEEL_PINS", wheel_pins), \
                  patch.object(speech.platform, "platform", return_value="test native platform"):
                 assets = speech.provision(destination, python)
@@ -105,6 +108,37 @@ class SpeechProvisioningTests(unittest.TestCase):
             report = json.loads((destination / "speech/provenance.json").read_text())
             self.assertEqual(report["omitted_generated_entrypoints"], ["Scripts/piper", "bin/piper"])
             self.assertEqual(len(preflights), 1)
+            stage_runtime.assert_called_once()
+
+    def test_windows_conda_payload_keeps_binding_dll_and_both_notice_locations(self):
+        name = "onnxruntime-1.32.0-fixture"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def download(url, path, expected):
+                with zipfile.ZipFile(path, "w") as pkg:
+                    for section, files in {
+                        "pkg": ["Lib/python/site-packages/onnxruntime/capi/binding.pyd",
+                                "Library/bin/runtime.dll", "Library/include/dev.h", "info/licenses/runtime.txt"],
+                        "info": ["info/licenses/upstream.txt"],
+                    }.items():
+                        raw = io.BytesIO()
+                        with tarfile.open(fileobj=raw, mode="w:zst") as archive:
+                            for filename in files:
+                                member = tarfile.TarInfo(filename)
+                                member.size = 1
+                                archive.addfile(member, io.BytesIO(b"x"))
+                        pkg.writestr(f"{section}-{name}.tar.zst", raw.getvalue())
+                return {"url": url, "sha256": expected}
+            pins = {"win-64": {name + ".conda": {"sha256": "1" * 64, "license": "MIT"}}}
+            with patch.object(speech, "download", side_effect=download), patch.object(speech, "onnx_packages", return_value=pins):
+                receipts = []
+                speech.stage_onnx_runtime(root, root / "speech", "win-64", receipts)
+            staged = root / "speech/onnx-runtime"
+            self.assertTrue((staged / "Lib/python/site-packages/onnxruntime/capi/binding.pyd").is_file())
+            self.assertTrue((staged / "Library/bin/runtime.dll").is_file())
+            self.assertFalse((staged / "Library/include/dev.h").exists())
+            self.assertEqual({p.name for p in (staged / "notices").rglob("*.txt")}, {"runtime.txt", "upstream.txt"})
+            self.assertEqual(receipts[0]["license"], "MIT")
 
 
 if __name__ == "__main__":

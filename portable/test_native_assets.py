@@ -314,6 +314,23 @@ class NativeReceiptGateTests(unittest.TestCase):
             self.assertEqual(report['status'], 'failed')
             self.assertEqual(json.loads(path.read_text())['status'], 'failed')
 
+    def test_hosted_gate_requires_child_version_platform_and_all_checks(self):
+        import platform
+        from portable.check_native_receipt import evaluate
+        checks = {name: {'status': 'passed'} for name in (
+            'external_egress_denied', 'bundled_python', 'integrity', 'scout', 'general', 'deep', 'synthesis',
+            'transcription', 'embeddings_hybrid_graph', 'git', 'console', 'relocated_launcher', 'relocated_station', 'integrity_after')}
+        receipt = dict(status='passed', system=platform.system(), machine=platform.machine(),
+                       python_version='3.15.2', checks=checks)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'receipt.json'
+            path.write_text(json.dumps(receipt))
+            self.assertEqual(evaluate(path, '3.15.2')[1], 0)
+            for alteration in ({'python_version': '3.12.14'}, {'machine': 'wrong-machine'}, {'checks': {}},
+                               {'checks': checks | {'synthesis': {'status': 'failed'}}}):
+                path.write_text(json.dumps(receipt | alteration))
+                self.assertEqual(evaluate(path, '3.15.2')[1], 1)
+
 
 class PrefetchBashTests(unittest.TestCase):
     def test_stage_accepts_matching_cached_pin(self):
