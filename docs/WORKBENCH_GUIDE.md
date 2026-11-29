@@ -96,7 +96,7 @@ Maintenance reports integrity, capability, collection and Motion session health.
 
 ## Repository and distribution workflow
 
-For a hosted source checkout, a normal clone of the existing `edithatogo/aegisarchive` repository suffices after the migration is integrated. No sibling repositories or submodule credentials are required. Until the draft migration and all receiving checks are complete, the hosted default branch remains the standalone Archive project. Module identities are Git tree hashes at the reviewed root commit; they are not independent child commits.
+For a hosted source checkout, a normal clone of the canonical `edithatogo/aegisworkbench` repository (formerly `edithatogo/aegisarchive`) suffices after the migration is integrated. No sibling repositories or submodule credentials are required. The original standalone Archive project is preserved in the Archive module and repository history. Use the current release and acceptance records to determine which workbench revision has been qualified. Module identities are Git tree hashes at the reviewed root commit; they are not independent child commits.
 
 For a prepared source distribution, run:
 

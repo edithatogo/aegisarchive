@@ -35,13 +35,13 @@ This is development-stage software. The core workflows have implemented local pa
 Use a source checkout of this edition with Python 3.15.2 (or a qualified later 3.15 patch) and a modern browser. No Docker, Node.js or database server is required for the core runtime. Python, model weights and optional native providers are not bundled in the source.
 
 ```sh
-git clone https://github.com/edithatogo/aegisarchive.git
-cd aegisarchive
+git clone https://github.com/edithatogo/aegisworkbench.git
+cd aegisworkbench
 python -I -B workbench.py verify
 python -I -B workbench.py doctor
 ```
 
-Use the qualified interpreter for `python`. See the [operating guide](docs/WORKBENCH_GUIDE.md) for portable setup and platform-specific requirements.
+Use the qualified interpreter for `python`. See the [operating guide](docs/WORKBENCH_GUIDE.md) for portable setup and platform-specific requirements. Source distributions do not include the runtime; check [Releases](https://github.com/edithatogo/aegisworkbench/releases) for separately qualified packages when available.
 
 ## Usage
 
@@ -52,13 +52,13 @@ python -I -B workbench.py --data-root ../aegis-demo-data run knowledge -- --coll
 python -I -B workbench.py --data-root ../aegis-demo-data serve --collection demo --session demo-work
 ```
 
-Open the private loopback URL printed in your terminal. Explore search and evidence, the graph, manual task recording and the review queue. The example is synthetic; no live account connection is needed. Stop the local server with Ctrl-C.
+Open the private loopback URL printed in your terminal. Explore search and evidence, the graph, manual task recording and the review queue. Search for `Draft review` or `Project planning`, the two fictional calendar entries. No live account connection is needed. Stop the local server with Ctrl-C.
 
 Prefer the terminal? Run `python -I -B workbench.py --help` or explore the [Archive CLI](modules/aegisarchive/docs/CLI.md) and [console action guide](docs/R8_ACCEPTANCE.md#run-console-actions-from-the-terminal).
 
 ## Development and verification
 
-- [Operating guide](docs/WORKBENCH_GUIDE.md) — setup, examples, commands and limits.
+- [Documentation](docs/README.md) — choose a guide by task or module.
 - [Architecture](docs/ARCHITECTURE.md) — how the four modules fit together.
 - [Standards and providers](docs/STANDARDS_AND_PROVIDERS.md) — formats, reuse and qualification.
 - [Contributing](CONTRIBUTING.md) and [delivery status](conductor/plan.md) — development and verification.
@@ -73,7 +73,7 @@ Read the [security policy](SECURITY.md) for private vulnerability reporting. For
 
 ## Citation
 
-Use [CITATION.cff](CITATION.cff) for the Archive project citation.
+Use [CITATION.cff](CITATION.cff) for the workbench, or the [Archive module citation](modules/aegisarchive/CITATION.cff) when citing the archival engine specifically.
 
 ## Licence and third-party rights
 
