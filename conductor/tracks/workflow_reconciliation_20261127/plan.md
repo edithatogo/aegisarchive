@@ -51,3 +51,4 @@ Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `cod
   - **Verify**: Dispatch the full native workflow for Linux x64, Windows x64 and macOS arm64 on the candidate. Verify each relocated offline receipt, executable version and inference result.
   - **Done when**: All three independently identify Python 3.15 and preserve the full qualification checks.
   - **Do not**: Promote an unsupported binary or change the existing verified bundle while the replacement is incomplete.
+  - **29 November 2026** The pinned Python 3.15.2 standalone probe passed on macOS arm64 and in an isolated Linux x64 container under Rosetta. The pinned BGE model passed offline embedding and retrieval on macOS. The Windows x64 interpreter archive matched its publisher checksum. Full qualification is blocked by Piper's ONNX Runtime dependency across all three targets.

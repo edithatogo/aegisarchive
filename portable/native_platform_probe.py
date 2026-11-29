@@ -31,6 +31,14 @@ ASSETS = {
     ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "e90c1b6419da3bd812dd73bb3de40287a21abf153438147639ec5e20375ea93f"),
 }
 
+CANDIDATE_RELEASE = "20261124"
+CANDIDATE_VERSION = "3.15.2"
+CANDIDATE_ASSETS = {
+    ("Darwin", "arm64"): ("aarch64-apple-darwin", "ca5a25ce351817d7c6fcc7c2f2c327ec28c540f728d2a5c8b4e380ed92c68936"),
+    ("Linux", "x86_64"): ("x86_64-unknown-linux-gnu", "9fbcb18c390909c3f30542d097a14443bee7a5c678d4b06b5b63cc7a9af624d3"),
+    ("Windows", "AMD64"): ("x86_64-pc-windows-msvc", "7e46b25f73bda26d6e9f4b711e2a51bb7fcd0f6798d76ba07d37655e308c3346"),
+}
+
 
 def child(report: Path) -> None:
     """Run only with bundled Python inside an OS network restriction."""
@@ -57,21 +65,40 @@ def child(report: Path) -> None:
         commands.append({"script": script, "returncode": result.returncode, "stdout": result.stdout})
     report.write_text(json.dumps({"scope": "standalone Python, SQLite FTS5 and CLI help only; not full intelligence suite",
                                  "platform": platform.platform(), "executable": str(executable),
-                                 "version": sys.version, "python_prefix": sys.prefix,
+                                 "system": platform.system(), "machine": platform.machine(),
+                                 "version": sys.version, "python_version": platform.python_version(),
+                                 "python_prefix": sys.prefix,
                                  "path": os.environ.get("PATH"), "external_egress_denied": network_error,
                                  "sqlite": sqlite3.sqlite_version, "commands": commands}, indent=2) + "\n")
+
+
+def check_runtime_identity(evidence: dict, version: str, system: str, machine: str) -> None:
+    for field, expected in {"python_version": version, "system": system, "machine": machine}.items():
+        observed = evidence.get(field)
+        if observed != expected:
+            raise RuntimeError(f"Relocated probe {field} expected {expected!r}, observed {observed!r}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("platform-probe.json"))
+    parser.add_argument("--python-version", choices=(VERSION, CANDIDATE_VERSION), default=VERSION,
+                        help="Pinned standalone Python version to probe (default: %(default)s)")
     parser.add_argument("--child", action="store_true")
     args = parser.parse_args()
     if args.child:
         child(args.output)
         return
-    target, expected = ASSETS[(platform.system(), platform.machine())]
-    url = f"https://github.com/astral-sh/python-build-standalone/releases/download/{RELEASE}/cpython-{VERSION}%2B{RELEASE}-{target}-install_only.tar.gz"
+    system, machine = platform.system(), platform.machine()
+    version = args.python_version
+    release, assets = (CANDIDATE_RELEASE, CANDIDATE_ASSETS) if version == CANDIDATE_VERSION else (RELEASE, ASSETS)
+    if (system, machine) not in assets:
+        parser.error(f"No pinned Python {version} for {system} {machine}")
+    target, expected = assets[(system, machine)]
+    url = (
+        f"https://github.com/astral-sh/python-build-standalone/releases/download/{release}/"
+        f"cpython-{version}%2B{release}-{target}-install_only.tar.gz"
+    )
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="aegis native probe ") as workspace:
@@ -101,10 +128,10 @@ def main() -> None:
             if key.startswith("PYTHON"):
                 environment.pop(key)
         environment["PATH"] = str(work / "no-host-programs")
-        if platform.system() == "Darwin":
+        if system == "Darwin":
             restriction = "sandbox-exec deny network*"
             subprocess.run(["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)", *command], env=environment, check=True, timeout=300)
-        elif platform.system() == "Linux":
+        elif system == "Linux":
             restriction = "unshare network namespace"
             subprocess.run(["/usr/bin/sudo", "/usr/bin/unshare", "--net", "--", "/usr/bin/env", "PATH=" + environment["PATH"], *command], env=environment, check=True, timeout=300)
         else:
@@ -134,7 +161,9 @@ def main() -> None:
             powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
             subprocess.run([str(powershell), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], env=environment, check=True, timeout=300)
         evidence = json.loads(report.read_text())
+        check_runtime_identity(evidence, version, system, machine)
         evidence.update({"source": url, "source_sha256": actual, "restriction": restriction,
+                         "target": target,
                          "relocated_from": str(original), "relocated_to": str(relocated)})
         output.write_text(json.dumps(evidence, indent=2) + "\n")
         print(json.dumps({"passed": True, "output": str(output), "target": target}))

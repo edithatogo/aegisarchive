@@ -7,6 +7,7 @@ import unittest
 
 from portable.provision_models import audit_cache, load_lock, main, source_inventory
 from portable import provision_native as native
+from portable.native_platform_probe import check_runtime_identity
 
 
 class NativeAssetAuditTests(unittest.TestCase):
@@ -263,6 +264,17 @@ class NativeAssetAuditTests(unittest.TestCase):
             self.assertEqual(removed, ['runtime/python/__pycache__/x.cpython-312.pyc'])
             self.assertFalse(cache.exists())
             self.assertTrue((root / 'app' / 'keep.py').is_file())
+
+
+class NativePlatformProbeTests(unittest.TestCase):
+    def test_probe_rejects_missing_or_mismatched_runtime_identity(self):
+        identity = {"python_version": "3.15.2", "system": "Darwin", "machine": "arm64"}
+        check_runtime_identity(identity, "3.15.2", "Darwin", "arm64")
+        for key, wrong in (("python_version", "3.12.14"), ("system", "Linux"), ("machine", "x86_64")):
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, key):
+                check_runtime_identity(identity | {key: wrong}, "3.15.2", "Darwin", "arm64")
+        with self.assertRaisesRegex(RuntimeError, "python_version"):
+            check_runtime_identity({}, "3.15.2", "Darwin", "arm64")
 
 
 class NativeReceiptGateTests(unittest.TestCase):
