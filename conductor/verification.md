@@ -205,3 +205,28 @@ The root workflow audit disabled checkout credential persistence after
 [alert 25](https://github.com/edithatogo/aegisworkbench/security/code-scanning/25).
 The pinned action, permissions and job name are unchanged. The isolated
 workflow scan went from one result to zero with ignores disabled.
+
+## Issue 108 merge verification
+
+PR #114 passed all 14 required checks on
+`835deb1e2d89b8745e4f7fe4201898f3d15643c0` and merged at
+`487b3eda7d9202eec3db552230309f8c4a55daf1` with the same tree. Both
+merge parents, the exact R11 commit and the five original heads were
+verified. Ruleset `22326769` retained its 14 required checks.
+[Merge and checks](https://github.com/edithatogo/aegisworkbench/pull/114)
+
+The module, browser and measured-mirroring matrices passed on the receiving
+head. Code scanning reported zero findings for the PR. The hosted Windows
+standard-user receipt verified a medium-integrity token and both launchers.
+Two builds of the Windows USB package from the same pinned Python 3.15.2
+archive verified 132 immutable files and produced the same archive digest
+`2a95693534369f7556944fad63ec3749714865ebe6ea62670917f2cd86809bed`.
+[Module acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46263430457)
+· [Browser acceptance](https://github.com/edithatogo/aegisworkbench/actions/runs/46263430456)
+· [Measured mirroring](https://github.com/edithatogo/aegisworkbench/actions/runs/46263430494)
+· [Windows standard user](https://github.com/edithatogo/aegisworkbench/actions/runs/46263621144)
+
+The receiving Mac full-native attempt reached the Deep model's 300-second
+deadline while the other 13 checks passed. A Mac-only retry was dispatched
+on the identical merged source tree. This is separate from the three-OS
+module and browser checks. [Mac native retry](https://github.com/edithatogo/aegisworkbench/actions/runs/46264249484)
