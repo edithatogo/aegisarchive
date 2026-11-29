@@ -1,4 +1,5 @@
 """Known-answer recording, conformance and provider-boundary cases."""
+from contextlib import closing
 import copy
 import json
 from pathlib import Path
@@ -63,7 +64,7 @@ class Recording(unittest.TestCase):
                 self.assertEqual(rep['tasks'][0]['waiting_seconds'], seconds)
             health=call('health-session','study')
             self.assertEqual((health['ok'],health['revisions'],health['head']), (True,3,r3['revision']))
-            with sqlite3.connect(root/'motion-sessions'/'study.sqlite3') as db:
+            with closing(sqlite3.connect(root/'motion-sessions'/'study.sqlite3')) as db, db:
                 self.assertEqual(db.execute('select count(*) from revisions').fetchone()[0],3)
                 db.execute("update revisions set document='{}' where revision=?",(r2['revision'],))
             call('health-session','study',expected=2)
