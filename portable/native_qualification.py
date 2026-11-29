@@ -54,7 +54,8 @@ def main():
     parser.add_argument('receipt', type=Path)
     args = parser.parse_args()
     bundle = args.bundle.resolve(strict=True)
-    report = {'platform': platform.platform(), 'machine': platform.machine(),
+    report = {'platform': platform.platform(), 'system': platform.system(), 'machine': platform.machine(),
+              'python_version': platform.python_version(),
               'python': sys.executable, 'bundle': str(bundle), 'checks': {}, 'status': 'running'}
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
 
@@ -109,7 +110,20 @@ def main():
                 return {'generated_output': output[-2000:]}
             record(tier, generate)
         text = 'The archive is available offline. All evidence is stored locally.'
-        record('synthesis', lambda: str(tools.speak(text, data / 'speech.wav', seed=42)))
+        def synthesize():
+            hashes = []
+            for filename, seed in (('speech.wav', 42), ('repeat.wav', 42), ('alternate.wav', 43)):
+                output = tools.speak(text, data / filename, seed=seed)
+                with wave.open(str(output), 'rb') as wav:
+                    frames = wav.getnframes()
+                    pcm = wav.readframes(frames + 1)
+                    if (wav.getnchannels(), wav.getsampwidth()) != (1, 2) or not any(pcm) or len(pcm) != frames * 2:
+                        raise ValueError('Expected finalized, nonempty mono PCM16 speech')
+                    hashes.append(hashlib.sha256(pcm).hexdigest())
+            if hashes[0] != hashes[1] or hashes[0] == hashes[2]:
+                raise ValueError('Piper failed the fresh-process seed controls: ' + repr(hashes))
+            return {'seeds': [42, 42, 43], 'pcm_sha256': hashes}
+        record('synthesis', synthesize)
         def transcribe():
             resample(data / 'speech.wav', data / 'speech16.wav')
             output = tools.transcribe(data / 'speech16.wav')
