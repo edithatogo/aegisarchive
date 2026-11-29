@@ -257,3 +257,9 @@ server shutdown after it responds.
 A recording-start callback can precede the first usable window frame. Wait for a frame before attaching the writer and read duration from the finalized media. Verify the saved case through both the CLI and the native review action, since successful MP4 decoding does not exercise the native player handoff.
 
 - 2026-11-29 — `aegis_desktop_study_20261127`. Inventory saved-report and station-status controls alongside capture. Check actual media duration at finalization so a case's time bounds cannot misrepresent the file.
+
+## 2026-11-29 — module_composition_20261128
+
+The Archive CLI fixtures timed out on macOS while the production station's
+numeric-loopback check passed. Reuse the production server in station fixtures
+and deny reverse DNS in the targeted regression.

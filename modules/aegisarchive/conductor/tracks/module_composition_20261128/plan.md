@@ -1,6 +1,6 @@
 # Implementation plan
 
-## Status: IN PROGRESS
+## Status: COMPLETED (29 November 2026)
 
 Owner: /root. Initial implementation: /root/repo_boundary_review. Branch: codex/aegis-module-composition-20261128. Parent coordinates publication.
 
@@ -253,7 +253,8 @@ These checks establish the storage and process contracts on the recorded test ru
   - **Done when**: An unchanged assembled package starts with --verify; tampered/missing immutable files and missing/empty manifests refuse before serving. Recorded source-checkout verification still uses the legacy checksum contract and refuses an empty template. Baseline and independent review outcomes are explicit.
   - **Do not**: Relax hashes, HTTP controls, source provenance or hosted gates; modify another track, native versions or workflows; perform a push or merge.
 
-- [ ] T4 Receive independent review and hosted acceptance. (AC4)
+- [x] T4 Receive independent review and hosted acceptance. (AC4)
+  - All 14 required checks passed on `835deb1e2d89b8745e4f7fe4201898f3d15643c0`. Independent findings were repaired and reviewed. PR #114 merged at `487b3eda7d9202eec3db552230309f8c4a55daf1`.
   - **Files**: This track's plan, metadata and evidence only.
   - **Change**: Parent records exact-head reviewer findings, required checks and integration disposition.
   - **Verify**: Read the published commit's required checks and independent review evidence; distinguish hosted runner acceptance from target-account acceptance.
