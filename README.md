@@ -65,6 +65,9 @@ Installing via `pipx install git+https://github.com/edithatogo/aegisarchive` pro
 
 ### Command Line Interface (CLI)
 
+See the [Aegis command-line guide](docs/CLI.md) for the Archive console,
+saved reports and replay, and the macOS Study interface.
+
 For headless servers, scheduled cron jobs, or containerized environments:
 
 ```bash

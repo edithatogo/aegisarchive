@@ -201,7 +201,14 @@
       catch (_) { return null; }
     };
     const coverage = JSON.parse(JSON.stringify(results.coverage || {}));
-    for (const item of coverage.resources || []) item.url = safeURL(item.url);
+    for (const item of coverage.resources || []) {
+      item.url = safeURL(item.url);
+      for (const key of ['parentUrl', 'redirect_to']) if (item[key] != null) item[key] = safeURL(item[key]);
+    }
+    for (const edge of coverage.link_edges || []) {
+      edge.source = safeURL(edge.source);
+      edge.target = safeURL(edge.target);
+    }
     for (const item of coverage.limitations || []) if (item.source) item.source = safeURL(item.source);
     const events = (results.auditLedger || []).map((item, index) => ({
       sequence: index + 1, timestamp: item.timestamp, url: safeURL(item.url),

@@ -84,22 +84,7 @@ def handle_tool_call(tool_name, arguments):
             if tool_name == 'job_status': return store.status(arguments.get('run_id', ''))
             return store.transition(arguments.get('run_id', ''), arguments.get('state', ''), arguments.get('event', ''))
         finally: store.close()
-    if tool_name == "job_start":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.start(arguments.get("spec", {}), arguments.get("run_id"))
-        finally: store.close()
-    elif tool_name == "job_status":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.status(arguments.get("run_id", ""))
-        finally: store.close()
-    elif tool_name == "job_transition":
-        if JobStore is None: return {"error": "job store unavailable"}
-        store = JobStore(os.path.join(REPO_ROOT, "archive", "jobs.sqlite"))
-        try: return store.transition(arguments.get("run_id", ""), arguments.get("state", ""), arguments.get("event", ""))
-        finally: store.close()
-    elif tool_name == "list_profiles":
+    if tool_name == "list_profiles":
         return {"profiles": list_profiles()}
 
     elif tool_name == "search_archive":
