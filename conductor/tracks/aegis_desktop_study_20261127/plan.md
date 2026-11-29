@@ -16,7 +16,7 @@ The Study track is owned by codex-study. Source scope covers `optional/study/`, 
   - **Done when**: The app builds with its declared SDK requirements and the timing path remains available independently of clip state.
   - **Do not**: Add background login items, change screen permissions, sample keyboard input or capture microphone audio.
 
-- [x] T3 Document and verify the synthetic workflow. *(AC3)*
+- [x] T3 Document and verify the synthetic workflow. *(AC3)* — commit 456a4ab
   - **Files**: `CONTEXT.md`, `conductor/product.md`, `conductor/tech-stack.md`, `optional/study/README.md`, `optional/study/fixtures/check_report.py`, `optional/study/fixtures/input.csv`, `optional/study/fixtures/expected.csv`, `optional/study/fixtures/verify.sh`.
   - **Change**: Introduce Archive and Study in the platform context. Document local build, timing, window selection and review. Include a deterministic standard-library CLI that reads fictional expected and observed values and outputs the rows' review status. Include the exact expected output and a negative case.
   - **Verify**: `sh optional/study/fixtures/verify.sh`. Expected exit code 0.

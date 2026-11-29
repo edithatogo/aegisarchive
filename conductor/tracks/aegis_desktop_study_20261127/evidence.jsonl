@@ -9,3 +9,4 @@
 {"ts": "2026-11-29T08:58:16Z", "kind": "task_started", "task": "T3", "actor": "codex-study", "summary": "Start T3 in the approved Study worktree."}
 {"ts": "2026-11-29T08:59:47Z", "kind": "task_verified", "task": "T3", "actor": "codex-study", "summary": "Python 3.15.2 compiled the optional check and sh fixtures/verify.sh reproduced the saved report byte-for-byte. The malformed fixture exited 2 and wrote zero report bytes. Leak check passed and the documentation audit found 0 mismatches across 7 existing claims. Archive baseline reused from T1."}
 {"ts": "2026-11-29T08:59:47Z", "kind": "task_completed", "task": "T3", "actor": "codex-study", "summary": "Documented both Aegis modules and supplied a repeatable local automation fixture."}
+{"ts": "2026-11-29T09:00:00Z", "kind": "task_started", "task": "T4", "actor": "codex-study", "summary": "Start T4 in the approved Study worktree."}
