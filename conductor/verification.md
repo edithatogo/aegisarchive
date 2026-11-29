@@ -110,3 +110,30 @@ The owner expressly requested exact migration publication, owner coordination, w
 - #109: exact head `4b58bef89910c73a9e136c0eb3cfd02cff4b5afe`; [run](https://github.com/edithatogo/aegisarchive/actions/runs/46215355416) passed three native provider jobs. Dapane 79 native tests and valuation 150.00; Kairos two replays matched order [1,2,4,3] and summary hash `1d53b73b244a84de`. Pinned BGE (Q8 GGUF) on the eight fictional holdouts: recall@3 0.9375, MRR 1.0, nearest-label accuracy 1.0, median 9.91 ms. Scout (Q4_K_M GGUF) executed six generation requests with 0/6 exact matches; raw answers not retained (only hashes), so no diagnosis or promotion. No neural cross-encoder, generated-code execution, real-source evaluation or agent sandbox qualification. All fourteen required check contexts succeeded on #109's provider-only Archive head, not the imported monorepo.
 
 Authenticated exact-history transport remains unavailable here. Do not claim the migration is published, protected receiving-head CI ran, the other owners have acknowledged the handoff, or that managed-device/native agent acceptance is complete.
+
+## Local R11 intake after the privacy merge
+
+The R11 Git bundle downloaded from the producing ChatGPT conversation matched
+SHA-256 `a1668902fb954c9cdd3a871522f6ab8af75789cca46d4b890b207e7efda96eef`.
+Git verified commit `e09d437680e8e8c5843b6b10429eb9f8b5415cd3`, all five
+original heads and four initial import trees, 396 reachable commits and zero
+gitlinks. The redacted Gitleaks scan reported zero findings in the incoming history.
+
+Local receiving commit `e861615e5671f3aaf313318580368e9e52015d77` has R11 and
+main `46b642cd0b9c0d459f3f09292e02994c356d67e2` as parents. It carries the
+merged privacy pin from PR #105 and the archived workflow receipts into the
+relocated Archive module. The root staged checks reuse the exact configuration
+from main. A trailing blank line was removed from the inactive nested workflow copy.
+
+Local macOS Python 3.15.2 with a physical temporary directory passed 29
+Knowledge, 10 Motion, 11 Forge and 24 Workbench tests. The receiving Archive
+baseline passed 395 Python tests with 12 capability skips, 19 station tests
+and 96 Node tests on Node 26.13.1. Profile, identifier, CLI help and workflow
+lint checks passed. The first macOS run used the default temporary-directory
+alias and exposed path assertion and strict symlink checks. The rerun
+selected the physical path without changing the source guards.
+
+The original publication gate names the earlier main revision. This intake
+is local. The receiving workflow still needs the Python 3.15 Atheris
+qualification, related PR reconciliation and its own GitHub and native
+acceptance.
