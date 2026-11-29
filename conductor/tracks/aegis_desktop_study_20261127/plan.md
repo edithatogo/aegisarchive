@@ -25,7 +25,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: The fictional exercise reproduces the reference report and a user can repeat the timed workflow using the saved guide.
   - **Do not**: Change Archive packaging or use real source data for the exercise.
 
-- [x] T4 Verify native timing and review. *(AC2, AC4)*
+- [x] T4 Verify native timing and review. *(AC2, AC4)* — commit 09e0d3c
   - **Files**: This plan and the track evidence record.
   - **Change**: Use the recorded app bundle and an isolated data directory to exercise timing, pause and corrected labels against an independent clock. Continue export and selected-window qualification in T7 with the supported command path.
   - **Verify**: Read back the native case after starting, pausing, resuming, stopping and correcting it in macOS. Compare persisted timing boundaries against an independent process clock.
