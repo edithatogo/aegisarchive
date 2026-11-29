@@ -9,6 +9,10 @@
 
 Archive uses the browser and Python standard library. Study uses its own native application, local case files and CSV export.
 
+## Command-line access
+
+Each functional UI operation has a documented command with machine-readable input and output. A change to an operation includes verification through its CLI entry point using the same data and guards. [Aegis CLI guide](docs/CLI.md)
+
 ## Component Map
 
 * **`web/`**: Zero-install client-side web application.

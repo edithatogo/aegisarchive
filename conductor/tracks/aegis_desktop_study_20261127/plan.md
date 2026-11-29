@@ -40,7 +40,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: The scripted agent demonstrates case lifecycle, pause, corrections, repeated cases, workflow export, one-shot readback and clear error outcomes.
   - **Do not**: Prompt for global permission, use accessibility automation as a CLI implementation, or add a network listener.
 
-- [ ] T6 Expose Archive capture and replay tasks through the CLI. *(AC6)*
+- [x] T6 Expose Archive capture and replay tasks through the CLI. *(AC6)*
   - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`, `CONTEXT.md`.
   - **Change**: Expose the same browser console crawler, native archive storage, recovery and offline WARC reader through explicit CLI commands. Use the existing loopback launch command and native capture authentication for the desktop-equivalent route. Document the existing standard-library and optional rendered-capture commands.
   - **Verify**: `node --test tests/js/archive_console.test.js` and `node optional/browser_capture/archive_console.js --help`. Expected exit code 0.
