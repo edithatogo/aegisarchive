@@ -33,7 +33,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Do not**: Change persistent OS permission settings or record unrelated desktop content.
   - **Evidence**: macOS 27.2.1 arm64 saved 32,073 ms within the independently bracketed 32,009–32,121 ms. The three intervals partitioned the case and the 30,727 ms pause held no app observations. Correction and original label were both present. A separate run overran after a tool interruption, was stopped, and its timing-only fixture removed. The export dialog was cancelled before a save. T7 retains the remaining video and export acceptance.
 
-- [ ] T5 Expose the Study CLI. *(AC5)*
+- [x] T5 Expose the Study CLI. *(AC5)*
   - **Files**: `optional/study/Sources/AegisStudy/StudyApp.swift`, `StudyController.swift`, `WindowRecorder.swift`, `StudyCLI.swift` in the same source directory, `optional/study/README.md`, `optional/study/fixtures/verify_cli.py`.
   - **Change**: Add documented one-shot and persistent standard-input command modes to the same built executable. Reuse the timing, editing, storage, CSV and recorder paths. Use exact window and owner IDs under an existing macOS screen permission. Stream correlated replies and stop on EOF.
   - **Verify**: `sh optional/study/build-app.sh` and run `.venv/bin/python optional/study/fixtures/verify_cli.py <built app executable>`. Expected exit code 0 and no GUI interaction.

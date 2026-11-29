@@ -7,7 +7,7 @@ import StudyCore
 @MainActor
 @Observable
 final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegate {
-    enum Phase {
+    enum Phase: String {
         case idle, choosing, starting, recording, finishing
 
         var title: String {
@@ -73,6 +73,14 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         picker.add(selected)
         picker.isActive = true
         picker.present(using: .window)
+    }
+
+    func record(window: SCWindow, caseID: UUID, clipID: UUID, url: URL) {
+        guard phase == .idle else { return }
+        capture = Capture(caseID: caseID, id: clipID, url: url)
+        notice = nil
+        phase = .choosing
+        begin(filter: SCContentFilter(desktopIndependentWindow: window), id: clipID)
     }
 
     func stop(at cutoffMS: Int64) {
@@ -244,9 +252,11 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
     private func finish(_ message: String, keepFile: Bool = false) {
         deadline?.cancel()
         deadline = nil
-        let picker = SCContentSharingPicker.shared
-        if let selection { picker.remove(selection) }
-        picker.isActive = false
+        if let selection {
+            let picker = SCContentSharingPicker.shared
+            picker.remove(selection)
+            picker.isActive = false
+        }
         selection = nil
         if let capture, !keepFile {
             if let output = capture.output { try? capture.stream?.removeRecordingOutput(output) }

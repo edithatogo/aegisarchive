@@ -13,6 +13,48 @@ open "$aegis_study_app"
 
 The build produces a locally signed app under `optional/study/build/`. Each build creates its own bundle. The script uses SwiftPM's native backend because the default SwiftBuild backend failed to initialise with the pilot's Command Line Tools.
 
+## Command-line interface
+
+The same binary can run without opening a window. Close a Study instance that already has the chosen data folder open, or choose a separate directory. Use `--request` for one command or keep a `--stdio` process open for a live case.
+
+```sh
+aegis_study_cli="$aegis_study_app/Contents/MacOS/AegisStudy"
+"$aegis_study_cli" --cli --help
+"$aegis_study_cli" --cli --request '{"command":"cases","workflow":"CSV exception exercise"}'
+"$aegis_study_cli" --cli --data-directory "$aegis_study_data" --stdio
+```
+
+Send one UTF-8 JSON object per line. Replies have `ok` and echo a supplied string `id`. On failure, `error.code` and `error.message` explain the outcome. Live commands respond with `status`, including `state`, `case_id`, `elapsed_ms` and `clip_state`. The one-shot command exits 0 on success, 1 for a command error and 64 for invalid invocation.
+
+| Command | Fields and result |
+| --- | --- |
+| `help`, `status` | Return available command names or live status and save notices. |
+| `start` | `workflow`, `label`, `category`. Opens a local case. |
+| `mark` | `label`, `category`. Ends the previous interval and begins the new one. |
+| `pause`, `resume` | Marks an observation gap. Resume can take both `label` and `category`. |
+| `stop`, `retry-save` | Finalizes the case or retries a failed checkpoint. Stop returns the saved `record`. |
+| `cases` | Optionally filter by `workflow`. Returns case IDs and category totals. |
+| `case` | `case_id`. Returns the full `record` with observed and corrected intervals. |
+| `edit` | `case_id`, `start_ms`, `label`, `category`. Returns the updated record. |
+| `export` | `workflow`. Returns `csv` or writes a new file at the absolute `output` path. |
+| `windows` | `owner_bundle_id`. Returns currently visible windows from that application. |
+| `record`, `stop-clip` | Select a current `owner_bundle_id` and `window_id`. Stop returns the case with its finalized clip. |
+| `clips` | `case_id`. Returns each clip's session offsets and local media path. |
+| `quit` | Finalizes any live case and exits. Closing stdin also ends the current case. |
+
+Use `work`, `wait`, `interruption` or `unobserved` for `category`. JSON record dates are Unix milliseconds. In an open `--stdio` process, a typical sequence is:
+
+```json
+{"id":"1","command":"start","workflow":"CSV exception exercise","label":"Import","category":"work"}
+{"id":"2","command":"mark","label":"Compare values","category":"work"}
+{"id":"3","command":"pause"}
+{"id":"4","command":"resume","label":"Review","category":"work"}
+{"id":"5","command":"stop"}
+{"id":"6","command":"export","workflow":"CSV exception exercise"}
+```
+
+CLI recording uses existing macOS Screen Recording permission for the invoking process. `windows` and `record` return `screen_permission_required` when that permission is missing. After permission is granted by the operator, use the returned window ID and its owner together. The CLI rechecks the pair before recording and stops the clip when timing pauses.
+
 ## Record a case
 
 1. Enter a workflow name, a step and a category. Select **Start case**. The timer and menu bar indicator show the case is active. Study records foreground app names and identifiers while timing.

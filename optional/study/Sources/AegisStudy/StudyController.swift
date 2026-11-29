@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import ScreenCaptureKit
 import StudyCore
 import UniformTypeIdentifiers
 
@@ -119,6 +120,13 @@ final class StudyController {
     }
 
     func stopClip() { recorder.stop(at: elapsedMS) }
+
+    func recordWindow(_ window: SCWindow) {
+        guard let store, let current, current.state == .timing else { return }
+        let id = UUID()
+        let path = store.clipURL(caseID: current.id, clipID: id)
+        recorder.record(window: window, caseID: current.id, clipID: id, url: path)
+    }
 
     func updateInterval(caseID: UUID, startMS: Int64, kind: ActivityKind, label: String) -> Bool {
         guard let store, let index = cases.firstIndex(where: { $0.id == caseID }) else { return false }

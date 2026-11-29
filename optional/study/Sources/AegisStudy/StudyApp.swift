@@ -2,6 +2,18 @@ import AppKit
 import SwiftUI
 
 @main
+struct StudyEntryPoint {
+    @MainActor
+    static func main() {
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if arguments.first == "--cli" {
+            StudyCLI.run(Array(arguments.dropFirst()))
+        } else {
+            StudyApp.main()
+        }
+    }
+}
+
 struct StudyApp: App {
     @ViewState private var controller = StudyController(arguments: CommandLine.arguments)
     @NSApplicationDelegateAdaptor private var delegate: StudyAppDelegate
