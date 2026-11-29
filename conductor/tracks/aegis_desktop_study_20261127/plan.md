@@ -2,6 +2,8 @@
 
 The Study track is owned by codex-study. Source scope covers `optional/study/`, the platform context and this track's registry entries. Native scope covers the locally built Study bundle and a disposable synthetic session. The next operation is to qualify the time model.
 
+The same chat owns documented CLI parity for Study and Archive following the user's expanded request. Archive scope covers the optional console adapter, its local fixture and CLI documentation. Native scope covers the existing disposable Study case and a synthetic window. The next operation is the Study CLI, followed by Archive console and offline replay verification.
+
 - [x] T1 Implement and verify the Study session format. *(AC1)* — commit b22babe
   - **Files**: `optional/study/.gitignore`, `optional/study/Package.swift`, `optional/study/Sources/StudyCore/StudySession.swift`, `optional/study/Sources/StudyCore/StudyStore.swift`, `optional/study/Tests/StudyChecks/main.swift`.
   - **Change**: Define a macOS 15 Swift package exposing StudyCore and its command-line checks. Use monotonic millisecond offsets, UTC at case start, participant classifications, pause gaps, application observations and selected-window clip references. Store JSON atomically per UUID with exclusive access to the local store and export UTF-8 activity CSV preserving observed and reviewed classifications. Recover interrupted cases through the last saved observation.
@@ -23,9 +25,31 @@ The Study track is owned by codex-study. Source scope covers `optional/study/`, 
   - **Done when**: The fictional exercise reproduces the reference report and a user can repeat the timed workflow using the saved guide.
   - **Do not**: Change Archive packaging or use real source data for the exercise.
 
-- [ ] T4 Verify the native pilot. *(AC2, AC4)*
+- [x] T4 Verify native timing and review. *(AC2, AC4)*
   - **Files**: This plan and the track evidence record.
-  - **Change**: Use the recorded app bundle and an isolated local data directory. Exercise timing, pause, app switches, corrected labels and CSV against an independent clock. Exercise picker cancellation and explicit selected-window recording with a synthetic window where native permission and UI are available.
-  - **Verify**: Run the native exercise in the Study guide and read back committed case intervals, CSV and any clip. Expected findings are recorded against AC2 and AC4 with the exact OS/build and any blocked permission outcome.
-  - **Done when**: Timing reconciles with the independent clock and cancellation or denial leaves timing usable. For a successful video case, compare the media range to the case, verify sound is absent and reopen the clip.
+  - **Change**: Use the recorded app bundle and an isolated data directory to exercise timing, pause and corrected labels against an independent clock. Continue export and selected-window qualification in T7 with the supported command path.
+  - **Verify**: Read back the native case after starting, pausing, resuming, stopping and correcting it in macOS. Compare persisted timing boundaries against an independent process clock.
+  - **Done when**: Timing reconciles with the independent clock, app observations exclude the paused range, and the original label is preserved with its correction.
   - **Do not**: Change persistent OS permission settings or record unrelated desktop content.
+  - **Evidence**: macOS 27.2.1 arm64 saved 32,073 ms within the independently bracketed 32,009–32,121 ms. The three intervals partitioned the case and the 30,727 ms pause held no app observations. Correction and original label were both present. A separate run overran after a tool interruption, was stopped, and its timing-only fixture removed. The export dialog was cancelled before a save. T7 retains the remaining video and export acceptance.
+
+- [ ] T5 Expose the Study CLI. *(AC5)*
+  - **Files**: `optional/study/Sources/AegisStudy/StudyApp.swift`, `StudyController.swift`, `WindowRecorder.swift`, `StudyCLI.swift` in the same source directory, `optional/study/README.md`, `optional/study/fixtures/verify_cli.py`.
+  - **Change**: Add documented one-shot and persistent standard-input command modes to the same built executable. Reuse the timing, editing, storage, CSV and recorder paths. Use exact window and owner IDs under an existing macOS screen permission. Stream correlated replies and stop on EOF.
+  - **Verify**: `sh optional/study/build-app.sh` and run `.venv/bin/python optional/study/fixtures/verify_cli.py <built app executable>`. Expected exit code 0 and no GUI interaction.
+  - **Done when**: The scripted agent demonstrates case lifecycle, pause, corrections, repeated cases, workflow export, one-shot readback and clear error outcomes.
+  - **Do not**: Prompt for global permission, use accessibility automation as a CLI implementation, or add a network listener.
+
+- [ ] T6 Expose Archive capture and replay tasks through the CLI. *(AC6)*
+  - **Files**: `optional/browser_capture/archive_console.js`, `tests/js/archive_console.test.js`, `docs/CLI.md`, `CONTEXT.md`.
+  - **Change**: Expose the same browser console crawler, native archive storage, recovery and offline WARC reader through explicit CLI commands. Use the existing loopback launch command and native capture authentication for the desktop-equivalent route. Document the existing standard-library and optional rendered-capture commands.
+  - **Verify**: `node --test tests/js/archive_console.test.js` and `node optional/browser_capture/archive_console.js --help`. Expected exit code 0.
+  - **Done when**: A local fixture proves command access to capture status, pause or resume, durable output, diagnostic/coverage data and saved-record retrieval. Document the exact interface and prerequisites.
+  - **Do not**: Modify station authentication or acquisition pacing, add an automatic browser launch, or evaluate archived content.
+
+- [ ] T7 Verify CLI coverage and remaining native acceptance. *(AC2, AC5, AC6)*
+  - **Files**: This plan and the track evidence record.
+  - **Change**: Exercise the implemented command routes against fictional data, verify output and test a short silent clip of the synthetic window where the process has existing permission. Distinguish native permission outcomes and platform-owned UI from Aegis application commands.
+  - **Verify**: Read back all shell test outputs and any finalized clip with independent media track metadata. Record a missing permission or unavailable route precisely.
+  - **Done when**: Every documented domain operation is mapped to a verified CLI entry point and the tested native capture outcomes are recorded.
+  - **Do not**: Change OS permissions or capture unrelated windows.
