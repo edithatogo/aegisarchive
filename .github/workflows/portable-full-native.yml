@@ -15,6 +15,10 @@ permissions:
 concurrency:
   group: portable-full-native-${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform }}
   cancel-in-progress: true
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
 jobs:
   native:
     strategy:
@@ -64,7 +68,7 @@ jobs:
         with:
           name: full-native-${{ matrix.os }}
           path: |
-            artifacts/full-native/*
+            modules/aegisarchive/artifacts/full-native/*
             ${{ runner.temp }}/aegis-full-native/*.log
             ${{ runner.temp }}/aegis-full-native/speech/*.log
           if-no-files-found: warn

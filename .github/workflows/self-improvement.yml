@@ -12,6 +12,10 @@ concurrency:
   group: self-improvement
   cancel-in-progress: false
 
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
 jobs:
   audit:
     name: Claims & Track Health Audit
@@ -64,8 +68,8 @@ jobs:
         with:
           name: self-improvement-${{ github.sha }}
           path: |
-            self-improvement.md
-            baseline.txt
+            modules/aegisarchive/self-improvement.md
+            modules/aegisarchive/baseline.txt
           if-no-files-found: error
           retention-days: 30
       - name: Require baseline success

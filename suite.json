@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": "aegis-workbench",
+  "description": "Local evidence, process understanding and explicit automation through reusable modules.",
+  "core_python": ">=3.15.2,<3.16",
+  "archive_runtime_requirement": ">=3.15.2,<3.16",
+  "modules": {
+    "archive": {
+      "path": "modules/aegisarchive",
+      "entrypoint": "cli/launch.py",
+      "role": "capture, provenance, extraction, hybrid retrieval, local models"
+    },
+    "knowledge": {
+      "path": "modules/aegis-knowledge",
+      "entrypoint": "knowledge.py",
+      "role": "files, local mail/calendar exports, transactional FTS5, sourced graph, reviewed withdrawal and organisation proposals"
+    },
+    "motion": {
+      "path": "modules/aegis-motion",
+      "entrypoint": "motion.py",
+      "role": "revisioned observations, semantic steps, typed objects, XES/OCEL, reviewed sequence comparison and descriptive evidence; source-bound Mailweft and Rust4PM type-count receiving"
+    },
+    "forge": {
+      "path": "modules/aegis-forge",
+      "entrypoint": "forge.py",
+      "role": "portable tool preparation, detached workspaces, reviewed provider and ordered command plans, timed receipt exchange and health"
+    }
+  },
+  "standards": {
+    "archive": [
+      "WARC 1.1",
+      "CDX-11"
+    ],
+    "events": [
+      "XES",
+      "OCEL 2.0",
+      "CloudEvents 1.0 envelope"
+    ],
+    "interfaces": [
+      "JSON Schema 2020-12",
+      "JSON-RPC 2.0",
+      "MCP through Archive"
+    ],
+    "calendar": [
+      "RFC 5545 provider contract",
+      "Microsoft Graph delta"
+    ],
+    "integrity": [
+      "SHA-256",
+      "Git commit and subtree identities",
+      "SPDX license identifiers"
+    ]
+  },
+  "status": "local_r11_reconciled_monorepo; exact_history_publication_and_receiving_qualification_held",
+  "shared": {
+    "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
+    "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
+    "evaluation": "frozen-cohort classical baseline, per-case longitudinal guard, prospective intervention",
+    "interface": "static dashboard and scoped loopback console (manual recording, review-only queue)",
+    "release": "deterministic source archive; hosted and native qualification held"
+  }
+}

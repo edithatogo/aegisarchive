@@ -10,11 +10,15 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
 jobs:
   portable-noadmin:
     name: Portable path without admin services
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -23,6 +27,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python 3.15 for storage diagnostics
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -42,3 +48,16 @@ jobs:
       - name: Run portable acceptance
         shell: pwsh
         run: ./scripts/windows_portable_acceptance.ps1
+      - name: Exercise launchers under a hosted Windows standard user
+        if: github.event_name == 'workflow_dispatch' && runner.environment == 'github-hosted'
+        working-directory: .
+        shell: pwsh
+        run: ./scripts/windows_standard_user_acceptance.ps1 -Revision $env:GITHUB_SHA -Python (Get-Command python).Source
+      - name: Retain the standard-user receipt
+        if: github.event_name == 'workflow_dispatch' && runner.environment == 'github-hosted'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-standard-user-${{ github.sha }}
+          path: ${{ runner.temp }}/aegis-windows-standard-user.json
+          if-no-files-found: error
+          retention-days: 14

@@ -38,9 +38,13 @@ jobs:
             echo "Unsupported version name" >&2
             exit 1
           fi
-          mkdir release
           export ARCHIVE="aegisarchive-$version.tar.gz"
-          git archive --format=tar.gz --prefix="aegisarchive-$version/" -o "release/$ARCHIVE" HEAD
+          export WORKBENCH="aegisworkbench-$version.tar.gz"
+          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/workbench-$version" --archive "$RUNNER_TEMP/$WORKBENCH"
+          python -I -B "$RUNNER_TEMP/workbench-$version/workbench.py" verify
+          mkdir release
+          mv "$RUNNER_TEMP/$WORKBENCH" release/
+          git archive --format=tar.gz --mtime="$(git show -s --format=%cI HEAD)" --prefix="aegisarchive-$version/" -o "release/$ARCHIVE" HEAD:modules/aegisarchive
           cd release
           tar -tzf "$ARCHIVE" > archive-members.txt
           grep -Fx "aegisarchive-$version/README.md" archive-members.txt
@@ -50,10 +54,10 @@ jobs:
           import os
           from pathlib import Path
 
-          source = Path(os.environ["ARCHIVE"])
+          sources = [Path(os.environ[key]) for key in ("ARCHIVE", "WORKBENCH")]
           statement = {
               "_type": "https://in-toto.io/Statement/v1",
-              "subject": [{"name": source.name, "digest": {"sha256": hashlib.sha256(source.read_bytes()).hexdigest()}}],
+              "subject": [{"name": source.name, "digest": {"sha256": hashlib.sha256(source.read_bytes()).hexdigest()}} for source in sources],
               "predicateType": "https://slsa.dev/provenance/v1",
               "predicate": {
                   "buildDefinition": {
@@ -66,7 +70,7 @@ jobs:
           }
           Path("SLSA-provenance.json").write_text(json.dumps(statement, indent=2) + "\n", encoding="utf-8")
           PY
-          sha256sum "$ARCHIVE" SLSA-provenance.json > SHA256SUMS
+          sha256sum "$ARCHIVE" "$WORKBENCH" SLSA-provenance.json > SHA256SUMS
           sha256sum --check SHA256SUMS
       - name: Retain source artefacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -104,4 +108,4 @@ jobs:
           cd release
           sha256sum --check SHA256SUMS
           gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            "aegisarchive-$RELEASE_TAG.tar.gz" SHA256SUMS SLSA-provenance.json
+            "aegisarchive-$RELEASE_TAG.tar.gz" "aegisworkbench-$RELEASE_TAG.tar.gz" SHA256SUMS SLSA-provenance.json

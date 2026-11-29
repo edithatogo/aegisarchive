@@ -1,0 +1,46 @@
+{
+  "receiving_main": "874685617389121d5e37ae2ef496e98577143f21",
+  "import_commit": "550a5bc5586dada4354f33d6bfe3a4c68ca782d3",
+  "original_heads": {
+    "aegisarchive": "31f3b1a739369992d3aeb5c19574de29847d5267",
+    "aegis-workbench": "5119f8329737d67aa8b5ee38257bfaa8153a9fa2",
+    "aegis-knowledge": "01d672b75b343df5a68e3b96c689e782c57436ca",
+    "aegis-motion": "afe091265fcb488a87c94d5734b6f1fc00019dee",
+    "aegis-forge": "96c5abeeb226a9adef7f74d21bb0e55966fca0f7"
+  },
+  "module_trees": {
+    "aegisarchive": "ba7c69d953b874d019111a53183956e1205fcdb0",
+    "aegis-knowledge": "34406c95eba9edbc6975ef8d499489f116425087",
+    "aegis-motion": "a6a9d78e7706872ca8d30e3540301273492b1e16",
+    "aegis-forge": "02441fe87f56132720adb9c577de43578c974109"
+  },
+  "gate_authorized": true,
+  "gate_ref": "G1",
+  "scope": "Migration draft branch only; user instruction Proceed following single-existing-repository no-squash proposal. No main, release or protection changes.",
+  "remote_publication": "pending_exact_git_transport",
+  "existing_prs_held": [
+    91,
+    105
+  ],
+  "receiving_ruleset": {
+    "id": 22326769,
+    "enforcement": "active",
+    "required_contexts": [
+      "Code & Schema Validation",
+      "Multi-OS CLI Execution Test (ubuntu-latest)",
+      "Multi-OS CLI Execution Test (macos-latest)",
+      "Multi-OS CLI Execution Test (windows-latest)",
+      "Secrets scan (gitleaks)",
+      "Static analysis (Bandit)",
+      "Static analysis (Semgrep)",
+      "CodeQL (python)",
+      "CodeQL (javascript-typescript)",
+      "Workflow lint (zizmor)",
+      "Fuzz smoke",
+      "Secrets scan (TruffleHog)",
+      "alint",
+      "privacy-and-secrets"
+    ],
+    "changes_authorized": false
+  }
+}

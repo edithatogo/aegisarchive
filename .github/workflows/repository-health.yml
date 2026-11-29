@@ -50,7 +50,7 @@ jobs:
           printf 'Checked-out revision has %s reachable commits\n' "$(git rev-list --count HEAD)"
           if "$tool_dir/trufflehog" git --json --no-update --no-verification --no-ignore-tag \
               --results=verified,unknown,unverified --fail-on-scan-errors --skip-additional-refs \
-              --branch HEAD "file://$GITHUB_WORKSPACE" 2>/dev/null | python scripts/trufflehog_gate.py; then
+              --branch HEAD "file://$GITHUB_WORKSPACE" 2>/dev/null | python modules/aegisarchive/scripts/trufflehog_gate.py; then
             exit 0
           else
             scan_status=( "${PIPESTATUS[@]}" )

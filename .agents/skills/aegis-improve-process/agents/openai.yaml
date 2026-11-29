@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aegis Process Improvement"
+  short_description: "Analyse observed work and test improvements"
+  default_prompt: "Use $aegis-improve-process to analyse these observations and propose a measurable process improvement."

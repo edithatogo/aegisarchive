@@ -3,34 +3,38 @@ name: Measured mirroring acceptance
   pull_request:
     paths:
       - '.github/workflows/mirroring-acceptance.yml'
-      - 'scripts/mirroring_acceptance.py'
-      - 'tests/test_mirroring_acceptance.py'
-      - 'tests/browser/**'
-      - 'web/**'
-      - 'cli/**'
-      - 'portable/document_extract.py'
-      - 'profiles/**'
-      - 'package*.json'
-      - 'START_*'
+      - 'modules/aegisarchive/scripts/mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/test_mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/browser/**'
+      - 'modules/aegisarchive/web/**'
+      - 'modules/aegisarchive/cli/**'
+      - 'modules/aegisarchive/portable/document_extract.py'
+      - 'modules/aegisarchive/profiles/**'
+      - 'modules/aegisarchive/package*.json'
+      - 'modules/aegisarchive/START_*'
   push:
     branches: [main]
     paths:
       - '.github/workflows/mirroring-acceptance.yml'
-      - 'scripts/mirroring_acceptance.py'
-      - 'tests/test_mirroring_acceptance.py'
-      - 'tests/browser/**'
-      - 'web/**'
-      - 'cli/**'
-      - 'portable/document_extract.py'
-      - 'profiles/**'
-      - 'package*.json'
-      - 'START_*'
+      - 'modules/aegisarchive/scripts/mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/test_mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/browser/**'
+      - 'modules/aegisarchive/web/**'
+      - 'modules/aegisarchive/cli/**'
+      - 'modules/aegisarchive/portable/document_extract.py'
+      - 'modules/aegisarchive/profiles/**'
+      - 'modules/aegisarchive/package*.json'
+      - 'modules/aegisarchive/START_*'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: mirroring-acceptance-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
 jobs:
   acceptance:
     strategy:
@@ -73,10 +77,13 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+          cache-dependency-path: modules/aegisarchive/package-lock.json
       - name: Confirm actual platform identity
         run: |
           node -e "if (process.platform+'-'+process.arch !== process.env.EXPECTED_PLATFORM) throw Error('Unexpected runner architecture')"
           python -c "import os,platform; assert platform.system()==os.environ['EXPECTED_SYSTEM']; assert platform.machine()==os.environ['EXPECTED_MACHINE']; assert platform.python_version()=='3.15.2'; print(platform.platform(),platform.python_version())"
+      - name: Require a clean revision-bound Archive source snapshot
+        run: python -c "from scripts.mirroring_acceptance import snapshot; assert snapshot()['worktree_clean'], 'monorepo source snapshot qualification required'"
       - name: Install locked development tooling only
         run: npm ci --ignore-scripts
       - name: Verify receipt contract
@@ -91,7 +98,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mirroring-${{ matrix.platform }}-${{ github.sha }}
-          path: artifacts/mirroring-${{ matrix.platform }}/
+          path: modules/aegisarchive/artifacts/mirroring-${{ matrix.platform }}/
           if-no-files-found: error
           retention-days: 30
       - name: Retain browser failure diagnostics
@@ -99,7 +106,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mirroring-browser-failure-${{ matrix.platform }}-${{ github.sha }}
-          path: test-results/
+          path: modules/aegisarchive/test-results/
           if-no-files-found: warn
           retention-days: 7
   compare-platforms:
@@ -122,7 +129,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: mirroring-*-*-${{ github.sha }}
-          path: artifacts/platforms
+          path: modules/aegisarchive/artifacts/platforms
       - name: Require matching committed implementation and fixtures on both platforms
         shell: bash
         run: |
@@ -132,6 +139,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mirroring-platform-comparison-${{ github.sha }}
-          path: artifacts/platform-comparison.txt
+          path: modules/aegisarchive/artifacts/platform-comparison.txt
           if-no-files-found: error
           retention-days: 30

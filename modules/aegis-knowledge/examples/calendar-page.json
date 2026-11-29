@@ -1,0 +1,14 @@
+{
+  "kind": "calendar",
+  "source": "graph:synthetic-account:calendar:2026-01",
+  "id_type": "ImmutableId",
+  "observed_at": "2026-01-01T00:00:00Z",
+  "cursor_before": null,
+  "page": {
+    "value": [
+      {"id": "synthetic-one", "subject": "Draft review", "start": {"dateTime": "2026-01-02T09:00:00", "timeZone": "UTC"}, "end": {"dateTime": "2026-01-02T10:00:00", "timeZone": "UTC"}},
+      {"id": "synthetic-two", "subject": "Project planning", "start": {"dateTime": "2026-01-02T09:30:00", "timeZone": "UTC"}, "end": {"dateTime": "2026-01-02T10:30:00", "timeZone": "UTC"}}
+    ],
+    "@odata.deltaLink": "https://graph.microsoft.com/v1.0/me/calendarView/delta?token=synthetic-fixture"
+  }
+}
