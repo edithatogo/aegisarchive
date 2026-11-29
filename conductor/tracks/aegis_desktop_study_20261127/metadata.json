@@ -1,9 +1,9 @@
 {
   "track_id": "aegis_desktop_study_20261127",
   "type": "feature",
-  "status": "in_progress",
+  "status": "completed",
   "created_at": "2026-11-29T08:40:31Z",
-  "updated_at": "2026-11-29T10:15:05Z",
+  "updated_at": "2026-11-29T10:15:38Z",
   "description": "Aegis Study macOS time-and-motion pilot",
   "dependencies": []
 }

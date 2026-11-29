@@ -1,6 +1,6 @@
 # Implementation plan
 
-## Status: IN PROGRESS (release review follow-ups)
+## Status: COMPLETED (2026-11-29 — local release candidate verified)
 
 The Study track is owned by codex-study. Source scope covers `optional/study/`, the platform context and this track's registry entries. Native scope covers the locally built Study bundle and a disposable synthetic session. The next operation is to qualify the time model.
 
@@ -70,7 +70,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: CLI and browser report results share validation and identity, graph and preview output require no network, and an interrupted connection closes its owned station session.
   - **Do not**: Change station authentication, archive formats, capture scope, or report evidence claims.
 
-- [x] T10 Remove unreachable duplicate MCP job handlers. *(AC6)*
+- [x] T10 Remove unreachable duplicate MCP job handlers. *(AC6)* — commit 0869e0e
   - **Files**: `mcp/server.py`.
   - **Change**: Keep the single existing scoped dispatcher for job lifecycle commands. Remove the three branches that are unreachable because those commands already return from that dispatcher.
   - **Verify**: Run `python -m unittest tests.test_headless_jobs tests.test_mcp_profile_review` and compile `mcp/server.py`.
