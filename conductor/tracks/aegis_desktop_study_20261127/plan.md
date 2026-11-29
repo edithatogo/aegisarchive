@@ -9,7 +9,7 @@ The Study track is owned by codex-study. Source scope covers `optional/study/`, 
   - **Done when**: Synthetic cases pass duration, pause, correction, clip attachment, CSV, persistence and recovery checks.
   - **Do not**: Add dependencies to Archive or infer task classifications from foreground activity.
 
-- [ ] T2 Build the macOS timing and window recording app. *(AC2)*
+- [x] T2 Build the macOS timing and window recording app. *(AC2)*
   - **Files**: `optional/study/Package.swift`, `optional/study/Sources/AegisStudy/StudyApp.swift`, `optional/study/Sources/AegisStudy/StudyController.swift`, `optional/study/Sources/AegisStudy/StudyView.swift`, `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `optional/study/Info.plist`, `optional/study/build-app.sh`.
   - **Change**: Use SwiftUI and AppKit to start and label an explicit session, observe foreground applications, pause on sleep or session switch, stop, review saved cases and export. Use the system single-window picker and ScreenCaptureKit to record and review explicitly selected silent clips. Build an ad hoc signed local application bundle.
   - **Verify**: `swift run --build-system native --package-path optional/study --scratch-path optional/study/build StudyChecks` and `sh optional/study/build-app.sh`. Both exit 0. The build command verifies the signature and prints the exact app path.
