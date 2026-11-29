@@ -1,0 +1,91 @@
+name: Workbench native provider qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/workbench-native.yml'
+      - 'qualification/r7-motion/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-motion-receiving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAILWEFT_REVISION: a45d4a8cdbd9a52073cb3acac0ff015dcf420176
+      RUST4PM_REVISION: 85179f2aa80ba0be2bc0855c6c21d771c58264c9
+      RUST_VERSION: '1.99.1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Checkout receiving repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact R7 source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd qualification/r7-motion
+          sha256sum --check SHA256SUMS
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - name: Checkout pinned Mailweft
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/mailweft
+          ref: a45d4a8cdbd9a52073cb3acac0ff015dcf420176
+          path: .ci-providers/mailweft
+          persist-credentials: false
+      - name: Checkout pinned Rust4PM
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/rust4pm
+          ref: 85179f2aa80ba0be2bc0855c6c21d771c58264c9
+          path: .ci-providers/rust4pm
+          persist-credentials: false
+      - name: Verify revisions and provision pinned build toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .ci-providers/mailweft rev-parse HEAD)" = "$MAILWEFT_REVISION"
+          test "$(git -C .ci-providers/rust4pm rev-parse HEAD)" = "$RUST4PM_REVISION"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustc +"$RUST_VERSION" --version
+          cargo +"$RUST_VERSION" --version
+      - name: Fetch locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" fetch --locked --manifest-path .ci-providers/mailweft/Cargo.toml
+          cargo +"$RUST_VERSION" fetch --locked --manifest-path .ci-providers/rust4pm/Cargo.toml
+      - name: Compile native executables offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" build --locked --offline --manifest-path .ci-providers/mailweft/Cargo.toml -p mailweft-cli
+          cargo +"$RUST_VERSION" build --locked --offline --manifest-path .ci-providers/rust4pm/Cargo.toml -p r4pm
+          sha256sum .ci-providers/mailweft/target/debug/mailweft .ci-providers/rust4pm/target/debug/r4pm
+      - name: Native provider tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +"$RUST_VERSION" test --locked --offline --manifest-path .ci-providers/mailweft/Cargo.toml -p mailweft-core --features rust4pm-validation --test rust4pm_interop
+      - name: Actual R7 Motion native receiving gate (required)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mail="$(realpath .ci-providers/mailweft/target/debug/mailweft)"
+          rust="$(realpath .ci-providers/rust4pm/target/debug/r4pm)"
+          python -B qualification/r7-motion/tests/qualify_native.py \
+            --mailweft "$mail" --mail-hash "$(sha256sum "$mail" | cut -d' ' -f1)" \
+            --rust4pm "$rust" --rust-hash "$(sha256sum "$rust" | cut -d' ' -f1)" \
+            | tee "$RUNNER_TEMP/native-receiving.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r7-motion-native-receiving
+          path: ${{ runner.temp }}/native-receiving.json
+          if-no-files-found: error
+          retention-days: 14
