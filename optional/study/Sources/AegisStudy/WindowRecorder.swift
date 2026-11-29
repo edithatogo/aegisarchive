@@ -28,9 +28,12 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         let url: URL
         var stream: SCStream?
         var output: SCRecordingOutput?
+        var frameObserver: FirstWindowFrame?
         var startedMS: Int64?
         var cutoffMS: Int64?
         var streamStarted = false
+        var firstFrameReady = false
+        var writerAttached = false
         var stopping = false
 
         init(caseID: UUID, id: UUID, url: URL) {
@@ -89,10 +92,13 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
             finish("Window selection cancelled.")
             return
         }
+        guard capture.writerAttached else {
+            finish("Clip ended before recording began.")
+            return
+        }
         capture.cutoffMS = cutoffMS
         phase = .finishing
-        // Detach the writer at the timing boundary, including when stream startup is in flight.
-        if let output = capture.output { try? capture.stream?.removeRecordingOutput(output) }
+        // Let ScreenCaptureKit stop the stream and complete its recording output together.
         stopStream(capture)
         armDeadline(capture.id)
     }
@@ -128,14 +134,16 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         file.outputURL = capture.url
         let output = SCRecordingOutput(configuration: file, delegate: self)
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
+        let firstFrame = FirstWindowFrame { [weak self] in self?.receivedFrame(for: id) }
         do {
-            try stream.addRecordingOutput(output)
+            try stream.addStreamOutput(firstFrame, type: .screen, sampleHandlerQueue: firstFrame.queue)
         } catch {
-            finish("The clip writer could not start. \(error.localizedDescription)")
+            finish("Window frames could not be requested. \(error.localizedDescription)")
             return
         }
         capture.output = output
         capture.stream = stream
+        capture.frameObserver = firstFrame
         phase = .starting
         armDeadline(id)
         let stopAbandoned: @MainActor @Sendable () -> Void = { [weak stream] in
@@ -160,7 +168,11 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
             return
         }
         capture.streamStarted = true
-        if phase == .finishing { stopStream(capture) }
+        if phase == .finishing {
+            stopStream(capture)
+        } else {
+            attachWriterWhenReady(capture)
+        }
     }
 
     private func stopStream(_ capture: Capture) {
@@ -187,16 +199,39 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         }
     }
 
-    nonisolated func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) {
-        let id = ObjectIdentifier(recordingOutput)
-        let duration = recordingOutput.recordedDuration.seconds
-        Task { @MainActor in self.recordingFinished(outputID: id, seconds: duration) }
+    private func receivedFrame(for id: UUID) {
+        guard let capture, capture.id == id, phase == .starting else { return }
+        capture.firstFrameReady = true
+        attachWriterWhenReady(capture)
     }
 
-    private func recordingFinished(outputID: ObjectIdentifier, seconds: Double) {
+    private func attachWriterWhenReady(_ capture: Capture) {
+        guard capture.streamStarted, capture.firstFrameReady, !capture.writerAttached,
+              let output = capture.output, let stream = capture.stream else { return }
+        // A suspended or blank first sample must not reach the file writer.
+        do {
+            try stream.addRecordingOutput(output)
+            capture.writerAttached = true
+        } catch {
+            finish("The clip writer could not start. \(error.localizedDescription)")
+        }
+    }
+
+    nonisolated func recordingOutputDidFinishRecording(_ recordingOutput: SCRecordingOutput) {
+        let id = ObjectIdentifier(recordingOutput)
+        Task { @MainActor in await self.recordingFinished(outputID: id) }
+    }
+
+    private func recordingFinished(outputID: ObjectIdentifier) async {
         guard let capture, let output = capture.output, ObjectIdentifier(output) == outputID else { return }
+        let cutoff = capture.cutoffMS ?? offsetMS()
+        phase = .finishing
+        armDeadline(capture.id)
         stopStream(capture)
-        guard let start = capture.startedMS, let cutoff = capture.cutoffMS ?? offsetMS(),
+        let asset = AVURLAsset(url: capture.url)
+        let seconds = (try? await asset.load(.duration))?.seconds ?? 0
+        guard self.capture?.id == capture.id else { return }
+        guard let start = capture.startedMS, let cutoff,
               seconds.isFinite, seconds > 0,
               let length = Int64(exactly: (seconds * 1000).rounded()), length > 0,
               cutoff > start,
@@ -218,7 +253,8 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         let id = ObjectIdentifier(recordingOutput)
         let detail = error.localizedDescription
         Task { @MainActor in
-            guard let output = self.capture?.output, ObjectIdentifier(output) == id else { return }
+            guard let capture = self.capture, let output = capture.output,
+                  ObjectIdentifier(output) == id else { return }
             self.finish("Window recording stopped. \(detail)")
         }
     }
@@ -244,8 +280,12 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         deadline?.cancel()
         deadline = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(12)) } catch { return }
-            guard self?.capture?.id == id else { return }
-            self?.finish("Screen capture did not finish. No clip was attached.")
+            guard let self, let capture = self.capture, capture.id == id else { return }
+            if self.phase == .starting && !capture.firstFrameReady {
+                self.finish("macOS supplied no usable window frames. Timing remains available.")
+            } else {
+                self.finish("Screen capture did not finish. No clip was attached.")
+            }
         }
     }
 
@@ -259,7 +299,9 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         }
         selection = nil
         if let capture, !keepFile {
-            if let output = capture.output { try? capture.stream?.removeRecordingOutput(output) }
+            if capture.writerAttached, let output = capture.output {
+                try? capture.stream?.removeRecordingOutput(output)
+            }
             capture.stream?.stopCapture(completionHandler: nil)
             try? FileManager.default.removeItem(at: capture.url)
         }
@@ -267,6 +309,26 @@ final class WindowRecorder: NSObject, SCStreamDelegate, SCRecordingOutputDelegat
         notice = message
         phase = .idle
         onIdle()
+    }
+}
+
+// Callbacks are serialized on queue and only the first complete frame is reported.
+private final class FirstWindowFrame: NSObject, SCStreamOutput, @unchecked Sendable {
+    let queue = DispatchQueue(label: "org.aegisarchive.study.first-window-frame")
+    private let report: @MainActor @Sendable () -> Void
+    private var reported = false
+
+    init(report: @escaping @MainActor @Sendable () -> Void) {
+        self.report = report
+    }
+
+    func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard !reported, type == .screen, sample.isValid, sample.imageBuffer != nil,
+              let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
+                as? [[SCStreamFrameInfo: Any]],
+              attachments.first?[.status] as? Int == SCFrameStatus.complete.rawValue else { return }
+        reported = true
+        Task { @MainActor [report] in report() }
     }
 }
 

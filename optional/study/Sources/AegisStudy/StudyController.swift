@@ -121,6 +121,24 @@ final class StudyController {
 
     func stopClip() { recorder.stop(at: elapsedMS) }
 
+    func openClip(caseID: UUID, clipID: UUID) {
+        guard let url = store?.clipURL(caseID: caseID, clipID: clipID),
+              FileManager.default.fileExists(atPath: url.path) else {
+            notice = "The saved clip file could not be found."
+            return
+        }
+        let workspace = NSWorkspace.shared
+        guard let player = workspace.urlForApplication(withBundleIdentifier: "com.apple.QuickTimePlayerX") else {
+            notice = "QuickTime Player is unavailable. The clip is saved at \(url.path)."
+            return
+        }
+        workspace.open([url], withApplicationAt: player, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+            if let detail = error?.localizedDescription {
+                Task { @MainActor in self?.notice = "The clip could not open. \(detail)" }
+            }
+        }
+    }
+
     func recordWindow(_ window: SCWindow) {
         guard let store, let current, current.state == .timing else { return }
         let id = UUID()

@@ -53,7 +53,7 @@ Use `work`, `wait`, `interruption` or `unobserved` for `category`. JSON record d
 {"id":"6","command":"export","workflow":"CSV exception exercise"}
 ```
 
-CLI recording uses existing macOS Screen Recording permission for the invoking process. `windows` and `record` return `screen_permission_required` when that permission is missing. After permission is granted by the operator, use the returned window ID and its owner together. The CLI rechecks the pair before recording and stops the clip when timing pauses.
+CLI recording uses existing macOS Screen Recording permission for the invoking process. `windows` and `record` return `screen_permission_required` when that permission is missing. After permission is granted by the operator, keep the selected window visible and use the returned window ID and its owner together. Study waits for a usable frame before opening the video writer. Pausing ends the clip and a stalled window leaves timing available.
 
 ## Record a case
 
@@ -61,7 +61,7 @@ CLI recording uses existing macOS Screen Recording permission for the invoking p
 2. Give the next step a label and category, then select **Mark step** at the transition. Use **Waiting** and **Interruption** for intervals you can identify. Choose **Unobserved** when you cannot classify the time.
 3. Use **Pause** to stop observations, and **Resume** to start a new observed interval. The elapsed time includes the pause as a gap. A sleep or desktop-session switch also pauses the case.
 4. For a demonstration, select **Choose window…** during timing and choose one window in the macOS picker. The clip is silent. **Stop clip** ends just the video. **Pause** and **Stop and save** also end video capture. You can continue timing after cancelling the picker.
-5. Select **Stop and save** to open the saved case. Use **Edit…** to correct an interval's label or category. The recorded label remains visible in the case and CSV. **Window clips** lists video by its offsets in the case.
+5. Select **Stop and save** to open the saved case. Use **Edit…** to correct an interval's label or category. The recorded label remains visible in the case and CSV. **Window clips** lists video by its offsets in the case and opens the selected clip in QuickTime Player.
 6. Reuse the workflow name on a later run to compare its cases. **Export workflow CSV…** exports the matching workflow, including case IDs, UTC start/end timestamps, elapsed milliseconds, reviewed and observed labels, and pause gaps.
 
 Study writes local data under `~/Library/Application Support/Aegis/Study/`. Each UUID folder contains a `case.json` and any saved MP4 clips. After an interruption, Study closes an incomplete case at its latest saved observation and labels the result **Recovered case**. Video left without a finalized case reference remains in the data folder for manual recovery.

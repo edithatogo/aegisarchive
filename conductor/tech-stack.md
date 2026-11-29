@@ -14,4 +14,4 @@ Verified optional packages use pinned llama.cpp/GGUF inference, Whisper transcri
 
 ## Optional desktop study
 
-Study targets macOS 15 or later and builds with Swift 6, SwiftUI, AppKit, ScreenCaptureKit and AVKit. The standard library case model stores JSON checkpoints and produces activity CSV with UTC timestamps and elapsed milliseconds. ScreenCaptureKit writes silent local MP4 clips for selected windows. The fictional automation exercise uses the repository-local Python standard library. [Pilot guide](../optional/study/README.md)
+Study targets macOS 15 or later and builds with Swift 6, SwiftUI, AppKit, ScreenCaptureKit and AVFoundation. The standard library case model stores JSON checkpoints and produces activity CSV with UTC timestamps and elapsed milliseconds. ScreenCaptureKit writes silent local MP4 clips for selected windows. Study opens saved clips in QuickTime Player. The fictional automation exercise uses the repository-local Python standard library. [Pilot guide](../optional/study/README.md)

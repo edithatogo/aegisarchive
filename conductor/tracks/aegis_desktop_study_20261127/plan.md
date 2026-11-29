@@ -47,9 +47,9 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: A local fixture proves command access to capture status, pause or resume, durable output, diagnostic/coverage data and saved-record retrieval. Document the exact interface and prerequisites.
   - **Do not**: Modify station authentication or acquisition pacing, add an automatic browser launch, or evaluate archived content.
 
-- [ ] T7 Verify CLI coverage and remaining native acceptance. *(AC2, AC5, AC6)*
-  - **Files**: This plan and the track evidence record.
-  - **Change**: Exercise the implemented command routes against fictional data, verify output and test a short silent clip of the synthetic window where the process has existing permission. Distinguish native permission outcomes and platform-owned UI from Aegis application commands.
+- [x] T7 Verify CLI coverage and remaining native acceptance. *(AC2, AC5, AC6)*
+  - **Files**: This plan, the track evidence record, `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `StudyController.swift` and `StudyView.swift` in the same directory, `optional/study/README.md` and `conductor/tech-stack.md`.
+  - **Change**: Exercise the implemented command routes against fictional data, verify output and test a short silent clip of the synthetic window where the process has existing permission. Require a usable ScreenCaptureKit frame before reporting an active recording. Open recorded clips in the system media player after reproducing the embedded view crash. Distinguish native permission outcomes and platform-owned UI from Aegis application commands.
   - **Verify**: Read back all shell test outputs and any finalized clip with independent media track metadata. Record a missing permission or unavailable route precisely.
   - **Done when**: Every documented domain operation is mapped to a verified CLI entry point and the tested native capture outcomes are recorded.
   - **Do not**: Change OS permissions or capture unrelated windows.

@@ -1,4 +1,3 @@
-import AVKit
 import StudyCore
 import SwiftUI
 
@@ -8,7 +7,6 @@ typealias ViewState<Value> = SwiftUI.State<Value>
 struct StudyView: View {
     @Bindable var controller: StudyController
     @ViewState private var correction: Correction?
-    @ViewState private var preview: Preview?
 
     var body: some View {
         NavigationSplitView {
@@ -53,9 +51,6 @@ struct StudyView: View {
             EditInterval(interval: edit.interval) { kind, label in
                 controller.updateInterval(caseID: edit.caseID, startMS: edit.interval.startMS, kind: kind, label: label)
             }
-        }
-        .sheet(item: $preview) { clip in
-            ClipPreview(url: clip.url)
         }
     }
 
@@ -207,8 +202,8 @@ struct StudyView: View {
                 Text("Window clips").font(.headline)
                 ForEach(session.clips) { clip in
                     if let url = controller.store?.clipURL(caseID: session.id, clipID: clip.id) {
-                        Button("Play \(studyTime(clip.startMS)) to \(studyTime(clip.endMS))") {
-                            preview = Preview(id: clip.id, url: url)
+                        Button("Open \(studyTime(clip.startMS)) to \(studyTime(clip.endMS))") {
+                            controller.openClip(caseID: session.id, clipID: clip.id)
                         }
                         .disabled(!FileManager.default.fileExists(atPath: url.path))
                     }
@@ -256,11 +251,6 @@ private struct Correction: Identifiable {
     var id: Int64 { interval.id }
 }
 
-private struct Preview: Identifiable {
-    let id: UUID
-    let url: URL
-}
-
 private struct EditInterval: View {
     @Environment(\.dismiss) private var dismiss
     @ViewState private var label: String
@@ -291,25 +281,6 @@ private struct EditInterval: View {
         }
         .padding(20)
         .frame(width: 380)
-    }
-}
-
-private struct ClipPreview: View {
-    @Environment(\.dismiss) private var dismiss
-    @ViewState private var player: AVPlayer
-
-    init(url: URL) {
-        _player = State(initialValue: AVPlayer(url: url))
-    }
-
-    var body: some View {
-        VStack(alignment: .trailing) {
-            VideoPlayer(player: player).frame(minWidth: 580, minHeight: 340)
-            Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
-        }
-        .padding()
-        .onAppear { player.play() }
-        .onDisappear { player.pause() }
     }
 }
 
