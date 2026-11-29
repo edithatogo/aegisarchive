@@ -4,7 +4,7 @@ Owner is chat 01a1a4fa-a107-7502-8670-7abc4e934613 on codex/aegis-maintenance-20
 
 The same chat records closeout on `codex/aegis-maintenance-evidence-20261127` in `/Users/doughnut/Documents/Codex/2026-11-04/if-y/work/aegis-t7-closeout`. Scope is the track plan, metadata, evidence and backlog status. The next operation is publication of verified run receipts.
 
-Chat `01a21b17-8509-7a02-9771-497afe5860b7` owns the T5 consumer pin on `codex/aegis-python315-qualification-20261127` in `/Users/doughnut/.codex/worktrees/aegis-python315-qualification/aegisarchive`. GitHub scope is the draft candidate and its hosted privacy and secret checks. The next operation is exact-head check readback.
+Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `codex/aegis-python315-qualification-20261127` in `/Users/doughnut/.codex/worktrees/aegis-python315-qualification/aegisarchive`. That assignment covered the initial draft and hosted privacy and secret checks.
 
 - [x] T1 Reconcile dependency, security and workflow changes. (AC1, AC2) — [PR #97](https://github.com/edithatogo/aegisarchive/pull/97).
   - **Files**: README.md, .github/workflows/ci.yml, browser-capture.yml, mirroring-acceptance.yml, portable-full-native.yml, portable-native.yml, scorecard.yml, security.yml, self-improvement.yml, standards-ci.yml, windows-portable-noadmin.yml and release.yml in the same directory, package.json, package-lock.json, pyproject.toml, portable/windows-python.json, scripts/gate.py, scripts/install_opengrep.py, scripts/mirroring_acceptance.py, web/lib/mirror_resources.js, docs/opengrep-migration.md, tests/requirements-dev.txt, tests/requirements-fuzz.txt, tests/test_opengrep_migration.py, tests/test_mirroring_acceptance.py, tests/browser/mirroring_acceptance.spec.js and tests/js/mirror_resources_opengrep.test.js.
@@ -36,12 +36,14 @@ Chat `01a21b17-8509-7a02-9771-497afe5860b7` owns the T5 consumer pin on `codex/a
   - **Done when**: The qualified caller succeeds with the current required security coverage retained.
   - **Do not**: Adopt an unqualified upstream image or infer scanner success from a wrapper status.
 
-- [ ] T5 Qualify the shared privacy scanner on Python 3.15. (AC3)
+- [x] T5 Qualify the shared privacy scanner on Python 3.15. (AC3) — `ac8c9c7` in [draft PR #105](https://github.com/edithatogo/aegisarchive/pull/105).
   - **Files**: .github/workflows/privacy-secrets.yml.
   - **Change**: Update to the signed shared privacy action pin after verifying its Python 3.15 lock and controls. Repository-standards PR #148 qualifies the source-verified Presidio build on Python 3.15.2. [Upstream qualification](https://github.com/edithatogo/repository-standards/pull/148)
   - **Verify**: Exact-head hosted privacy and secret controls detect the existing synthetic identifier and secret fixtures and record the selected evaluator runtime.
   - **Done when**: The audited shared action preserves both gates with a qualified Python 3.15 lock.
   - **Do not**: Drop identifier coverage or change the shared action's ownership from this repository.
+  - The [upstream controls](https://github.com/edithatogo/repository-standards/actions/runs/43691755650) passed 38 privacy and 35 secret tests plus the scanner canary. The signed pin matches the tested scanner action and installer. The [AegisArchive job](https://github.com/edithatogo/aegisarchive/actions/runs/45937562632/job/140304175624) installed Presidio on Python 3.15.2, ran checksum-verified Gitleaks 8.30.1 and reported complete privacy coverage.
+  - All 14 required checks passed. The initial Linux portability probe failed on an unreachable Bash source download. The [targeted retry](https://github.com/edithatogo/aegisarchive/actions/runs/45937562651/attempts/2) passed the locked acquisition on Linux and Windows.
 
 - [ ] T6 Qualify the optional native bundle on Python 3.15. (AC3)
   - **Files**: portable/native_platform_probe.py, portable/provision_native.py, portable/provision_speech.py, portable/requirements-embeddings.txt, portable/test_native_assets.py, .github/workflows/portable-full-native.yml.
