@@ -35,11 +35,8 @@ if ($Child) {
         & (Join-Path $scratch 'archive\scripts\windows_portable_acceptance.ps1')
         @{
             source_commit = $Revision
-            run_id = $env:GITHUB_RUN_ID
             platform = $preflight.platform
             architecture = $preflight.architecture
-            runner_image = $env:ImageOS
-            runner_image_version = $env:ImageVersion
             python = $preflight.python
             runtime_sha256 = (Get-FileHash $env:AEGIS_PYTHON).Hash.ToLowerInvariant()
             manifest_sha256 = (Get-FileHash (Join-Path $application 'release-manifest.json')).Hash.ToLowerInvariant()
@@ -94,7 +91,7 @@ try {
     $script = Join-Path $application 'scripts/windows_standard_user_acceptance.ps1'
     $arguments = "-NoProfile -NonInteractive -File `"$script`" -Child -Stage `"$stage`" -Sid $sid -Revision $Revision"
     $process = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -ArgumentList $arguments -Credential $credential `
-        -LoadUserProfile -WorkingDirectory $application -PassThru
+        -UseNewEnvironment -LoadUserProfile -WorkingDirectory $application -PassThru
     if (-not $process.WaitForExit(300000)) { throw 'Standard-user test timed out' }
     if ($process.ExitCode -ne 0) {
         $failure = Join-Path $scratch 'failure.log'
@@ -102,15 +99,28 @@ try {
         throw "Standard-user test failed with exit $($process.ExitCode)"
     }
     $receipt = Join-Path $scratch 'receipt.json'
-    $result = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+    $result = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json -AsHashtable
     if ($result.source_commit -ne $Revision -or -not $result.standard_user) { throw 'Missing receipt for the expected source' }
-    Copy-Item -LiteralPath $receipt -Destination (Join-Path $env:RUNNER_TEMP 'aegis-windows-standard-user.json')
-    Get-FileHash -LiteralPath $receipt
+    $result.run_id = $env:GITHUB_RUN_ID
+    $result.runner_image = $env:ImageOS
+    $result.runner_image_version = $env:ImageVersion
+    $destination = Join-Path $env:RUNNER_TEMP 'aegis-windows-standard-user.json'
+    $result | ConvertTo-Json | Set-Content -LiteralPath $destination
+    Get-FileHash -LiteralPath $destination
 } finally {
-    if ($process -and -not $process.HasExited) { & taskkill.exe /PID $process.Id /T /F | Out-Null }
-    if ($account) {
-        Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$($account.SID.Value)'" | Remove-CimInstance
-        Remove-LocalUser -SID $account.SID
+    $cleanupErrors = @()
+    if ($process -and -not $process.HasExited) {
+        & taskkill.exe /PID $process.Id /T /F | Out-Null
+        if ($LASTEXITCODE -ne 0) { $cleanupErrors += 'test process could not be stopped' }
     }
-    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+    if ($account) {
+        Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$($account.SID.Value)'" `
+            -ErrorAction Continue -ErrorVariable +cleanupErrors |
+            Remove-CimInstance -ErrorAction Continue -ErrorVariable +cleanupErrors
+        Remove-LocalUser -SID $account.SID -ErrorAction Continue -ErrorVariable +cleanupErrors
+    }
+    if (Test-Path -LiteralPath $stage) {
+        Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Continue -ErrorVariable +cleanupErrors
+    }
+    if ($cleanupErrors.Count) { throw 'Temporary Windows test account or staging cleanup was incomplete' }
 }
