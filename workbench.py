@@ -238,16 +238,18 @@ def selected_search(data, query, collections, archive_catalogues, limit):
         result=child_json(module_command('knowledge',data,['--collection',name,'search',query,'--limit',str(limit)]))
         scopes.append({'scope':'knowledge:'+name,**result})
     archive=ROOT/config()['modules']['archive']['path']
+    archive_data=(data/'aegisarchive').resolve()
     terms=list(dict.fromkeys(re.findall(r'[^\W_]+',query)))[:64]
     for catalogue in archive_catalogues:
         path=Path(catalogue).absolute()
-        if (not path.resolve().is_relative_to((data/'aegisarchive').resolve()) or not path.is_file() or any(p.is_symlink() for p in (path,*path.parents))):
+        resolved=path.resolve()
+        if (not resolved.is_relative_to(archive_data) or not path.is_file() or any(p.is_symlink() for p in (path,*path.parents))):
             raise ValueError('selected_archive_catalogue_unavailable')
         # Use the Archive owner's current public eligibility rules. Never copy its contents into Knowledge.
         result=child_json([sys.executable,'-I','-B','-c',
             'import sys,json; sys.path.insert(0,sys.argv.pop(1)); from portable.document_search import SearchIndex; from portable.document_catalogue import Catalogue; c=Catalogue(sys.argv[1],read_only=True); hits=SearchIndex(c).search(sys.argv[2],limit=int(sys.argv[3])); print(json.dumps({"mode":"keyword","hits":[{k:v for k,v in h.items() if k not in ("text","locators")} | {"excerpt":h["text"][:1200]} for h in hits]})); c.close()',
-            str(archive),str(path),' OR '.join('"'+term+'"' for term in terms),str(limit)]) if terms else {'mode':'keyword','hits':[]}
-        scopes.append({'scope':'archive:'+path.relative_to(data/'aegisarchive').as_posix(),**result})
+            str(archive),str(resolved),' OR '.join('"'+term+'"' for term in terms),str(limit)]) if terms else {'mode':'keyword','hits':[]}
+        scopes.append({'scope':'archive:'+resolved.relative_to(archive_data).as_posix(),**result})
     return {'scopes':scopes,'ranking':'per_scope_not_cross_corpus_calibrated','external_effects':False}
 
 

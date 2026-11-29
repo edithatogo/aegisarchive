@@ -15,7 +15,7 @@ w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
 class MonorepoTests(unittest.TestCase):
     def test_tree_identity_and_dirty_checkout_refusal(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp)
+            repo = Path(tmp).resolve()
             def git(*args):
                 return subprocess.check_output(['git', '-C', str(repo), *args], text=True).strip()
             git('init', '-q')
