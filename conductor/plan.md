@@ -128,3 +128,14 @@ Use existing command adapters and receipt validation. No separate workflow execu
 - [ ] Independent review and protected non-squash integration.
 
 The prior submodule entries describe historical work, not current instructions. See `monorepo-import.json` and `docs/PUBLISHING.md`. Keep the migration out of main until every applicable check is reconciled.
+
+## R10 receiving-tree preparation (owner-authorized follow-up)
+
+- [x] Port ten remaining legacy workflow definitions, including root ClusterFuzzLite inputs and release artifacts, with original module trees unchanged.
+- [x] Record native provider-only receipts from #107 and #109 and actual neural benchmark; hold Scout quality promotion.
+- [x] Request owner coordination on #91, #105 and #107 without changing their branches.
+- [ ] Obtain owner acknowledgement and qualified security/privacy dispositions; adapt the standalone-root mirroring snapshot with the existing owner.
+- [ ] Push exact R10 history via authenticated Git; obtain all fourteen required checks on its receiving head plus applicable native/browser/sandbox/runtime acceptance.
+- [ ] Independent review, then history-preserving protected merge.
+
+No separate repositories, no security threshold changes, and no hosted merge or release authorization inferred from passing provider-only checks.

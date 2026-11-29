@@ -1,0 +1,106 @@
+name: Release artefacts
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - name: Build and verify source artefacts
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$RELEASE_TAG"
+          if [[ -z "$version" ]]; then
+            version="$(git rev-parse --short=12 HEAD)"
+          fi
+          if [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "Unsupported version name" >&2
+            exit 1
+          fi
+          export ARCHIVE="aegisarchive-$version.tar.gz"
+          export WORKBENCH="aegisworkbench-$version.tar.gz"
+          python -I -B scripts/build_bundle.py --destination "$RUNNER_TEMP/workbench-$version" --archive "$RUNNER_TEMP/$WORKBENCH"
+          python -I -B "$RUNNER_TEMP/workbench-$version/workbench.py" verify
+          mkdir release
+          mv "$RUNNER_TEMP/$WORKBENCH" release/
+          git archive --format=tar.gz --mtime="$(git show -s --format=%cI HEAD)" --prefix="aegisarchive-$version/" -o "release/$ARCHIVE" HEAD:modules/aegisarchive
+          cd release
+          tar -tzf "$ARCHIVE" > archive-members.txt
+          grep -Fx "aegisarchive-$version/README.md" archive-members.txt
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          sources = [Path(os.environ[key]) for key in ("ARCHIVE", "WORKBENCH")]
+          statement = {
+              "_type": "https://in-toto.io/Statement/v1",
+              "subject": [{"name": source.name, "digest": {"sha256": hashlib.sha256(source.read_bytes()).hexdigest()}} for source in sources],
+              "predicateType": "https://slsa.dev/provenance/v1",
+              "predicate": {
+                  "buildDefinition": {
+                      "buildType": "https://github.com/edithatogo/aegisarchive/.github/workflows/release.yml",
+                      "externalParameters": {"revision": os.environ["GITHUB_SHA"]},
+                  },
+                  "runDetails": {"builder": {"id": "https://github.com/" + os.environ["GITHUB_REPOSITORY"] +
+                                                       "/actions/runs/" + os.environ["GITHUB_RUN_ID"]}},
+              },
+          }
+          Path("SLSA-provenance.json").write_text(json.dumps(statement, indent=2) + "\n", encoding="utf-8")
+          PY
+          sha256sum "$ARCHIVE" "$WORKBENCH" SLSA-provenance.json > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Retain source artefacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-source-${{ github.sha }}
+          path: |
+            release/*.tar.gz
+            release/SHA256SUMS
+            release/SLSA-provenance.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit runner egress
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-source-${{ github.sha }}
+          path: release
+      - name: Publish verified assets to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check SHA256SUMS
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            "aegisarchive-$RELEASE_TAG.tar.gz" "aegisworkbench-$RELEASE_TAG.tar.gz" SHA256SUMS SLSA-provenance.json

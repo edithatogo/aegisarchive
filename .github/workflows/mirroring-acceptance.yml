@@ -1,0 +1,134 @@
+name: Measured mirroring acceptance
+'on':
+  pull_request:
+    paths:
+      - '.github/workflows/mirroring-acceptance.yml'
+      - 'modules/aegisarchive/scripts/mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/test_mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/browser/**'
+      - 'modules/aegisarchive/web/**'
+      - 'modules/aegisarchive/cli/**'
+      - 'modules/aegisarchive/portable/document_extract.py'
+      - 'modules/aegisarchive/profiles/**'
+      - 'modules/aegisarchive/package*.json'
+      - 'modules/aegisarchive/START_*'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mirroring-acceptance.yml'
+      - 'modules/aegisarchive/scripts/mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/test_mirroring_acceptance.py'
+      - 'modules/aegisarchive/tests/browser/**'
+      - 'modules/aegisarchive/web/**'
+      - 'modules/aegisarchive/cli/**'
+      - 'modules/aegisarchive/portable/document_extract.py'
+      - 'modules/aegisarchive/profiles/**'
+      - 'modules/aegisarchive/package*.json'
+      - 'modules/aegisarchive/START_*'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mirroring-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: modules/aegisarchive
+
+jobs:
+  acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            platform: darwin-arm64
+            system: Darwin
+            machine: arm64
+          - runner: windows-2022
+            platform: win32-x64
+            system: Windows
+            machine: AMD64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      AEGIS_BROWSER_CHANNEL: chrome
+      AEGIS_TEST_PYTHON: python
+      # START_WINDOWS.cmd uses the standard Python launcher before PATH Python.
+      PY_PYTHON3: '3.15'
+      EXPECTED_PLATFORM: ${{ matrix.platform }}
+      EXPECTED_SYSTEM: ${{ matrix.system }}
+      EXPECTED_MACHINE: ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: modules/aegisarchive/package-lock.json
+      - name: Confirm actual platform identity
+        run: |
+          node -e "if (process.platform+'-'+process.arch !== process.env.EXPECTED_PLATFORM) throw Error('Unexpected runner architecture')"
+          python -c "import os,platform; assert platform.system()==os.environ['EXPECTED_SYSTEM']; assert platform.machine()==os.environ['EXPECTED_MACHINE']; assert platform.python_version()=='3.15.2'; print(platform.platform(),platform.python_version())"
+      - name: Require a clean revision-bound Archive source snapshot
+        run: python -c "from scripts.mirroring_acceptance import snapshot; assert snapshot()['worktree_clean'], 'monorepo source snapshot qualification required'"
+      - name: Install locked development tooling only
+        run: npm ci --ignore-scripts
+      - name: Verify receipt contract
+        run: python -m unittest tests.test_mirroring_acceptance
+      - run: python scripts/mirroring_acceptance.py --help
+      - name: Execute ordinary-launcher capture, reload and offline replay
+        run: npx --no-install playwright test --config tests/browser/playwright.config.js tests/browser/mirroring_acceptance.spec.js
+      - name: Require a complete hash-bound platform receipt
+        run: python scripts/mirroring_acceptance.py --check --output artifacts/mirroring-${{ matrix.platform }}/receipt.json
+      - name: Retain actual evidence, including failed observations
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mirroring-${{ matrix.platform }}-${{ github.sha }}
+          path: modules/aegisarchive/artifacts/mirroring-${{ matrix.platform }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mirroring-browser-failure-${{ matrix.platform }}-${{ github.sha }}
+          path: modules/aegisarchive/test-results/
+          if-no-files-found: warn
+          retention-days: 7
+  compare-platforms:
+    needs: acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: mirroring-*-*-${{ github.sha }}
+          path: modules/aegisarchive/artifacts/platforms
+      - name: Require matching committed implementation and fixtures on both platforms
+        shell: bash
+        run: |
+          python scripts/mirroring_acceptance.py --compare \
+            "artifacts/platforms/mirroring-darwin-arm64-${GITHUB_SHA}/receipt.json" \
+            "artifacts/platforms/mirroring-win32-x64-${GITHUB_SHA}/receipt.json" > artifacts/platform-comparison.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mirroring-platform-comparison-${{ github.sha }}
+          path: modules/aegisarchive/artifacts/platform-comparison.txt
+          if-no-files-found: error
+          retention-days: 30
