@@ -70,7 +70,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: CLI and browser report results share validation and identity, graph and preview output require no network, and an interrupted connection closes its owned station session.
   - **Do not**: Change station authentication, archive formats, capture scope, or report evidence claims.
 
-- [ ] T10 Remove unreachable duplicate MCP job handlers. *(AC6)*
+- [x] T10 Remove unreachable duplicate MCP job handlers. *(AC6)*
   - **Files**: `mcp/server.py`.
   - **Change**: Keep the single existing scoped dispatcher for job lifecycle commands. Remove the three branches that are unreachable because those commands already return from that dispatcher.
   - **Verify**: Run `python -m unittest tests.test_headless_jobs tests.test_mcp_profile_review` and compile `mcp/server.py`.
