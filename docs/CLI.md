@@ -8,7 +8,7 @@ The native Study executable provides a JSON CLI with the same case files as the 
 
 Archive provides two command paths. `cli/aegis_cli.py --profile PROFILE --output-dir DIR` runs a standalone static capture and produces WARC, CDX and coverage. The optional console adapter exposes the web console's capture, recovery and offline record operations using the same crawler, storage and WARC reader.
 
-Use a repository-local Python 3.15 interpreter and a Node runtime with Fetch and Web Crypto. The console adapter uses Node's built-in modules and opens no browser window. For capture, start your own local station in a separate terminal:
+Use a repository-local Python 3.15 interpreter and a Node runtime with Fetch and Web Crypto. The console adapter uses Node's built-in modules and opens no browser window. When using an assembled station, run the adapter from the matching full source release. For capture, start your own local station in a separate terminal:
 
 ```sh
 .venv/bin/python cli/launch.py --no-browser --port 8000
