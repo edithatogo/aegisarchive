@@ -1,0 +1,146 @@
+name: Workbench remaining provider qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/workbench-remaining-qualification.yml'
+      - 'modules/aegisarchive/tests/fixtures/workbench-qualification/**'
+      - 'modules/aegisarchive/portable/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  valuation:
+    name: Dapane native known answer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      REVISION: b6aa4fae15a2b87654f9eab779fda19d24772fb9
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/dapane
+          ref: b6aa4fae15a2b87654f9eab779fda19d24772fb9
+          persist-credentials: false
+      - name: Build exact native source and test locked dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          rustup toolchain install 1.99.1 --profile minimal
+          cargo +1.99.1 fetch --locked
+          cargo +1.99.1 build --locked --offline --no-default-features -p dapane-cli
+          cargo +1.99.1 test --locked --offline -p dapane-core
+          sha256sum target/debug/dapane fixtures/newborn-screening.json
+          mkdir -p "$RUNNER_TEMP/dapane-evidence"
+          target/debug/dapane evaluate fixtures/newborn-screening.json > "$RUNNER_TEMP/dapane-evidence/result.json"
+          python - <<'PY'
+          import json, os
+          from decimal import Decimal
+          from pathlib import Path
+          path = Path(os.environ['RUNNER_TEMP']) / 'dapane-evidence/result.json'
+          report = json.loads(path.read_text())
+          assert Decimal(str(report['totals']['rounded'])) == Decimal('150.00')
+          print('PASS: native Dapane synthetic valuation = 150.00')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dapane-provider-evidence
+          path: ${{ runner.temp }}/dapane-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  simulation:
+    name: Kairos native replay known answer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      REVISION: 5562bbfc2da9a0149c94de60ace847809ebc103a
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: edithatogo/kairos
+          ref: 5562bbfc2da9a0149c94de60ace847809ebc103a
+          persist-credentials: false
+      - name: Compile and execute pinned replay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          rustup toolchain install 1.99.1 --profile minimal
+          cargo +1.99.1 fetch --locked
+          cargo +1.99.1 build --locked --offline -p kairo-ecs-cli
+          sha256sum target/debug/kairo-ecs-cli examples/experiments/factory_bottleneck_v1.scenario.toml examples/experiments/factory_bottleneck_v1.seeds.toml
+          for attempt in first second; do
+            target/debug/kairo-ecs-cli replay --scenario examples/experiments/factory_bottleneck_v1.scenario.toml --seed-manifest examples/experiments/factory_bottleneck_v1.seeds.toml --output "$RUNNER_TEMP/kairos-evidence/$attempt"
+          done
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'kairos-evidence'
+          for name in ('first', 'second'):
+              summary = json.loads((root/name/'summary.json').read_text())
+              comparison = json.loads((root/name/'replay-comparison.json').read_text())
+              assert summary['scenario_id'] == 'factory_bottleneck_v1'
+              assert summary['event_count'] == 4
+              assert summary['observed_kind_order'] == [1, 2, 4, 3]
+              assert summary['summary_hash'] == '1d53b73b244a84de'
+              assert comparison['status'] == 'matched'
+              assert comparison['comparison_basis'] == 'expected_kind_order'
+              assert comparison['summary_hash'] == summary['summary_hash']
+          print('PASS: native Kairos known event order and replay summary hash')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: kairos-provider-evidence
+          path: ${{ runner.temp }}/kairos-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  models:
+    name: Pinned neural inference benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+      - name: Acquire exact existing licensed model pins
+        working-directory: modules/aegisarchive
+        run: |
+          set -euo pipefail
+          echo '2b0dcf7d3148e710a7661a929441d2e563ced671187917d02a49dc3d5beb51b1  portable/model-lock.json' | sha256sum --check
+          echo '8bccdba2745d28ae7d23acbd6658f563ea143452960af61d615fefc753cde915  portable/gguf_embeddings.py' | sha256sum --check
+          echo 'a489352ae5fd86789307a0e23a0782a29bb74e76b67f0100f2cefb316be59dce  portable/intelligence.py' | sha256sum --check
+          python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --attempts 2
+          python portable/provision_models.py --output "$RUNNER_TEMP/workbench-models/weights" --roles embeddings scout --audit
+      - name: Execute native adapters on frozen fictional cases
+        working-directory: modules/aegisarchive
+        run: python -B tests/fixtures/workbench-qualification/neural_smoke.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: neural-model-evidence
+          path: |
+            ${{ runner.temp }}/workbench-models/report.json
+            ${{ runner.temp }}/workbench-models/weights/model-audit.json
+            ${{ runner.temp }}/workbench-models/weights/model-receipt.json
+          if-no-files-found: warn
+          retention-days: 14

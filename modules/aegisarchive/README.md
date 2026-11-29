@@ -59,11 +59,13 @@ You do **not** need Docker, Node.js, `npm`, or database installations to run the
 
 ### Python package (optional)
 
-Installing via `pipx install git+https://github.com/edithatogo/aegisarchive` provides console entry points: `aegisarchive`, `aegisarchive-verify`, and `aegisarchive-mcp`. Note that the installed MCP server only lists profiles when run from a checkout repository.
+Installing via `pipx install 'git+https://github.com/edithatogo/aegisarchive.git#subdirectory=modules/aegisarchive'` provides console entry points: `aegisarchive`, `aegisarchive-verify`, and `aegisarchive-mcp`. Note that the installed MCP server only lists profiles when run from a checkout repository.
 
 ## Usage
 
 ### Command Line Interface (CLI)
+
+See the [Archive command-line guide](docs/CLI.md) for the console, saved reports and replay.
 
 For headless servers, scheduled cron jobs, or containerized environments:
 

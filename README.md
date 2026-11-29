@@ -9,11 +9,11 @@ A modular local workbench for preserving evidence, understanding files and work,
 | Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps and typed objects, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; source-bound Mailweft and type-count Rust4PM adapters |
 | Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
 
-This is a working local foundation. External providers are deferred. Offline ICS recurrence, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native mining/conformance and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
+This is a working local foundation. External providers are deferred. The optional macOS Study app records selected windows and timestamps participant-led studies. Offline ICS recurrence, continuous desktop monitoring, automated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native mining/conformance and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Start
 
-Use an approved Python interpreter. The new modules run on Python 3.12+. Archive's selected distribution declares Python 3.15.2; the implementation session exercised Python 3.12.14 and records that qualification gap. No launcher downloads an interpreter or asks for elevated rights.
+Use the repo-local Python 3.15.2 interpreter. The launchers use an existing interpreter without downloading one or requesting elevated rights.
 
 ```sh
 python -I -B workbench.py verify
@@ -27,6 +27,8 @@ python -I -B workbench.py --data-root /private/aegis-data run archive -- --no-br
 The example Graph page is synthetic and does not contact Microsoft. Motion refuses to overwrite an existing run ID. For Archive, the parent maps the suite data root to its `aegisarchive/` child directory. Other modules use their own named directories beneath the suite root.
 
 `START_LINUX.sh` runs the capability doctor. On Windows, set `AEGIS_PYTHON` to an approved interpreter outside the application, or prepare `../runtime/python/python.exe` beside the application directory; then run `START_WINDOWS.cmd`. For example, keep `Aegis/application/workbench.py` and `Aegis/runtime/python/python.exe` in sibling directories. Move their common `Aegis` directory together to retain the relative launcher path. The exported application's inventory remains immutable; do not place runtimes inside it. Executable presence does not prove corporate policy, UIA access, browser permission, hardware suitability or agent sandbox support.
+
+See the [Archive command-line guide](modules/aegisarchive/docs/CLI.md) and the [macOS Study command-line guide](modules/aegis-motion/optional/study/README.md#command-line-interface).
 
 ## Portable coding and automation
 
