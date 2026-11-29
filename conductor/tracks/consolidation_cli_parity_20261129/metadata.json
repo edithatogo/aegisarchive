@@ -1,0 +1,9 @@
+{
+  "track_id": "consolidation_cli_parity_20261129",
+  "type": "documentation",
+  "status": "in_progress",
+  "created_at": "2026-11-29T10:23:29Z",
+  "updated_at": "2026-11-29T10:33:18Z",
+  "description": "Reconcile current consolidation evidence and require action-level GUI to CLI parity without taking over migration owners",
+  "dependencies": []
+}

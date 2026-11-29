@@ -26,8 +26,11 @@ Study pilot previously recorded and reopened a fictional window. During
 requalification, a strict-cap Pause kept a 2.008333-second clip within 2009 ms.
 The trimming routine reduced a recorded synthetic clip to 1.100 seconds at
 an 1100 ms limit. An independent probe showed that macOS suspended the
-fixture window on a later attempt. A fresh recording on the final signed
-binary remains unverified. The [Study evidence ledger](../tracks/aegis_desktop_study_20261127/evidence.jsonl)
+fixture window on an earlier attempt. A replacement fictional window
+repainted continuously. The final signed binary recorded and reopened two
+silent MP4 files on macOS 27.2.1. The Pause clip measured 2.025 seconds
+within 2025 ms. The Stop clip measured 2.046667 seconds within 2047 ms.
+The [Study evidence ledger](../tracks/aegis_desktop_study_20261127/evidence.jsonl)
 records the tested editions.
 
 The workflow reconciliation track still covers hosted Atheris qualification,

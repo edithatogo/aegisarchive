@@ -209,6 +209,10 @@
   *Status: In progress*
   *Link: [./tracks/workflow_reconciliation_20261127/index.md](./tracks/workflow_reconciliation_20261127/index.md)*
 
+- [ ] **Track: Consolidation and GUI to CLI receiving contract**
+  *Status: In progress. Documentation slice; migration and action qualification remain with existing owners.*
+  *Link: [./tracks/consolidation_cli_parity_20261129/index.md](./tracks/consolidation_cli_parity_20261129/index.md)*
+
 ---
 
 - [x] **Track: Aegis Study macOS pilot**
