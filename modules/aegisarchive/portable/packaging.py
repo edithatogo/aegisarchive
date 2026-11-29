@@ -69,7 +69,8 @@ def extract(archive, destination):
                 mode = member.external_attr >> 16
                 if stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR):
                     raise ValueError('archive special file forbidden')
-                out = target(member.filename, member.file_size, member.is_dir())
+                # zipfile may normalize separators before exposing filename on Windows.
+                out = target(member.orig_filename, member.file_size, member.is_dir())
                 if not member.is_dir():
                     with bundle.open(member) as incoming, out.open('xb') as stream:
                         shutil.copyfileobj(incoming, stream)

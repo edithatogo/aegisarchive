@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class ModuleStorageTests(unittest.TestCase):
     def test_relocated_station_keeps_capture_data_outside_immutable_app(self):
         with tempfile.TemporaryDirectory() as temporary:
-            base = Path(temporary)
+            base = Path(temporary).resolve()
             original = base / 'original'
             assemble(ROOT, original)
             bundle = base / 'relocated bundle with spaces'

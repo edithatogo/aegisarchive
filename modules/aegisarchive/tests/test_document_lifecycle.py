@@ -1,4 +1,5 @@
 """Synthetic acceptance cases for the document lifecycle contract."""
+from contextlib import ExitStack
 import hashlib
 import json
 import sqlite3
@@ -49,7 +50,8 @@ class CatalogueSchemaTests(unittest.TestCase):
             self.catalogue.db.execute("UPDATE derivatives SET revision_id='absent' WHERE derivative_id='complete'")
 
     def test_legacy_database_is_upgraded_without_losing_revisions(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with ExitStack() as stack:
+            directory = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(directory) / 'catalogue.sqlite'
             previous = Catalogue(path)
             result = previous.register('https://fixture.test/a', b'old')
@@ -57,7 +59,7 @@ class CatalogueSchemaTests(unittest.TestCase):
             previous.db.commit()
             previous.close()
             current = Catalogue(path)
-            self.addCleanup(current.close)
+            stack.callback(current.close)
             self.assertEqual(current.revisions('https://fixture.test/a')[0][0], result['revision_id'])
             row = current.db.execute('SELECT flags_json FROM source_metadata').fetchone()
             self.assertEqual(row, ('[]',))
@@ -119,7 +121,8 @@ class RegistrationHistoryTests(unittest.TestCase):
         self.assertEqual(self.catalogue.original(result['revision_id']), b'original')
 
     def test_legacy_records_are_not_fabricated_but_can_be_recaptured(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with ExitStack() as stack:
+            directory = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(directory) / 'legacy.sqlite'
             db = sqlite3.connect(path)
             db.executescript('''
@@ -138,7 +141,7 @@ class RegistrationHistoryTests(unittest.TestCase):
             db.commit()
             db.close()
             current = Catalogue(path)
-            self.addCleanup(current.close)
+            stack.callback(current.close)
             old_row = list(current.revisions(url)[0])
             old_row[0] = 'replacement-id'
             with self.assertRaises(sqlite3.IntegrityError):
@@ -442,7 +445,8 @@ class HandlingRetentionTests(unittest.TestCase):
                  'complete', 'alpha', '[]', 'public'))
 
     def test_reopen_quarantines_legacy_flagged_sources_and_derivatives(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with ExitStack() as stack:
+            folder = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(folder) / 'legacy.sqlite'
             old = Catalogue(path)
             r = old.register('https://fixture.test/legacy', b'alpha', handling='public')
@@ -453,7 +457,7 @@ class HandlingRetentionTests(unittest.TestCase):
             old.db.commit()
             old.close()
             current = Catalogue(path)
-            self.addCleanup(current.close)
+            stack.callback(current.close)
             self.assertEqual(current.db.execute('SELECT handling FROM documents').fetchone()[0], 'quarantined')
             self.assertEqual(current.db.execute('SELECT handling FROM derivatives').fetchone()[0], 'quarantined')
             self.assertEqual(SearchIndex(current).search('alpha'), [])
@@ -591,7 +595,8 @@ class RevisionChangeTests(unittest.TestCase):
         self.assertEqual(len(self.catalogue.change_receipts()), 1)
 
     def test_reopen_preserves_receipts_without_fabricating_legacy_events(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with ExitStack() as stack:
+            folder = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(folder) / 'catalogue.sqlite'
             original = Catalogue(path)
             result = original.register('https://fixture.test/a.txt', b'alpha')
@@ -599,13 +604,14 @@ class RevisionChangeTests(unittest.TestCase):
             receipt = original.change_receipt(result['receipt_id'])
             original.close()
             reopened = Catalogue(path)
-            self.addCleanup(reopened.close)
+            stack.callback(reopened.close)
             self.assertEqual(reopened.change_receipts(), [receipt])
             with self.assertRaises(LookupError):
                 reopened.change_receipt('missing')
 
     def test_legacy_acquisitions_are_not_backfilled_with_invented_move_receipts(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with ExitStack() as stack:
+            folder = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(folder) / 'legacy.sqlite'
             previous = Catalogue(path)
             original = previous.register('https://fixture.test/old.txt', b'alpha')
@@ -614,7 +620,7 @@ class RevisionChangeTests(unittest.TestCase):
             previous.db.commit()
             previous.close()
             current = Catalogue(path)
-            self.addCleanup(current.close)
+            stack.callback(current.close)
             self.assertEqual(current.change_receipts(), [])
             self.assertEqual(current.original(original['revision_id']), b'alpha')
             moved = current.register('https://fixture.test/new.txt', b'alpha',
@@ -653,11 +659,12 @@ class RevisionChangeTests(unittest.TestCase):
         self.assertTrue(receipt['moved'])
 
     def test_receipt_baseline_is_read_under_the_registration_write_lock(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with ExitStack() as stack:
+            folder = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(folder) / 'concurrent.sqlite'
             primary, other = Catalogue(path), Catalogue(path)
-            self.addCleanup(primary.close)
-            self.addCleanup(other.close)
+            stack.callback(primary.close)
+            stack.callback(other.close)
             first = primary.register('https://fixture.test/a', b'alpha', acquired=1)
             other.db.execute('PRAGMA busy_timeout=0')
             outcomes = []
@@ -868,7 +875,8 @@ class RevisionSearchTests(unittest.TestCase):
         self.assertEqual(self.index.search('alpha', revision_id='absent'), [])
 
     def test_disk_reopen_keeps_history_and_requires_legacy_revalidation(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with ExitStack() as stack:
+            folder = stack.enter_context(tempfile.TemporaryDirectory())
             path = Path(folder) / 'catalogue.sqlite'
             catalogue = Catalogue(path)
             revision = catalogue.register('https://fixture.test/a.txt', b'alpha', handling='public')
@@ -886,7 +894,7 @@ class RevisionSearchTests(unittest.TestCase):
             did = index.add(extract(b'alpha'), revision['source_id'], revision['revision_id'])
             catalogue.close()
             reopened = Catalogue(path)
-            self.addCleanup(reopened.close)
+            stack.callback(reopened.close)
             hits = SearchIndex(reopened).search('alpha')
             self.assertEqual([h['derivative_id'] for h in hits], [did])
             self.assertEqual(reopened.original(hits[0]['revision_id']), b'alpha')

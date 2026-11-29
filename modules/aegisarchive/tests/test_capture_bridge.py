@@ -263,7 +263,8 @@ class CaptureBridgeTests(unittest.TestCase):
         response.__enter__.return_value = response
         response.code, response.headers = 302, {'Location': 'http://redirect.test/'}
         response.read.return_value = b''
-        with mock.patch('cli.capture_bridge.urllib.request.build_opener') as build:
+        with mock.patch('cli.capture_bridge.route_handlers', return_value=[]), \
+                mock.patch('cli.capture_bridge.urllib.request.build_opener') as build:
             build.return_value.open.return_value = response
             self.bridge.fetch(sid, 'http://alias.test/')
             with self.assertRaises(ValueError):

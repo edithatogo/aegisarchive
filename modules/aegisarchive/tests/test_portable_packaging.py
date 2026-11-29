@@ -110,7 +110,9 @@ class PackagingTests(unittest.TestCase):
             with self.subTest(name=name):
                 archive = self.root / 'bad.zip'
                 with zipfile.ZipFile(archive, 'w') as output:
-                    output.writestr(name, 'bad')
+                    member = zipfile.ZipInfo('fixture')
+                    member.filename = name
+                    output.writestr(member, 'bad')
                 with self.assertRaises(ValueError):
                     extract(archive, self.root / 'extracted')
         self.assertFalse((self.root / 'escape').exists())
