@@ -211,6 +211,6 @@
 
 ---
 
-- [~] **Track: Aegis Study macOS pilot**
-  *Status: In progress*
+- [x] **Track: Aegis Study macOS pilot**
+  *Status: Completed — local Study and Archive CLI acceptance*
   *Link: [./tracks/aegis_desktop_study_20261127/index.md](./tracks/aegis_desktop_study_20261127/index.md)*

@@ -1,5 +1,7 @@
 # Implementation plan
 
+## Status: COMPLETED (2026-11-29 — local CLI and native pilot verified)
+
 The Study track is owned by codex-study. Source scope covers `optional/study/`, the platform context and this track's registry entries. Native scope covers the locally built Study bundle and a disposable synthetic session. The next operation is to qualify the time model.
 
 The same chat owns documented CLI parity for Study and Archive following the user's expanded request. Archive scope covers the optional console adapter, its local fixture and CLI documentation. Native scope covers the existing disposable Study case and a synthetic window. The next operation is the Study CLI, followed by Archive console and offline replay verification.
@@ -47,7 +49,7 @@ The same chat owns documented CLI parity for Study and Archive following the use
   - **Done when**: A local fixture proves command access to capture status, pause or resume, durable output, diagnostic/coverage data and saved-record retrieval. Document the exact interface and prerequisites.
   - **Do not**: Modify station authentication or acquisition pacing, add an automatic browser launch, or evaluate archived content.
 
-- [x] T7 Verify CLI coverage and remaining native acceptance. *(AC2, AC5, AC6)*
+- [x] T7 Verify CLI coverage and remaining native acceptance. *(AC2, AC5, AC6)* — commit e4e6900
   - **Files**: This plan, the track evidence record, `optional/study/Sources/AegisStudy/WindowRecorder.swift`, `StudyController.swift` and `StudyView.swift` in the same directory, `optional/study/README.md` and `conductor/tech-stack.md`.
   - **Change**: Exercise the implemented command routes against fictional data, verify output and test a short silent clip of the synthetic window where the process has existing permission. Require a usable ScreenCaptureKit frame before reporting an active recording. Open recorded clips in the system media player after reproducing the embedded view crash. Distinguish native permission outcomes and platform-owned UI from Aegis application commands.
   - **Verify**: Read back all shell test outputs and any finalized clip with independent media track metadata. Record a missing permission or unavailable route precisely.

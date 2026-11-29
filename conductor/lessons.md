@@ -251,3 +251,7 @@ modes.
 Keep replay startup independent of DNS, give each session its own origin and
 clear displayed archive data as soon as the worker receives Stop. Report
 server shutdown after it responds.
+
+## 2026-11-29 — aegis_desktop_study_20261127
+
+A recording-start callback can precede the first usable window frame. Wait for a frame before attaching the writer and read duration from the finalized media. Verify the saved case through both the CLI and the native review action, since successful MP4 decoding does not exercise the native player handoff.
