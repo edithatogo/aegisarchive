@@ -47,3 +47,9 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - [x] Reuse unchanged revision/model vectors; reject dimension mismatch or source change before the derivative transaction commits.
 - RED: two new tests failed because the shared encoder interface was absent. GREEN: all 20 Knowledge tests passed on Linux/Python 3.13.5, using deterministic test doubles only for embeddings. Native model quality remains held.
 - Additional RED/GREEN: a deterministic withdrawal during query encoding originally returned a stale result. The hybrid path now checks current revisions before returning; 21 total Knowledge tests passed. This is not an OS-level access-control system.
+
+## R11 reconciliation — 29 November 2026
+- [x] Restore inventory drift refusal, preservation of good extraction, reviewed revision-bound withdrawal, authoritative health and read-only query/evaluation; preserve the shared encoder and current-scope checks.
+- [x] Defer live external provider acquisition; synthetic protocol helpers remain for regression only. No direct REST or provider credentials exposed.
+- [x] Equal-budget synthetic retrieval evaluation and 29 passing module tests. Retain explicit no-answer error and do not promote graph retrieval as generally superior.
+- [ ] Native model and RFC 5545 provider acceptance; representative independent relevance labels and target-device acceptance remain open.

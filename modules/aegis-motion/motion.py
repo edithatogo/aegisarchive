@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
+import tempfile
 import sys
 import uuid
 from urllib.parse import quote, urlencode
@@ -557,28 +558,164 @@ def collect_activitywatch(selection, actor, provider_version, port=5600):
     return {"schema_version":SCHEMA,"events":events,"snapshot_at":selection["end"],"provenance":{"provider":"ActivityWatch","operator_declared_version":provider_version,"window_start":selection["start"],"window_end":selection["end"],"bucket_count":len(buckets),"coverage":"returned positive intervals only; not proof of complete capture"}}
 
 
-def mailweft(executable, expected_hash, raw, envelope):
-    executable = Path(executable)
-    if not executable.is_absolute() or executable.is_symlink() or not re.fullmatch(r"[a-f0-9]{64}", expected_hash):
+def trusted_executable(executable, expected_hash):
+    path = Path(executable)
+    if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+            or not isinstance(expected_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", expected_hash)):
         raise ValueError("supply an absolute trusted executable and its SHA256")
-    if digest(executable.read_bytes()) != expected_hash:
-        raise ValueError("executable SHA256 mismatch")
-    # ponytail: trusted provider; capture is unbounded, size rejection occurs after completion.
-    result = subprocess.run([str(executable), "convert-evidence", str(Path(raw).resolve()), str(Path(envelope).resolve())], capture_output=True, timeout=30, check=False)
+    with path.open('rb') as stream:
+        if hashlib.file_digest(stream, 'sha256').hexdigest() != expected_hash:
+            raise ValueError("executable SHA256 mismatch")
+    return path
+
+
+def provider_bytes(path, limit):
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('provider_input_not_regular')
+    with path.open('rb') as stream:
+        raw = stream.read(limit + 1)
+    if not raw or len(raw) > limit:
+        raise ValueError('provider_input_size_invalid')
+    return raw
+
+
+def provider_json(raw):
+    def invalid(_):
+        raise ValueError('non-finite provider JSON number')
+    value = json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=invalid)
+    if not isinstance(value, dict):
+        raise ValueError('provider_JSON_object_required')
+    return value
+
+
+def provider_run(arguments):
+    # ponytail: explicitly trusted local executable; post-completion stdout bound,
+    # no OS sandbox, child-tree/resource confinement or race-resistant binary pin.
+    result = subprocess.run(arguments, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            timeout=30, check=False)
     if result.returncode or len(result.stdout) > LIMIT:
-        raise ValueError("Mailweft failed or exceeded output bound; source diagnostics withheld")
-    output = json.loads(result.stdout, object_pairs_hook=unique_pairs)
-    if not isinstance(output, dict) or not isinstance(output.get("conversion"), dict) or not isinstance(output.get("receipt"), dict):
-        raise ValueError("Mailweft did not return conversion and receipt objects")
-    if not isinstance(output["conversion"].get("log"), dict):
-        raise ValueError("Mailweft did not return conversion and receipt")
-    return {"provider": "mailweft", "executable_sha256": expected_hash, "result": output, "qualification": "configured executable; adapter does not attest provider source or platform"}
+        raise ValueError('provider_failed_or_exceeded_output_bound')
+    return result.stdout
+
+
+def ocel_counts(log):
+    """Receiving identity/count checks, not full OCEL semantic validation."""
+    if not isinstance(log, dict):
+        raise ValueError('invalid_ocel_container')
+    counts = {}
+    for kind, schema_key in [('event', 'eventTypes'), ('object', 'objectTypes')]:
+        rows, types = log.get(kind+'s'), log.get(schema_key)
+        if not isinstance(rows, list) or not isinstance(types, list):
+            raise ValueError('invalid_ocel_container')
+        declared = [row.get('name') for row in types if isinstance(row, dict)]
+        if len(declared) != len(types) or any(not isinstance(t, str) or not t for t in declared) or len(set(declared)) != len(declared):
+            raise ValueError('invalid_ocel_types')
+        seen = set()
+        counter = Counter()
+        for row in rows:
+            if (not isinstance(row, dict) or not isinstance(row.get('id'), str) or not row['id']
+                    or row['id'] in seen or row.get('type') not in declared):
+                raise ValueError('invalid_ocel_identity_or_type')
+            seen.add(row['id']); counter[row['type']] += 1
+        # Mailweft declares optional unused object types. Preserve them as zeros.
+        counts[kind+'_type_counts'] = {t:counter[t] for t in declared}
+    return counts
+
+
+def mailweft(executable, expected_hash, raw, envelope):
+    executable = trusted_executable(executable, expected_hash)
+    source = provider_bytes(raw, 16 * 1024 * 1024)
+    metadata = provider_bytes(envelope, 64 * 1024)
+    selected = provider_json(metadata)
+    if (selected.get('schema_version') != '1.0.0' or selected.get('fidelity') != 'raw_rfc5322'
+            or selected.get('source_sha256') != digest(source) or type(selected.get('byte_length')) is not int
+            or selected['byte_length'] != len(source)):
+        raise ValueError('mailweft_source_envelope_mismatch')
+    # Use a private snapshot of exactly the checked bytes, rather than letting a
+    # changing source path silently alter the selected evidence during conversion.
+    with tempfile.TemporaryDirectory(prefix='aegis-mailweft-') as directory:
+        eml, manifest = Path(directory)/'source.eml', Path(directory)/'envelope.json'
+        eml.write_bytes(source); manifest.write_bytes(metadata)
+        output = provider_json(provider_run([str(executable), 'convert-evidence', str(eml), str(manifest)]))
+    conversion, receipt = output.get('conversion'), output.get('receipt')
+    if not isinstance(conversion, dict) or not isinstance(receipt, dict):
+        raise ValueError('mailweft_conversion_receipt_required')
+    log = conversion.get('log')
+    ocel_counts(log)
+    fields = ('schema_version','source_sha256','byte_length','fidelity','coverage_claim')
+    def timestamp(value):
+        if not isinstance(value, str): raise ValueError('invalid_mailweft_timestamp')
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if dt.tzinfo is None: raise ValueError('invalid_mailweft_timestamp')
+        return dt
+    if (any(receipt.get(k) != selected.get(k) for k in fields)
+            or type(receipt.get('byte_length')) is not int
+            or timestamp(receipt.get('observed_at')) != timestamp(selected.get('observed_at'))
+            or receipt.get('assurance') != 'bytes_matched_metadata_caller_asserted'
+            or receipt.get('parser_version') != 'mail-parser/1.0.1'
+            or not isinstance(receipt.get('converter_version'), str) or not receipt['converter_version']
+            or receipt.get('coverage_claim') not in ('unknown','partial','complete_supplied_selection')
+            or conversion.get('schema_version') != '1.3.0'
+            or conversion.get('source_sha256') != digest(source)):
+        raise ValueError('mailweft_receipt_selection_mismatch')
+    for key in ('metadata_sha256','producer_sha256','rights_ref_sha256','scope_ref_sha256'):
+        if not isinstance(receipt.get(key), str) or not re.fullmatch('[a-f0-9]{64}', receipt[key]):
+            raise ValueError('mailweft_receipt_digest_invalid')
+    # Exact identity contract from Mailweft's pinned source.rs/lib.rs; do not
+    # attempt to reproduce Rust's typed metadata/producer serialization here.
+    for key in ('source_id','rights_ref','scope_ref'):
+        if not isinstance(selected.get(key), str) or not selected[key].strip():
+            raise ValueError('mailweft_selection_reference_required')
+    def identity(namespace, value):
+        return digest(('mailweft/v1/'+namespace+'\0'+value).encode())
+    expected_ids = {
+        'source_copy_id':'copy_'+identity('source-copy',selected['source_id']+'\0'+digest(source)),
+        'message_candidate_id':'msg_'+identity('message-bytes',digest(source)),
+        'rights_ref_sha256':identity('source-rights-ref',selected['rights_ref']),
+        'scope_ref_sha256':identity('source-scope-ref',selected['scope_ref']),
+    }
+    if any(receipt.get(k) != value for k,value in expected_ids.items()):
+        raise ValueError('mailweft_receipt_selection_identity_mismatch')
+    for key, prefix in [('source_copy_id','copy_'),('message_candidate_id','msg_'),('observation_event_id','event_')]:
+        identifier = receipt.get(key)
+        if not isinstance(identifier, str) or not re.fullmatch(prefix+'[a-f0-9]{64}', identifier):
+            raise ValueError('mailweft_receipt_identity_invalid')
+        if key != 'observation_event_id' and (conversion.get(key) != identifier or not any(o['id']==identifier for o in log['objects'])):
+            raise ValueError('mailweft_receipt_object_mismatch')
+    observed = next((e for e in log['events'] if e['id']==receipt['observation_event_id']), None)
+    if (observed is None or timestamp(observed.get('time')) != timestamp(receipt['observed_at'])
+            or not isinstance(observed.get('relationships'), list)
+            or not {receipt['source_copy_id'],receipt['message_candidate_id']}.issubset(
+                {r.get('objectId') for r in observed['relationships'] if isinstance(r, dict)})):
+        raise ValueError('mailweft_receipt_event_mismatch')
+    return {'provider':'mailweft','executable_sha256':expected_hash,'input_sha256':digest(source),
+            'envelope_sha256':digest(metadata),'result':output,
+            'qualification':'byte_and_receipt_link_consistency_only; no source_or_platform_attestation'}
+
+
+def rust4pm_stats(executable, expected_hash, source):
+    executable = trusted_executable(executable, expected_hash)
+    raw = provider_bytes(source, LIMIT)
+    expected = ocel_counts(provider_json(raw))
+    # r4pm CLI prints help/status to stdout; request its native JSON output file.
+    # Pinned source: bindings/mod.rs::ocel_type_stats and r4pm/src/main.rs.
+    with tempfile.TemporaryDirectory(prefix='aegis-rust4pm-') as directory:
+        input_path, output_path = Path(directory)/'input.json', Path(directory)/'stats.json'
+        input_path.write_bytes(raw)
+        provider_run([str(executable), 'ocel_type_stats', '--ocel', str(input_path), str(output_path)])
+        output = provider_json(provider_bytes(output_path, LIMIT))
+    if (set(output) != set(expected) or any(not isinstance(value, dict) or any(type(n) is not int for n in value.values()) for value in output.values())
+            or any(set(output[k])-set(expected[k]) or any(output[k].get(t, 0) != n for t,n in expected[k].items()) for k in expected)):
+        raise ValueError('rust4pm_type_count_mismatch')
+    return {'provider':'rust4pm','executable_sha256':expected_hash,'input_sha256':digest(raw),
+            'result':output,'qualification':'type_count_conservation_only; no mining_or_native_attestation'}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=VERSION)
-    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "mailweft"])
+    parser.add_argument("command", choices=["analyse", "record", "analyse-session", "health-session", "import-activitywatch", "collect-activitywatch", "mailweft", "rust4pm-stats"])
     parser.add_argument("input")
     parser.add_argument("--data-root", default=os.environ.get("AEGIS_DATA_ROOT", str(Path.home() / ".aegis-workbench")))
     parser.add_argument("--run-id", default=uuid.uuid4().hex)
@@ -606,6 +743,10 @@ def main(argv=None):
             if not all((args.executable, args.sha256, args.envelope)):
                 raise ValueError("Mailweft requires --executable --sha256 --envelope")
             files = {"mailweft.json": encoded(mailweft(args.executable, args.sha256, args.input, args.envelope))}
+        elif args.command == "rust4pm-stats":
+            if not all((args.executable, args.sha256)):
+                raise ValueError("Rust4PM requires --executable --sha256")
+            files = {"rust4pm-stats.json": encoded(rust4pm_stats(args.executable, args.sha256, args.input))}
         else:
             if args.command == "analyse-session":
                 document = load_session(args.data_root,args.input,args.expect_revision)

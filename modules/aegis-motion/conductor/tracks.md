@@ -15,8 +15,8 @@
 
 ## Remaining execution
 
-- [!] Rust4PM native JSON analysis adapter: Cargo unavailable on PATH here; pin
-  source/binary, build on an approved host and run independent input/result cases.
+- [x] R7 thin Rust4PM type-count receiving adapter using existing pinned CLI; synthetic executable only.
+- [!] Native Mailweft/Rust4PM known-answer gate prepared; Cargo/rustc unavailable and Rust distribution DNS failed. Run on approved isolated host with authenticated build evidence.
 - [ ] Native Mailweft build/runtime acceptance against real compiled provider.
 - [ ] Full typed OCEL and XES consumer roundtrips, negative extensions and broader
   standards conformance. Never claim certification from a schema check.

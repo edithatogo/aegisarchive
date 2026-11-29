@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "baseline": "b0b89890f11da38b8edeed16e140bb4db8a05527",
+  "receiving_main": "874685617389121d5e37ae2ef496e98577143f21",
+  "parallel_candidate": "62e7260f023394e3ae619108d3af8f35c37c5d96",
+  "parallel_module_heads": {
+    "archive": "31f3b1a739369992d3aeb5c19574de29847d5267",
+    "knowledge": "b2805a461bc384f68f7d473c7a694c7f11bffeaa",
+    "motion": "ed081cc25fc276d1e37afd88bd2d35a68612c886",
+    "forge": "efd73268a5966fdbd1488977dbb60567afd8d876"
+  },
+  "decisions": {
+    "archive": "retain_R10_tree",
+    "knowledge": "three_way_merge_preserve_shared_encoder_and_offline_lifecycle",
+    "motion": "exact_R7_tree",
+    "forge": "retain_R10_tree_timed_receipt_contract_subsumes_R7"
+  },
+  "remote_publication": "pending_exact_git_transport",
+  "hosted_evidence": {
+    "motion_exact_source": {
+      "pr": 107,
+      "head": "d0163d3e7021fc5c9eaddb5e4b9174962285a14e",
+      "run": 46215466983
+    },
+    "other_provider_only": {
+      "pr": 109,
+      "head": "4b58bef89910c73a9e136c0eb3cfd02cff4b5afe",
+      "run": 46215355416
+    }
+  },
+  "receiving_qualification": "not_run"
+}

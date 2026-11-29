@@ -5,11 +5,11 @@ A modular local workbench for preserving evidence, understanding files and work,
 | Module | Owns | Runnable now |
 | --- | --- | --- |
 | AegisArchive | Capture, WARC/CDX, provenance, text extraction, local model/retrieval primitives | Existing application; composition fixes keep capture state outside immutable code and make isolated MCP startup coherent |
-| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, read-only Graph/Gmail/Google Calendar adapters, transactional FTS5, optional real embeddings, observed calendar windows, review-only proposals |
-| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps and typed objects, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; hash-gated Mailweft adapter |
+| Aegis Knowledge | Selected files, email/calendar tranches, citations, graph context and organisation proposals | Bounded file inventory, missing-file reviews, EML/Graph imports, offline exported-page import and synthetic protocol helpers (live providers deferred), transactional FTS5, optional real embeddings, observed calendar windows, review-only proposals |
+| Aegis Motion | Task/event evidence, elapsed/active/wait/unknown time, event-model exports | Revisioned recording, reviewed semantic steps and typed objects, ActivityWatch file/selected loopback import, XES/OCEL 2.0, reviewed sequence comparison and descriptive reports; source-bound Mailweft and type-count Rust4PM adapters |
 | Aegis Forge | Portable tools, coding-agent invocation and action execution | Provider discovery, hash-verified ZIP preparation, explicit command/agent plans, durable non-replay receipts |
 
-This is a working local foundation. Live OAuth/account qualification, offline ICS recurrence, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native Rust4PM and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
+This is a working local foundation. External providers are deferred. Offline ICS recurrence, full desktop recording, automatic generated UI/browser workflows, native no-admin acceptance, large-corpus semantic/generative GraphRAG, native mining/conformance and causal validation remain explicit provider/acceptance gates. See [delivery status](conductor/plan.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Start
 
@@ -113,3 +113,7 @@ See [shared models, graph, evaluation, dashboard and release acceptance](docs/R7
 ## R8 additions
 
 See [R8 acceptance and operating guide](docs/R8_ACCEPTANCE.md) for actual classical-model baseline evaluation, grounded graph context, per-case longitudinal regression guards, the local interactive console (`serve`), optional native process smoke probes, and Windows readiness preflight. Native LLMs, compiled providers, standard-user Windows/agent sandbox and hosted release are not established by the Linux results.
+
+## R11 reconciliation
+
+See [R11 reconciliation](docs/R11_RECONCILIATION.md). The single-repository candidate retains both development histories, the R10 shared encoder and timed Forge capabilities, and the previously qualified R7 Motion receiving source. External providers remain deferred. The new native workflow is required to run the actual Motion receiver in the receiving tree; no missing-module fallback.

@@ -129,6 +129,20 @@ def doctor(data):
             'network_requests': 0, 'admin_rights_requested': False}
 
 
+def health_json(command):
+    """Keep structured owner-module failure evidence, never raw diagnostic text."""
+    try:
+        process = subprocess.run(command, capture_output=True, text=True, timeout=30, check=False)
+        if process.returncode in (0, 2):
+            result = json.loads(process.stdout)
+            if isinstance(result, dict) and type(result.get('ok')) is bool:
+                if process.returncode == 0 or result['ok'] is False:
+                    return result
+    except (ValueError, OSError, subprocess.SubprocessError):
+        pass
+    return {'ok':False,'reason':'health_failed'}
+
+
 def maintain(data, repair_derived=False):
     """Read-only by default; explicit repair reconstructs only derived indexes."""
     report = doctor(data)
@@ -141,9 +155,7 @@ def maintain(data, repair_derived=False):
         for directory in sorted(collection_root.iterdir()):
             if directory.is_symlink() or not (directory / 'state.sqlite3').is_file():
                 continue
-            process = subprocess.run(module_command('knowledge', data, ['--collection', directory.name, 'health']),
-                                     capture_output=True, text=True, timeout=30, check=False)
-            health = json.loads(process.stdout) if process.returncode == 0 else {'ok': False, 'reason': 'health_failed'}
+            health = health_json(module_command('knowledge',data,['--collection',directory.name,'health']))
             if health.get('ok') and health.get('lexical_index',{}).get('consistent') is False:
                 if repair_derived:
                     repaired=child_json(module_command('knowledge',data,['--collection',directory.name,'rebuild-index']))

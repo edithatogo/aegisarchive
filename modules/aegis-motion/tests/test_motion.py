@@ -148,23 +148,20 @@ class MotionEndToEnd(unittest.TestCase):
     def test_configured_mailweft_transport_and_digest_gate(self):
         # This deliberately fake provider tests only transport, never native Mailweft acceptance.
         with tempfile.TemporaryDirectory() as temp:
-            executable = Path(temp) / "synthetic-provider"
-            executable.write_text("#!" + sys.executable + "\nimport json\nprint(json.dumps({'conversion': {'log': {}}, 'receipt': {'synthetic': True}}))\n")
-            executable.chmod(0o700)
-            expected = hashlib.sha256(executable.read_bytes()).hexdigest()
-            result = motion.mailweft(str(executable), expected, ROOT / "fixtures/synthetic.json", ROOT / "fixtures/synthetic.json")
-            self.assertTrue(result["result"]["receipt"]["synthetic"])
+            from test_provider_receiving import mail_fixture, fake
+            raw, envelope, valid = mail_fixture(Path(temp))
+            exe, expected = fake(Path(temp), valid)
+            self.assertEqual(motion.mailweft(exe, expected, raw, envelope)['result'], valid)
             with self.assertRaises(ValueError):
-                motion.mailweft(str(executable), "0" * 64, "missing", "missing")
+                motion.mailweft(exe, "0" * 64, "missing", "missing")
             for payload in ({"conversion": None, "receipt": {}},
                             {"conversion": {"log": {}}, "receipt": None},
                             {"conversion": {"log": None}, "receipt": {}},
                             {"conversion": [], "receipt": {}},
                             {"conversion": {"log": {}}, "receipt": []}):
-                executable.write_text("#!" + sys.executable + "\nprint(" + repr(json.dumps(payload)) + ")\n")
-                expected = hashlib.sha256(executable.read_bytes()).hexdigest()
                 with self.assertRaises(ValueError):
-                    motion.mailweft(str(executable), expected, "synthetic.eml", "synthetic-envelope.json")
+                    motion.mailweft(*fake(Path(temp), payload), raw, envelope)
+
 
 
 if __name__ == "__main__":

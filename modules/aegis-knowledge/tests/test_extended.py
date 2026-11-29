@@ -125,17 +125,22 @@ class Extended(unittest.TestCase):
 
     def test_opt_in_archive_binary_provider_retains_explicit_status(self):
         files=self.root/'files';files.mkdir();(files/'synthetic.pdf').write_bytes(b'not-a-real-pdf')
-        k.scan(self.c,files,WHEN,optional_python=sys.executable)
-        record=next(iter(self.c.active().values()))
-        self.assertIn(record['metadata']['extraction'],('unsupported','failed'))
-        self.assertTrue(record['metadata']['extraction_reason'])
-        self.assertEqual(record['text'],'')
+        result=k.scan(self.c,files,WHEN,optional_python=sys.executable)
+        if result['extraction_status_counts'].get('failed'):
+            self.assertFalse(result['complete']); self.assertEqual(result['error_count'],1)
+            self.assertEqual(self.c.active(),{})
+        else:
+            record=next(iter(self.c.active().values()))
+            self.assertEqual(record['metadata']['extraction'],'unsupported')
+            self.assertTrue(record['metadata']['extraction_reason'])
+            self.assertEqual(record['text'],'')
 
-    def test_provider_cli_rejects_missing_token_without_fetch(self):
+    def test_provider_cli_rejects_even_supplied_token_without_fetch(self):
         p=self.root/'profile.json';p.write_text(json.dumps({'kind':'email','account':'synthetic','folder':'inbox'}))
         result=subprocess.run([sys.executable,'-I','-B',str(ROOT/'knowledge.py'),'--data-root',str(self.root/'new'),
-            '--archive-root',str(ARCHIVE),'sync-graph',str(p),'--observed-at',WHEN],input='',capture_output=True,text=True,timeout=10)
-        self.assertEqual(result.returncode,2); self.assertIn('valid_access_token_required',result.stderr)
+            '--archive-root',str(ARCHIVE),'sync-graph',str(p),'--observed-at',WHEN],input='synthetic-token\n',capture_output=True,text=True,timeout=10)
+        self.assertEqual(result.returncode,2); self.assertIn('live_provider_deferred',result.stderr)
+        self.assertFalse((self.root/'new').exists())
 
     def test_calendar_busy_free_intervals_exclude_transparent_and_cancelled(self):
         def event(i,start,end,**kw):

@@ -22,8 +22,13 @@
     "derived_index_rebuild",
     "missing_file_review",
     "observed_calendar_window",
-    "bounded_read_only_graph_gmail_calendar_adapters",
     "opt_in_archive_document_worker",
+    "synthetic_provider_protocol_helpers_live_cli_deferred",
+    "revision_bound_withdrawal",
+    "inventory_drift_guard",
+    "authoritative_current_record_health",
+    "read_only_retrieval_evaluation",
+    "equal_budget_retrieval_metrics_and_synthetic_holdout",
     "revision_aware_incremental_shared_encoder"
   ],
   "optional": [
@@ -42,7 +47,8 @@
     "expired_cursor_resync",
     "automatic_polling",
     "offline_ics_recurrence",
-    "local_answer_generation"
+    "local_answer_generation",
+    "live_external_provider_acquisition"
   ],
   "limits": {
     "active_records_per_collection": 10000,
