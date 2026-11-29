@@ -179,7 +179,8 @@ Offline enforcement remains held pending isolated runner and image
 qualification. The #105 privacy caller remains byte-identical to its
 merged version. The #112 Atheris runner passed on Python 3.15.2. Eight
 source, lock and test files from #113 match the qualified portable files
-after relocation into Archive.
+after relocation into Archive. #113 passed all 14 required checks and
+merged at `2cdca620a47f4129c414c0a99b5d3edca249f73e`.
 
 The hosted Windows test verified a medium-integrity standard-user token,
 the Workbench launcher and Archive CLI at `f3581b746bbd5627ec8c79687b965c04bf99470e`.
@@ -193,3 +194,14 @@ Independent review found that resolving the Archive directory could widen
 the selected catalogue scope through a linked directory. The regression
 failed on `f3581b7` and passed after adding a guard for the nominal Archive
 directory while retaining canonical naming for valid Windows paths.
+
+Three Archive CLI station fixtures timed out on hosted macOS at
+`f3581b7`. The first listener used the standard HTTP server and performed
+a reverse name lookup. A denied reverse lookup reproduced the startup
+failure locally. The fixtures now use the existing numerical-loopback
+server used by the real Archive station.
+
+The root workflow audit disabled checkout credential persistence after
+[alert 25](https://github.com/edithatogo/aegisworkbench/security/code-scanning/25).
+The pinned action, permissions and job name are unchanged. The isolated
+workflow scan went from one result to zero with ignores disabled.

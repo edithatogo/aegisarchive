@@ -61,7 +61,6 @@ function value(answer) {
 
 const stationCode = [
   'import sys, time',
-  'from http.server import ThreadingHTTPServer',
   'from pathlib import Path',
   'from cli import launch',
   'class Fixture(launch.AegisArchiveHandler):',
@@ -76,7 +75,7 @@ const stationCode = [
   '        if len(sys.argv) > 2 and self.path == "/__station/capture/stop":',
   '            (Path(sys.argv[1]) / "stop-seen").touch()',
   '        super().do_POST()',
-  'server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)',
+  'server = launch.ThreadingHTTPServer(("127.0.0.1", 0), Fixture)',
   'port = server.server_port',
   'Fixture.allowed_hosts = {f"127.0.0.1:{port}"}',
   'server.capture_bridge = launch.capture_bridge.CaptureBridge(Path(sys.argv[1]) / "capture-logs", port)',

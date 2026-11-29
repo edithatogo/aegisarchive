@@ -1,6 +1,6 @@
 # Archive module integration
 
-A source checkout can be pinned as a submodule without installing the Python package. Supply an explicit writable data directory when composing multiple applications.
+The tracked Archive module and its standalone source export run without installing the Python package. Supply an explicit writable data directory when composing multiple applications.
 
 ## Launch contract
 
@@ -35,7 +35,7 @@ Advertised tools are list_profiles, validate_profile, search_archive, job_start,
 
 ## Runtime and qualification boundaries
 
-The main application package declares Python 3.15.2 and the Windows USB runtime uses that version. The separate full-native intelligence bundle still pins Python 3.12.14. These are different qualified runtime profiles. Its pending 3.15 qualification remains in workflow_reconciliation_20261127/T6; this module-composition change does not repin its Python, speech or embedding assets.
+The application, Windows USB runtime and optional full-native intelligence bundle use Python 3.15.2. The full-native runtime passed its 14 checks under network denial on Linux x64, Windows x64 and macOS arm64 in the standalone Archive tree. Use the receipt for the specific runtime and tree you ship. [Native qualification](https://github.com/edithatogo/aegisworkbench/actions/runs/46259764150)
 
 The composition regression starts the actual packaged station after relocation, configures a synthetic capture without external requests, writes archive and debug state to the selected root, and verifies that immutable package files remain unchanged. The MCP regression starts a fresh isolated process from an unrelated working directory and checks resource discovery, advertised lifecycle calls, default CDX lookup and package integrity.
 
