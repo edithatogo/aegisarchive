@@ -32,6 +32,55 @@ jobs:
         with:
           egress-policy: audit
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the immutable Python builder
+        env:
+          FUZZ_BUILDER: gcr.io/oss-fuzz-base/base-builder-python@sha256:555fd42d9373f7ca4b3dcc1f2f7c7e38b77c614ebe34a127967e08d83d7f6fae
+          FUZZ_BUILDER_CONFIG: sha256:b489f0aae2b515a436c80fe4e5e74729165edf40259ba306b8c97f31e4510151
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dockerfile in .clusterfuzzlite/Dockerfile modules/aegisarchive/.clusterfuzzlite/Dockerfile; do
+            read -r instruction actual < "$dockerfile"
+            test "$instruction" = FROM
+            test "$actual" = "$FUZZ_BUILDER"
+          done
+          cmp .clusterfuzzlite/build.sh modules/aegisarchive/.clusterfuzzlite/build.sh
+          cmp .clusterfuzzlite/project.yaml modules/aegisarchive/.clusterfuzzlite/project.yaml
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --tlsv1.2 --max-time 60 --max-filesize 1048576 \
+            --header 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+            --output "$RUNNER_TEMP/fuzz-builder-manifest.json" \
+            "https://gcr.io/v2/oss-fuzz-base/base-builder-python/manifests/${FUZZ_BUILDER##*@}"
+          python3 -I - "$RUNNER_TEMP/fuzz-builder-manifest.json" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          raw = Path(sys.argv[1]).read_bytes()
+          digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+          if digest != os.environ["FUZZ_BUILDER"].rsplit("@", 1)[1]:
+              raise SystemExit("Builder manifest digest mismatch")
+          manifest = json.loads(raw)
+          if manifest.get("schemaVersion") != 2 or manifest.get("mediaType") != "application/vnd.docker.distribution.manifest.v2+json":
+              raise SystemExit("Unexpected builder manifest format")
+          config = manifest.get("config", {})
+          if config.get("digest") != os.environ["FUZZ_BUILDER_CONFIG"] or config.get("size") != 27657:
+              raise SystemExit("Builder configuration descriptor mismatch")
+          print(f"Builder manifest: {digest} ({len(raw)} bytes)")
+          print(f"Builder config: {config['digest']} ({config['size']} bytes)")
+          PY
+          docker pull --platform linux/amd64 "$FUZZ_BUILDER"
+          observed_platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$FUZZ_BUILDER")
+          printf 'Builder platform: %s\n' "$observed_platform"
+          docker image inspect --format '{{json .RepoDigests}}' "$FUZZ_BUILDER"
+          test "$observed_platform" = linux/amd64
+          docker run --rm --network none --entrypoint python3 "$FUZZ_BUILDER" --version
+
       - name: Build fuzzers
         id: build
         uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1

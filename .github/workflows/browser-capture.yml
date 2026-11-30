@@ -53,6 +53,8 @@ jobs:
           cache-dependency-path: modules/aegisarchive/package-lock.json
       - run: npm ci
       - run: npm run test:capture
+      - name: Exercise the unified Workbench console with synthetic data
+        run: node ../../scripts/workbench_browser_acceptance.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

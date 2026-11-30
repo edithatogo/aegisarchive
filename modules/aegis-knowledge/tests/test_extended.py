@@ -155,4 +155,55 @@ class Extended(unittest.TestCase):
         self.assertEqual(report['free_candidate_seconds'],9000)
         self.assertEqual(report['scope'],'observed_collection_not_provider_availability')
 
+    def test_calendar_window_revision_bound_intervals_and_uncertainty(self):
+        def event(i, **metadata):
+            return dict(note(i), kind='calendar', metadata=metadata)
+        self.c.ingest(k.new_batch(self.c,'cal',[
+            event(1,start='2026-01-01T09:00:00+10:00',end='2026-01-01T10:00:00+10:00'),
+            event(2,start='2026-01-01T09:30:00+10:00',end='2026-01-01T11:00:00+10:00'),
+            event(3,all_day=True,start='2026-01-01',end='2026-01-02'),
+            event(4,event_type='seriesMaster'),
+            event(5,start='2026-01-01T10:00:00',end='2026-01-01T11:00:00'),
+            event(6,cancelled=True),event(7,availability='free')],WHEN))
+        def window():
+            return self.c.calendar_window('2026-01-01T08:00:00+10:00','2026-01-01T13:00:00+10:00',15)
+        before = window()
+        self.assertEqual(before['busy_intervals'],[['2025-12-31T23:00:00+00:00','2026-01-01T01:00:00+00:00']])
+        self.assertEqual(before['blocked_intervals'],[['2025-12-31T22:45:00+00:00','2026-01-01T01:15:00+00:00']])
+        self.assertEqual(before['busy_seconds'],7200)
+        self.assertEqual(before['free_candidate_seconds'],9000)
+        self.assertEqual(before['coverage'],{'calendar_records':7,'ignored_free_or_cancelled':2,
+                                               'unknown_events':3,'intersecting_blocked_events':2})
+        self.assertFalse(before['availability_confirmed'])
+        unknown = {row['uri']:row for row in before['unknown_events']}
+        self.assertEqual({uri:row['reason'] for uri,row in unknown.items()},
+                         {'urn:test:3':'all_day_unexpanded','urn:test:4':'recurrence_unexpanded',
+                          'urn:test:5':'missing_or_invalid_interval'})
+        self.assertEqual(set(before['unknown_event_ids']),{row['id'] for row in unknown.values()})
+        for row in before['evidence']+before['unknown_events']:
+            self.assertEqual(row['revision'],self.c.active(metadata_only=True)[row['id']]['revision'])
+        self.assertEqual(before['snapshot_sha256'],window()['snapshot_sha256'])
+        target=unknown['urn:test:3']
+        self.c.withdraw(target['id'],target['revision'],WHEN)
+        after=window()
+        self.assertNotEqual(before['snapshot_sha256'],after['snapshot_sha256'])
+        self.assertNotIn(target['id'],after['unknown_event_ids'])
+        self.assertEqual(after['coverage']['calendar_records'],6)
+        self.assertFalse(after['availability_confirmed'])
+        self.c.ingest(k.new_batch(self.c,'cal',[
+            event(1,start='2026-01-01T09:00:00+10:00',end='2026-01-01T09:15:00+10:00')],WHEN))
+        revised=window()
+        self.assertNotEqual(after['snapshot_sha256'],revised['snapshot_sha256'])
+        self.assertNotEqual(after['busy_intervals'],revised['busy_intervals'])
+        self.assertEqual(revised['busy_seconds'],6300)
+
+    def test_empty_calendar_never_confirms_availability(self):
+        report=self.c.calendar_window('2026-01-01T00:00:00Z','2026-01-01T01:00:00Z')
+        self.assertEqual(report['coverage']['calendar_records'],0)
+        self.assertEqual(report['free_candidate_seconds'],3600)
+        self.assertEqual(report['busy_intervals'],[])
+        self.assertEqual(report['unknown_events'],[])
+        self.assertFalse(report['availability_confirmed'])
+        self.assertEqual(report['snapshot_sha256'],k.digest([]))
+
 if __name__=='__main__': unittest.main()

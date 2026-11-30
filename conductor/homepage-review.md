@@ -1,6 +1,6 @@
 # Product homepage review
 
-Status: proposed, pending receiving-owner review and acceptance of the monorepo.
+Status: product homepage merged in #116; receiving monorepo merged in #114 and Conductor reconciliation merged in #120. Post-integration accessibility navigation and final demonstration acceptance remain outstanding.
 
 The owner requested a meaningful product homepage rather than a project document, and previously authorised implementation and monitored integration. The proposed documentation-only change is isolated on its own branch from receiving PR #114 at 18f821dbecbd2ca68aa49a2d0dea711cf98aac77. Do not merge into or modify the active migration branch while qualification is in progress; after receipt, retarget or rebase the proposal onto accepted main and revalidate its scope. Preserve the independently reviewed migration and accessibility PR #115.
 
@@ -30,3 +30,9 @@ Suggested repository description after acceptance: "Local-first workbench for di
 - The documentation index can become the basis of a maintained documentation site once links, access, hosting and security are qualified. Do not create a second source of truth.
 
 These are pending acceptance tasks, not claims of executed demonstrations, accessibility conformance or published distributions.
+
+## Receiving follow-up — 29 November 2026
+
+Verified all five original heads and R11 `e09d437680e8e8c5843b6b10429eb9f8b5415cd3` are ancestors of main `5a1c35214c6fff4fc025660a0f0a12c50c13c255`. Root accessibility statement survives #114; this increment updates its product scope, canonical barrier reporting URL and navigation from README and the documentation index without claiming WCAG conformance. Live mail/calendar acquisition is deferred under the accepted offline-only decision.
+
+Downloaded the actual [source-preview artifact](https://github.com/edithatogo/aegisworkbench/actions/runs/46263484141/artifacts/15311127293) from receiving head `835deb1e2d89b8745e4f7fe4201898f3d15643c0`; independently checked both source archives and provenance against SHA256SUMS (Workbench archive `5f1566f30e2c21d0b4c38581e51ec8992152838782d948e3e72e99e792ef89a9`). Safe extraction succeeded. The actual quickstart `verify` and sample import refused Python 3.13.5 with `python_3_15_required` / minimum `3.15.2`. This confirms the interpreter gate, not successful sample execution. No bypass; qualified Python and a rendered accessibility/demo assessment remain required on the final candidate. Source preview is not a published release.
