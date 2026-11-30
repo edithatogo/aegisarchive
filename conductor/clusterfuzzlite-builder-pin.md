@@ -20,8 +20,9 @@ This independently confirms the registry object suggested by the main Scorecard 
 - Platform and execution remain hosted acceptance conditions, not assumptions from the name.
 
 Both Dockerfiles now use that exact digest. The existing manually dispatched/scheduled
-workflow checks both references, pulls the immutable image for Linux amd64, verifies
-the resolved OS/architecture and config identity, prints its RepoDigests and executes
+workflow checks both references, hashes the official immutable manifest's exact bytes,
+verifies its configuration descriptor, pulls the immutable image for Linux amd64,
+verifies the resolved OS/architecture, prints its RepoDigests and executes
 the builder's actual Python under network denial before existing build/fuzz steps.
 The build and run action pins, address sanitizer, 300-second code-change run,
 bad-build policy, SARIF output and permissions are retained.
@@ -48,6 +49,15 @@ successful build and fuzz execution for all three harnesses. A wrapper status or
 selected targets is insufficient. Keep draft until that evidence, applicable exact-head
 checks and independent review pass, then verify receiving main and the actual alert IDs.
 No local Docker runtime was available; the registry proof alone does not qualify the image.
+
+The first two hosted attempts ([46441046249](https://github.com/edithatogo/aegisworkbench/actions/runs/46441046249)
+and [46441946943](https://github.com/edithatogo/aegisworkbench/actions/runs/46441946943))
+pulled the exact immutable image but stopped before the build. The diagnostic attempt
+confirmed `linux/amd64` and showed that this runner reports the manifest digest as
+Docker's image ID. The original check incorrectly treated that ID as the configuration
+digest. Verification now hashes the official registry manifest body and checks its exact
+configuration descriptor, without depending on Docker's image ID representation.
+Actual build and all-three harness execution remain outstanding.
 
 Rollback is a reviewed revert. No mutable fallback, image trust exception, skipped harness
 or weakened fuzz check is permitted.
