@@ -57,7 +57,12 @@ with status 2 and an error on stderr.
 | Action | Request and result |
 | --- | --- |
 | `status` | Returns the selected collections, archive count, session, queue count and execution status. |
+| `actions` | Lists exact accepted action names and fields, owner module, effect and scope selection. The same catalogue is visible under Actions & scope. Selection is not qualification or a guarantee that an action will succeed. |
 | `search`, `grounded` | Send `query` for matches or cited evidence in the selected scopes. |
+| `archive-search`, `knowledge-search` | Send `query`; only launch-selected catalogues or collections respectively are searched. |
+| `proposals` | Send an explicitly launch-selected `collection` to read its organisation proposals. |
+| `calendar-window` | Send `collection`, timezone-aware ISO `start` and `end`, and integer `buffer_minutes` (0–120). The report is observed coverage, not confirmed availability. |
+| `motion-summary` | Analyse the exact current revision of the selected session using Motion's descriptive analysis; an empty session returns a null report. |
 | `graph` | Returns nodes and links for the selected collections. Use the node ID and the links' `source`, `target` and `evidence` fields to inspect one item. |
 | `session` | Returns the selected session and its current `revision`. A new session has revision `none`. |
 | `record` | Send the loaded revision as `expected` and supply `kind`, `actor`, `case`, `task` and `label`. Reads and writes use the same Motion ledger as the web console. A stale revision is refused. |
@@ -67,7 +72,9 @@ Recording kinds are `task_start`, `task_pause`, `task_resume`, `task_complete`
 and `step`. Send `none` only for the first observation in a new session and
 use the returned revision for the next observation.
 
-Search uses explicitly selected Knowledge collections and Archive catalogues. Graph explorer and grounded context operate on selected Knowledge collections. Manual Motion form records explicit lifecycle/step events to a selected revision-bound session; stale writes refuse. No automated recording. Review queue validates selected Forge plan/workflow IDs, bindings and receipts. No command execution or approval endpoint; inspect complete plans and execute through existing reviewed terminal workflow.
+The overview shows the selected workspace; Archive and Knowledge have separate search views, Knowledge has proposal and observed calendar reports, Motion has revision-bound task summaries, and Forge has structured review status. Controls are disabled until the action catalogue confirms a selection; that is not a qualification guarantee. The browser serialises requests and requires a reload of the session after a refused or ambiguous recording. Search uses explicitly selected Knowledge collections and Archive catalogues. Graph explorer and grounded context operate on selected Knowledge collections. Manual Motion form records explicit lifecycle/step events to a selected revision-bound session; stale writes refuse. No automated recording. Review queue validates selected Forge plan/workflow IDs, bindings and receipts. No command execution or approval endpoint; inspect complete plans and execute through existing reviewed terminal workflow.
+
+The unified console has a synthetic browser acceptance harness in `scripts/workbench_browser_acceptance.cjs`, executed by the existing Browser capture acceptance workflow using Archive's lockfile and the qualified interpreter. It covers the four module views, calendar, graph, scope catalogue, keyboard navigation and narrow viewport without weakening the sandbox. A fictional portal fixture checks the configured destination and encoded query, with the attempted navigation blocked and checked for credential/referrer isolation. It is not a WCAG or assistive-technology conformance assessment.
 
 ## Native process smoke acceptance
 

@@ -600,22 +600,32 @@ class Collection:
         if not lo < hi or hi-lo > timedelta(days=366) or type(buffer_minutes) is not int or not 0 <= buffer_minutes <= 120:
             raise ValueError('invalid_calendar_window')
         intervals, padded, unknown, evidence = [], [], [], []
+        snapshot = []
+        ignored = 0
         pad=timedelta(minutes=buffer_minutes)
         for key, record in self.active(metadata_only=True).items():
             if record['kind'] != 'calendar': continue
+            citation = {'id':key,'revision':record['revision'],'uri':record['uri']}
+            snapshot.append([key,record['revision']])
             meta = record.get('metadata',{})
-            if meta.get('cancelled') or meta.get('availability') == 'free': continue
+            if meta.get('cancelled') or meta.get('availability') == 'free':
+                ignored += 1
+                continue
+            if meta.get('all_day') or meta.get('event_type') == 'seriesMaster':
+                reason = 'all_day_unexpanded' if meta.get('all_day') else 'recurrence_unexpanded'
+                unknown.append({**citation,'reason':reason})
+                continue
             try:
-                if meta.get('all_day') or meta.get('event_type') == 'seriesMaster': raise ValueError('unexpanded')
                 a,b = (datetime.fromisoformat(timestamp(meta[field])) for field in ('start','end'))
                 if b <= a: raise ValueError('invalid_interval')
             except (KeyError, TypeError, ValueError):
-                unknown.append(key); continue
+                unknown.append({**citation,'reason':'missing_or_invalid_interval'})
+                continue
             if a < hi and b > lo:
                 intervals.append((max(a,lo),min(b,hi)))
             if a-pad < hi and b+pad > lo:
                 padded.append((max(lo,a-pad),min(hi,b+pad)))
-                evidence.append({'id':key,'revision':record['revision'],'uri':record['uri']})
+                evidence.append(citation)
         def merge(values):
             result=[]
             for a,b in sorted(values):
@@ -632,7 +642,15 @@ class Collection:
         return {'scope':'observed_collection_not_provider_availability','busy_seconds':sum(int((b-a).total_seconds()) for a,b in busy),
                 'free_candidate_seconds':sum(int((b-a).total_seconds()) for a,b in free),
                 'free_candidates':[[a.isoformat(),b.isoformat()] for a,b in free], 'buffer_minutes':buffer_minutes,
-                'unknown_event_ids':unknown,'evidence':evidence,'external_effects':False}
+                'unknown_event_ids':[row['id'] for row in unknown],'evidence':evidence,'external_effects':False,
+                'window':[lo.isoformat(),hi.isoformat()],
+                'busy_intervals':[[a.isoformat(),b.isoformat()] for a,b in busy],
+                'blocked_intervals':[[a.isoformat(),b.isoformat()] for a,b in blocked],
+                'unknown_events':unknown,'availability_confirmed':False,
+                'snapshot_sha256':digest(sorted(snapshot)),
+                'snapshot_basis':'active_calendar_record_ids_and_revisions_in_selected_collection',
+                'coverage':{'calendar_records':len(snapshot),'ignored_free_or_cancelled':ignored,
+                            'unknown_events':len(unknown),'intersecting_blocked_events':len(evidence)}}
 
     def authoritative_health(self):
         check = self.db.execute('PRAGMA quick_check').fetchall()

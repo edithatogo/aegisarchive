@@ -1,5 +1,7 @@
 # R11 — reconcile parallel local development histories
 
+**Historical reconciliation record.** The exact-history candidate was received in [PR #114](https://github.com/edithatogo/aegisworkbench/pull/114) at merge `487b3eda7d9202eec3db552230309f8c4a55daf1`. The old candidate publication hold below is superseded by that receipt, not by blanket provider or release acceptance. See [current delivery plan](../conductor/plan.md), [verification](../conductor/verification.md) and the appended receiving disposition in [reconciliation-r11.json](../conductor/reconciliation-r11.json). Preserve the historical evidence and do not repeat the migration.
+
 Scope: the owner requested continuation in the existing repository, with no new sibling repositories, no gitlinks and no alteration of other active PRs. R10 is the receiving baseline; the earlier R7 single-remote candidate contains a parallel offline lifecycle and native-receiver lane that R10 did not import. Merely publishing R10 would lose those fixes.
 
 ## Exact inputs and decisions

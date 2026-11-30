@@ -28,7 +28,7 @@ Use the modules independently or together. For example, preserve a source, find 
 - **Open formats:** retain archival records, event logs and source-linked receipts rather than relying on a proprietary cloud workspace.
 - **Explicit control:** review action plans before execution; capture is rate-limited and only for authorised sources.
 
-This is development-stage software. The core workflows have implemented local paths; optional AI models, live mail/calendar providers, desktop and browser automation, managed-device support and full interactive/CLI parity have separate limitations or qualification gates. The console does not execute reviewed commands. See the [capability and operating guide](docs/WORKBENCH_GUIDE.md) and [acceptance evidence](conductor/verification.md) before relying on a particular environment or workflow.
+This is development-stage software. The core workflows have implemented local paths; optional AI models, desktop and browser automation, managed-device support and full interactive/CLI parity have separate limitations or qualification gates. Live mail/calendar acquisition is deferred; import supported offline exports instead. The console does not execute reviewed commands. See the [capability and operating guide](docs/WORKBENCH_GUIDE.md) and [acceptance evidence](conductor/verification.md) before relying on a particular environment or workflow.
 
 ## Install
 
@@ -69,7 +69,7 @@ python -B -m unittest discover -s tests -v
 
 ## Security and support
 
-Read the [security policy](SECURITY.md) for private vulnerability reporting. For usage, accessibility feedback and bug reports, see [support](SUPPORT.md). Do not include private source material or credentials in public issues.
+Read the [security policy](SECURITY.md) for private vulnerability reporting. For usage and bug reports, see [support](SUPPORT.md). Read our [accessibility statement](ACCESSIBILITY.md) for current limitations and how to report a barrier. Do not include private source material or credentials in public issues.
 
 ## Citation
 

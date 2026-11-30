@@ -150,3 +150,62 @@ No separate repositories, no security threshold changes, and no hosted merge or 
 - [ ] Complete native mining/conformance, abstention/reranking/model evaluation, bounded desktop and target-device acceptance; keep external providers deferred.
 
 See `docs/R11_RECONCILIATION.md`. The older R4 live acquisition milestone is superseded by the offline-only decision; live REST is not a supported route.
+
+
+## R12 — post-integration delivery roadmap (30 November 2026)
+
+The owner has accepted the following sequence. Preserve the historical R1–R11 records above; superseded publication and live-provider milestones are not current instructions. The history-preserving integration #114 and homepage/accessibility integration #115/#116 were received at main `e35a6ab4320c38996c7008c83b2f4c8babea39b0`. Acceptance of later revisions is separate. Do not claim a release or provider promotion. The original Archive name and histories remain intact.
+
+| Phase | Work and ownership | Acceptance / dependency |
+| --- | --- | --- |
+| 1. Stabilise foundation | Existing owners: #121 accessibility/docs, #123 first-run tests, #122 and repository-standards #229 offline security, #119 dependency configuration, #117 residual supply-chain work. Reconcile stale status records after owner coordination. | Exact-head independent review, required contexts and applicable receiving-main gates; actual alert inventory and vulnerability dispositions. Offline qualification has passed on a candidate, not accepted main. |
+| 2. Unified interface | Parent: shared console action catalogue, scoped dashboard, matching GUI/CLI inputs and results, keyboard/accessibility tests; reuse the existing authenticated loopback console. | Action-by-action acceptance with fictional data on all target platforms, actual rendered browser evidence. Manual observation is the only current mutation; no command execution route. |
+| 3. Knowledge and provenance | Knowledge: offline ICS recurrence/exceptions/DST using qualified packages, file intelligence and reviewed organisation proposals. Parent: revision-bound cross-module provenance and withdrawal propagation. | Transactional rollback, recurrence and scope tests, no live provider or personal-source modification. |
+| 4. Shared intelligence | Archive owns local models, embeddings, rerankers and inference; Knowledge owns collection state. Parent: retrieval/abstention evaluation, reviewed entity resolution, evidence-linked graph summaries and hardware-aware model selection. | Independent held-out labels, immutable model assets, source/revision eligibility, resource and quality budgets; no default promotion without actual evaluation. |
+| 5. Process intelligence | Motion: variants, descriptive bottlenecks, Rust4PM/Mailweft and optional Dapane costing and Kairos simulation adapters. | Exact native provider/fixture receipts; keep observed, assumed and simulated facts separate. No causal claim from descriptive evidence. |
+| 6. Reviewed automation | Forge: bounded composition, simulation, idempotency, destination preconditions, recovery and compensation contracts. | Synthetic non-destructive effects first; reviewed exact intents, ambiguous effects held, external writes separately authorised. |
+| 7. Continuous improvement | Parent and owners: common telemetry, frozen benchmark comparison, regression detection and bounded repair proposals. | Read-only by default, no automatic source changes, permissions escalation, repair promotion or merge. |
+| 8. Distribution | Parent: reproducible source and portable distributions, truthful release metadata, genuine synthetic screenshots, documentation readiness. | Actual three-platform relocation/runtime receipts, rights/privacy review, independent exact-head checks, explicit release/Pages permission and actual accessibility assessment. |
+
+### R12.1 — action catalogue
+
+- Implement a read-only `actions` request through the existing shared dispatcher; derive accepted field names and advertised schema from one definition. Preserve the other responses and existing scope/integrity/authentication checks.
+- Add an accessible, text-only Actions & scope view. It lists selection state, never declares native readiness or invokes any action from the catalogue.
+- Add regression tests for the catalogue, scope, malformed requests, integrity failure and actual HTTP/CLI parity. Browser rendering and full hosted qualification remain required.
+- Existing #123 retains its first-run test and startup investigation; this change does not edit its test or server binding. No workflow, security controls, module code, release, provider or scheduler changes.
+- Local focused reproduction: extracted current dispatcher with synthetic owner boundaries on Python 3.13.5; two tests failed before implementation and passed after. This is not full-suite or Python 3.15.2 evidence. Local GitHub DNS resolution and the qualified interpreter are unavailable; exact-head hosted matrix is mandatory.
+
+
+### R12.1 receiving reconciliation — 1 December 2026
+
+Merged receiving main `d3f42fcc4bed264e72b340294e0cb6bbd3986726` into the original catalogue history `87d1eca392c7665eeec13589c6178d232f71cb36`. All 18 three-way source blobs were checked against their Git object hashes. Preserve #129's portal status configuration, startup validation, default-hidden controls and authenticated HTTP refusal tests. The portal JavaScript implementation/startup and hidden HTML subtree remain byte-identical to receiving main. The catalogue remains an API description; it adds no portal execution endpoint. A combined existing HTTP regression checks the catalogue alongside configured portal status and refuses a portal action. The beta readiness companion remains [beta-readiness.md](beta-readiness.md); its acceptance claims are independent of this reconciliation.
+
+Local supplemental verification on Python 3.12.14: every receiving top-level function AST except the intended catalogue dispatcher is unchanged; an extracted exact dispatcher with synthetic owner doubles passes portal absent/present status, catalogue fields, unsupported actions and integrity refusal. JavaScript syntax validation passed. This is not full Workbench, Python 3.15.2 or rendered-browser acceptance. Require the actual three-platform module/browser checks, exact-head independent review and receiving-main security qualification. Shared offline/Qodana repairs are separate owned work. Rollback: revert this reconciliation without discarding either parent history.
+
+
+
+### R12.2 — unified module workflows (dependent on R12.1)
+
+- Parent console: workspace overview, separate Archive and Knowledge search, selected-collection proposals and calendar window, revision-bound Motion descriptive analysis, structured Forge review queue and action catalogue.
+- Keep all actions on the existing shared CLI/HTTP dispatcher; scope partitioning is server enforced. Reuse module reports, not a new search, calendar, process or execution engine. Keep the original action responses unchanged.
+- Use semantic tables, labelled inputs, focus indication and pressed-state navigation. Display source/revision evidence and optional response JSON; never use source text as HTML. Serialize GUI requests and require an explicit session reload after ambiguous recording. No execution, capture, live acquisition or automatic source changes through this console.
+- Focused RED/GREEN: four tests on the extracted R12.1 dispatcher with synthetic owner boundaries on local Python 3.13.5 (one failure and three errors before; four passes after). Local Chromium sandbox startup is unavailable. Full 3.15.2 tests, actual sandboxed browser acceptance, independent review and receiving-main checks remain gates.
+- This is a dependent successor to #124; do not merge it into an unaccepted base. #123 retains first-run startup investigation and #126 owns the calendar report extension. No module changes.
+
+- Browser acceptance: extend the existing three-platform browser workflow with a parent-console harness using the already locked Archive Playwright dependency. Synthetic fixture only; browser sandbox requested, exact loopback origin enforced, startup fragment never printed to CI logs, no screenshots or traces on failure. Verify separate module workflows, keyboard navigation, labelled structured tables, narrow viewport and no browser errors. Do not infer accessibility conformance or actual managed-device qualification from this smoke. Local sandbox startup failed; hosted execution is outstanding.
+
+#### Browser failure diagnosis — R12.2
+
+Hosted [run 46348449595](https://github.com/edithatogo/aegisworkbench/actions/runs/46348449595) on candidate `7963f606bd10371e6189d1916077a01cd5ead279` passed the Archive browser cases on Linux, macOS and Windows, then failed the parent-console harness at its broad overview stage on all three platforms. The underlying error was not retained by the original catch handler. The three-platform module matrix passed, including actual module-specific HTTP/CLI parity. Local unprivileged Chromium subsequently launched with the sandbox enabled, but the local synthetic loopback navigation was refused by administrator policy; that is a local environment blocker, not proof of the hosted root cause. No restriction was bypassed.
+
+This bounded diagnostic increment keeps every existing browser assertion, sandbox request, origin restriction and timeout unchanged. It separates navigation, readiness, fragment removal, input, submission and result stages, and retains only allowlisted error categories and numeric response/error counts. It does not print exception messages, stacks, URLs, authentication fragments, headers or page contents. Requalify the new exact head; no claim that diagnosis fixes the underlying browser failure.
+
+#### R12.2 receiving integration — 1 December 2026
+
+Preserve original unified-interface head `b792caeeef793ec51619a71942e41dbf014ffca9`, reconciled catalogue head `f697d507f97c1071aca0dd7e0fd747c44b2e12d7`, reconciled calendar head `31a89697d4b2ca48569433fb41b93be3e2ac4477` and receiving main `573107dbc793c0fa426bebe899e20f85697147f2` as merge parents. Receiving main includes #123's first-run regression. The four calendar files remain byte-identical to #126; #129's server validation and portal refusal tests remain intact. The existing portal function and default-hidden HTML subtree are preserved exactly, with portal configuration applied during the unified workspace refresh.
+
+The existing eight-workflow browser harness retains every assertion and its blanket rejection of requests outside the exact loopback origin. A fixed fictional portal fixture additionally checks the configured link and query encoding, then confirms the attempted new-tab navigation is blocked without authentication, cookies or referrer. No real portal is contacted. This extends the acceptance oracle; its combined hosted result is still required.
+
+Supplemental local checks on Node v24.22.3 exercise the exact merged UI with a synthetic DOM and API: absent, link-only and query-enabled portal startup, fragment removal, loopback token use and encoded attended navigation pass. JavaScript syntax and Python 3.12.14 AST parsing pass. Original unified-interface assertions, inherited portal assertions and the #126 source bytes are retained. This is not a full checkout, declared Python 3.15.2, rendered browser, three-platform or assistive-technology qualification. Require exact combined-head functional/security checks and independent review, including the global offline source review, before receiving. Preserve earlier qualification receipts as historical evidence only.
+
+The first combined candidate `7c3e519045dda95a3e92ba99c518bba4f026675a` passed all nine browser workflows, including blocked portal navigation, on Linux, macOS and Windows in [run 46442276225](https://github.com/edithatogo/aegisworkbench/actions/runs/46442276225). Its [module run 46442276121](https://github.com/edithatogo/aegisworkbench/actions/runs/46442276121) exposed the retained first-run oracle's product-name mismatch: the new UI used `Aegis Workbench`, while receiving main and the test use `AegisWorkbench`. Restore the canonical visible title and heading; keep the existing first-run assertion unchanged. The local HTML assertion and parsed title/heading pass after correction. Requalify the corrected exact head; the prior browser run is historical evidence, not its qualification.
