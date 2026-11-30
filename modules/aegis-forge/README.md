@@ -125,7 +125,8 @@ visible browser when the portal requires it. [Model card](https://huggingface.co
 
 For Windows x64, Forge can assemble a copyable folder containing Playwright's
 Firefox build, OpenCode, CPU-only llama.cpp, Node, Playwright MCP, the GGUF and
-Python 3.15.2. Stage the filenames in the [input catalogue](browser-bundle-inputs.json)
+Python 3.15.2. It includes a [SmolLM3 tool template](examples/smollm3-tools.jinja)
+adapted from the model author's Apache-2.0 template. Stage the filenames in the [input catalogue](browser-bundle-inputs.json)
 on the connected preparation computer. The assembler verifies the inputs,
 keeps the licences, writes a full file inventory and selects Firefox in the
 bundled example profile.
@@ -142,6 +143,12 @@ terminal to check the copied files and see the relative component paths. The
 included Python runs the check without installation. A file check does not
 start the browser or model. Target-device execution, sandbox and portal
 sign-in have their own acceptance tests.
+
+The manual **Windows portable no-admin acceptance** workflow accepts
+`browser_bundle=true` on a branch containing the browser bundle test. It
+rebuilds from the pinned inputs, relocates the folder and runs the bundled
+Python checker and a model-driven Firefox tool call as a disposable Windows
+standard user. The receipt identifies the source revision and bundle manifest.
 
 For other platforms or individually prepared tools, use the same profile with
 the appropriate native binaries.
@@ -160,13 +167,15 @@ the appropriate native binaries.
    option and its value with `--browser chrome` or `--browser msedge`. Add
    exact sign-in origins only as required by the selected portal. Device policy
    controls access. [Playwright MCP options](https://playwright.dev/mcp/configuration/options)
-3. Start the approved model from its local file. Use the packaged OpenCode
+3. Start the approved model from its local file. For SmolLM3, use the supplied
+   tool template to render browser definitions and tool-call history. Use the packaged OpenCode
    executable in standalone mode, then review the exact browser plan before
    executing it. Use the repository-local interpreter for `python`.
 
 ```sh
 /prepared/llama-server --offline --host 127.0.0.1 --port 9931 --jinja --no-webui \
-  --model /prepared/SmolLM3-Q4_K_M.gguf --alias smollm3-3b --ctx-size 8192
+  --model /prepared/SmolLM3-Q4_K_M.gguf --chat-template-file /prepared/smollm3-tools.jinja \
+  --reasoning off --alias smollm3-3b --ctx-size 8192
 ```
 
 ```sh

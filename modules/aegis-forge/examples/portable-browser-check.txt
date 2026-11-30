@@ -19,7 +19,10 @@ or model.
 
 When the device is ready for runtime acceptance, the prepared model command is
 
-  runtime\llama\llama-server.exe --offline --host 127.0.0.1 --port 9931 --jinja --no-webui --model models\SmolLM3-Q4_K_M.gguf --alias smollm3-3b --ctx-size 8192
+  runtime\llama\llama-server.exe --offline --host 127.0.0.1 --port 9931 --jinja --no-webui --model models\SmolLM3-Q4_K_M.gguf --chat-template-file models\smollm3-tools.jinja --reasoning off --alias smollm3-3b --ctx-size 8192
+
+Use the included tool template to pass the browser tool definitions and
+tool-call history to SmolLM3.
 
 Use runtime\python\python.exe to run forge.py, and select
 runtime\opencode\opencode.exe --standalone --model llama-cpp/smollm3-3b
