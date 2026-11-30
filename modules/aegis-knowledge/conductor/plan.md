@@ -53,3 +53,12 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - [x] Defer live external provider acquisition; synthetic protocol helpers remain for regression only. No direct REST or provider credentials exposed.
 - [x] Equal-budget synthetic retrieval evaluation and 29 passing module tests. Retain explicit no-answer error and do not promote graph retrieval as generally superior.
 - [ ] Native model and RFC 5545 provider acceptance; representative independent relevance labels and target-device acceptance remain open.
+
+
+## R12 calendar coverage and provenance increment
+
+- Extend the existing offline `calendar-window` report additively: UTC window, merged observed busy and buffer-blocked intervals, revision-bound citations for unexpanded/invalid calendar records, coverage counts, deterministic active-calendar identity/revision digest.
+- Preserve existing candidate-gap semantics and numerical fields; `availability_confirmed=false` even with an empty collection or no unknown events. A selected export cannot prove complete provider availability. No personal calendar mutation or live access.
+- Regression cases: offsets, overlapping intervals, buffer union, free/cancelled records, floating/all-day/series-master unknowns, explicit revision-bound withdrawal, revised intervals and empty collections. Reuse the existing transactional state rather than a second calendar store.
+- Local focused check: extracted exact baseline `calendar_window` and `active` methods with synthetic SQLite rows, Python 3.13.5/Linux. Two new tests failed for absent interval/snapshot fields before the change and passed after. Repository integration tests using real Collection.ingest/withdraw are added; the qualified interpreter and whole checkout are unavailable locally, so full hosted module matrix is mandatory. No claim of recurrence or native qualification.
+- Next calendar increment remains the independently hash-locked optional `icalendar`/`recurring-ical-events` provider with actual DST and recurrence/exception tests. Neither provider is installed locally; no bespoke recurrence implementation or dependency promotion in this increment.
