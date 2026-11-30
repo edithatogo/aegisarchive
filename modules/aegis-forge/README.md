@@ -74,6 +74,24 @@ UIA permissions and side effects need acceptance on the target machine.
 
 ### Browser and model selection for intranet search
 
+#### Attended portal pilot
+
+Choose one portal, search phrase, filter set and expected document. Use its
+normal sign-in in the approved visible browser. Apply the agreed filters and
+verify the result's title and edition before choosing the portal's original
+download. Save the completed file in a private folder that the operator can
+write to. Record the selected document's stable permalink and the time the
+download completed.
+
+Run the [Knowledge download intake](../aegis-knowledge/README.md#import-one-attended-portal-download).
+Verify its receipt against the saved original and find the document again in
+the selected collection. The attended pilot can use manual browser actions
+and local intake without model inference. Capture the verified control labels
+and result identity in the private workflow before preparing a repeatable
+browser script.
+
+#### Repeatable browser workflow
+
 For repeatable searches, use `script-plan` with a Playwright script that opens
 the authorised portal, uses its search controls, and selects the expected
 results. Keep site selectors and inputs in the reviewed script or a private

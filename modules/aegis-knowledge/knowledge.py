@@ -7,7 +7,7 @@ No live provider acquisition, model download or task execution occurs through th
 import argparse
 import base64
 from collections import defaultdict
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 from email import policy
 from email.parser import BytesParser
@@ -22,8 +22,9 @@ import re
 import sqlite3
 import stat
 import sys
+from tempfile import TemporaryDirectory
 from time import perf_counter_ns
-from urllib.parse import urlsplit, urlencode, quote, unquote
+from urllib.parse import parse_qsl, urlsplit, urlencode, quote, unquote
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_RECORDS = 2000  # per transaction and optional in-memory vector mode
@@ -46,23 +47,34 @@ def timestamp(value):
     return parsed.astimezone(timezone.utc).isoformat()
 
 
-def read_bytes(path, limit=MAX_BYTES):
-    """Reject symlinks/nonregular sources and changes during this bounded read."""
+@contextmanager
+def open_source(path, limit=None):
+    """Open a regular source and refuse changes during the read."""
     path = Path(path).absolute()
-    if any(parent.is_symlink() for parent in (path, *path.parents)):
+    if any(parent.is_symlink() or parent.is_junction() for parent in (path, *path.parents)):
         raise ValueError('symlink_source_refused')
     before = path.stat(follow_symlinks=False)
-    if not stat.S_ISREG(before.st_mode) or before.st_size > limit:
+    if not stat.S_ISREG(before.st_mode) or (limit is not None and before.st_size > limit):
         raise ValueError('source_type_or_size_limit')
-    descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+    descriptor = os.open(path, flags)
     with os.fdopen(descriptor, 'rb') as stream:
         opened = os.fstat(stream.fileno())
-        if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+        if (not stat.S_ISREG(opened.st_mode) or
+                (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+                != (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns)):
             raise ValueError('source_changed')
-        content = stream.read(limit + 1)
+        yield stream, opened.st_size
         after = os.fstat(stream.fileno())
-    if len(content) > limit or (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-        raise ValueError('source_changed_or_size_limit')
+        if (opened.st_size, opened.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise ValueError('source_changed_or_size_limit')
+
+
+def read_bytes(path, limit=MAX_BYTES):
+    with open_source(path, limit) as (stream, _):
+        content = stream.read(limit + 1)
+        if len(content) > limit:
+            raise ValueError('source_changed_or_size_limit')
     return content
 
 
@@ -79,6 +91,39 @@ def extract_body(extractor, content, mime):
     if result['status'] == 'failed':
         raise ValueError('body_extraction_failed')
     return result['text']
+
+
+def check_optional_interpreter(optional_python):
+    if optional_python is not None and (not Path(optional_python).is_absolute() or not Path(optional_python).is_file()):
+        raise ValueError('explicit_document_interpreter_required')
+
+
+def extract_file(archive_root, extractor, content, mime, optional_python):
+    if optional_python and mime in ('application/pdf',
+                                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'):
+        runner = Path(archive_root) / 'optional/document_processing/runner.py'
+        spec = importlib.util.spec_from_file_location('archive_document_runner', runner)
+        provider = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(provider)
+        return provider.extract(content, mime, optional_python=optional_python)
+    return extractor.extract(content, mime=mime)
+
+
+def file_derivative(result):
+    text = result['text'][:262144]
+    return text, {'extraction': result['status'], 'extraction_reason': result.get('reason'),
+                  'extractor': result.get('extractor'), 'derivative_sha256': digest(text.encode()),
+                  'coverage': result.get('coverage'), 'text_truncated': len(result['text']) > len(text)}
+
+
+def search_hit(record, key, revision, score, basis):
+    hit = {'id': key, 'revision': revision, 'uri': record['uri'], 'title': record['title'],
+           'excerpt': record['text'][:1200], 'score': score, 'basis': basis}
+    capture = record.get('metadata', {}).get('browser_capture')
+    if isinstance(capture, dict):
+        hit['browser_capture'] = capture
+    return hit
 
 
 class Collection:
@@ -332,9 +377,8 @@ class Collection:
                 raise ValueError('records_changed_during_search')
             return {'mode': 'lexical_vector_graph', 'model_sha256': fingerprint,
                     'generation': 'not_requested', 'active_records': len(records),
-                    'hits': [{'id': key, 'revision': records[key]['revision'], 'uri': records[key]['uri'],
-                              'title': records[key]['title'], 'excerpt': records[key]['text'][:1200],
-                              'score': score, 'basis': basis} for key, score, basis in selected],
+                    'hits': [search_hit(records[key], key, records[key]['revision'], score, basis)
+                             for key, score, basis in selected],
                     'edges': [{**edge, 'evidence': {'id': edge['document'],
                               'revision': records[edge['document']]['revision'],
                               'uri': records[edge['document']]['uri']}} for edge in edges],
@@ -375,8 +419,7 @@ class Collection:
             for key, score, basis in selected:
                 revision, raw = self.db.execute('SELECT revision,payload FROM records WHERE id=? AND active=1', (key,)).fetchone()
                 record = json.loads(raw)
-                hits.append({'id':key,'revision':revision,'uri':record['uri'],'title':record['title'],
-                             'excerpt':record['text'][:1200],'score':score,'basis':basis})
+                hits.append(search_hit(record, key, revision, score, basis))
             count = self.db.execute('SELECT count(*) FROM records WHERE active=1').fetchone()[0]
         return {'mode':'lexical_fts5_graph' if graph else 'lexical_fts5','generation':'not_requested','active_records':count,
                 'hits':hits,'edges':edges,'graph_basis':'explicit_source_metadata_not_inferred_truth'}
@@ -642,8 +685,7 @@ def new_batch(collection, source, records, observed_at, *, after=None, removed=N
 
 def scan(collection, root, observed_at, *, limit=250, after=None, restart=False, optional_python=None):
     root = Path(root).absolute()
-    if optional_python is not None and (not Path(optional_python).is_absolute() or not Path(optional_python).is_file()):
-        raise ValueError('explicit_document_interpreter_required')
+    check_optional_interpreter(optional_python)
     if any(path.is_symlink() for path in (root, *root.parents)) or not root.is_dir() or not 1 <= limit <= MAX_RECORDS:
         raise ValueError('invalid_scan_root_or_limit')
     if root.resolve().is_relative_to(collection.root):
@@ -693,14 +735,7 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
         try:
             content = read_bytes(path)
             mime = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
-            if optional_python and mime in ('application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'):
-                # Reuse Archive's isolated worker, not a new parser stack. The interpreter must be explicitly selected.
-                runner = Path(collection.archive_root) / 'optional/document_processing/runner.py'
-                spec = importlib.util.spec_from_file_location('archive_document_runner', runner)
-                provider = importlib.util.module_from_spec(spec); spec.loader.exec_module(provider)
-                result = provider.extract(content, mime, optional_python=optional_python)
-            else:
-                result = extractor.extract(content, mime=mime)
+            result = extract_file(collection.archive_root, extractor, content, mime, optional_python)
             extraction_status[result['status']]+=1
             if result['status'] == 'failed':
                 errors.append({'path': relative, 'reason': 'extraction_failed'})
@@ -708,12 +743,10 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
             info = path.stat(follow_symlinks=False)
             if (info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns) != identity:
                 raise ValueError('source_changed_since_enumeration')
-            text = result['text'][:262144]
+            text, derivative = file_derivative(result)
             records.append({'id': relative, 'kind': 'file', 'uri': path.as_uri(), 'title': path.name,
                             'text': text, 'metadata': {'relative_path': relative, 'suffix': path.suffix.lower(),
-                            'size': len(content), 'content_sha256': digest(content),
-                            'extraction': result['status'], 'extraction_reason': result.get('reason'), 'extractor':result.get('extractor'),
-                                         'derivative_sha256': digest(text.encode()), 'coverage':result.get('coverage'), 'text_truncated': len(result['text']) > len(text)},
+                            'size': len(content), 'content_sha256': digest(content), **derivative},
                             'edges': [{'source': path.as_uri(), 'relation': 'in_folder', 'target': path.parent.as_uri()}]})
         except (OSError, ValueError):
             errors.append({'path': relative, 'reason': 'unreadable_changed_symlink_or_limit'})
@@ -731,6 +764,112 @@ def scan(collection, root, observed_at, *, limit=250, after=None, restart=False,
             'page_complete': not errors, 'has_more': more, 'resume_after': resume,
             'errors': scan_state['error_examples'], 'error_count': scan_state['error_count'],
             'resume_persisted': True, 'missing_is_deleted': False}
+
+
+def check_browser_source_url(source_url):
+    if not isinstance(source_url, str) or len(source_url) > 8192 or '\\' in source_url:
+        raise ValueError('invalid_browser_source_url')
+    if any(character.isspace() or ord(character) < 32 or ord(character) == 127 for character in source_url):
+        raise ValueError('invalid_browser_source_url')
+    try:
+        parts = urlsplit(source_url)
+        parts.port  # Validate the port without resolving or opening the URL.
+    except ValueError:
+        raise ValueError('invalid_browser_source_url') from None
+    forbidden = {'access_token', 'authkey', 'id_token', 'sig', 'signature', 'token'}
+    keys = [key.lower() for value in (parts.query, parts.fragment) for key, _ in parse_qsl(value)]
+    if (parts.scheme not in ('http', 'https') or not parts.hostname
+            or parts.username is not None or parts.password is not None
+            or any(key in forbidden or key.startswith(('x-amz-', 'x-goog-')) for key in keys)):
+        raise ValueError('invalid_browser_source_url')
+
+
+def save_browser_capture(collection, path, source_url, captured_at):
+    """Publish the downloaded bytes and their receipt together on one volume."""
+    directory = collection.directory / 'browser-downloads'
+    if directory.is_symlink() or directory.is_junction():
+        raise ValueError('linked_browser_capture_directory_refused')
+    directory.mkdir(mode=0o700, exist_ok=True)
+    capture_id = digest([source_url, captured_at])
+    destination = directory / capture_id
+    relative = destination.relative_to(collection.directory).as_posix()
+    checksum = hashlib.sha256()
+    with TemporaryDirectory(prefix='.incoming-', dir=directory) as staging:
+        prepared = Path(staging)
+        with open_source(path) as (stream, size), (prepared / 'original').open('wb') as output:
+            remaining = size
+            while remaining:
+                chunk = stream.read(min(remaining, 1024 * 1024))
+                if not chunk:
+                    raise ValueError('source_changed_or_size_limit')
+                output.write(chunk)
+                checksum.update(chunk)
+                remaining -= len(chunk)
+            if stream.read(1):
+                raise ValueError('source_changed_or_size_limit')
+            output.flush()
+            os.fsync(output.fileno())
+        capture = {
+            'schema_version': 1,
+            'capture_id': capture_id,
+            'source_url': source_url,
+            'captured_at': captured_at,
+            'original_name': path.name,
+            'content_sha256': checksum.hexdigest(),
+            'size': size,
+            'original_path': relative + '/original',
+            'receipt_path': relative + '/capture.json',
+        }
+        with (prepared / 'capture.json').open('wb') as output:
+            output.write(canonical(capture).encode() + b'\n')
+            output.flush()
+            os.fsync(output.fileno())
+        if not destination.exists() and not destination.is_symlink() and not destination.is_junction():
+            try:
+                prepared.rename(destination)
+            except OSError:
+                if not destination.exists():
+                    raise
+            else:
+                return capture
+        if json.loads(read_bytes(destination / 'capture.json', 32 * 1024)) != capture:
+            raise ValueError('browser_capture_conflict')
+        with open_source(destination / 'original') as (stored, stored_size):
+            if stored_size != size or hashlib.file_digest(stored, 'sha256').hexdigest() != capture['content_sha256']:
+                raise ValueError('browser_capture_integrity_error')
+    return capture
+
+
+def import_browser_download(collection, path, source_url, captured_at, *, optional_python=None):
+    check_browser_source_url(source_url)
+    captured_at = timestamp(captured_at)
+    check_optional_interpreter(optional_python)
+    path = Path(path)
+    if path.suffix.lower() in ('.crdownload', '.part', '.download'):
+        raise ValueError('completed_browser_download_required')
+    capture = save_browser_capture(collection, path, source_url, captured_at)
+    extractor = archive_module(collection.archive_root, 'document_extract')
+    mime = mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
+    if capture['size'] <= MAX_BYTES:
+        content = read_bytes(collection.directory / capture['original_path'])
+        if digest(content) != capture['content_sha256']:
+            raise ValueError('browser_capture_integrity_error')
+        result = extract_file(collection.archive_root, extractor, content, mime, optional_python)
+    else:
+        result = extractor.outcome('unsupported', 'size_limit')
+    outcome = {'capture': capture, 'extraction': result['status'], 'extraction_reason': result.get('reason')}
+    if result['status'] == 'failed':
+        return {**outcome, 'ok': False}
+    text, derivative = file_derivative(result)
+    capture_id = capture['capture_id']
+    source = 'browser-downloads'
+    record = {'id': capture_id, 'kind': 'file', 'uri': source_url, 'title': capture['original_name'],
+              'text': text, 'metadata': {'browser_capture': capture, 'suffix': path.suffix.lower(),
+                                         'size': capture['size'], 'content_sha256': capture['content_sha256'],
+                                         **derivative}}
+    batch = new_batch(collection, source, [record], captured_at)
+    return {**collection.ingest(batch), **outcome, 'record_id': digest([source, capture_id]),
+            'revision': digest(record)}
 
 
 def eml_record(path, archive_root):
@@ -978,6 +1117,11 @@ def main(argv=None):
 
     ingest = commands.add_parser('import-batch'); ingest.add_argument('file')
     page = commands.add_parser('import-graph-page'); page.add_argument('file')
+    download = commands.add_parser('import-browser-download', help='preserve and index one completed download')
+    download.add_argument('file')
+    download.add_argument('--source-url', required=True)
+    download.add_argument('--captured-at', required=True)
+    download.add_argument('--optional-python')
     inventory = commands.add_parser('scan'); inventory.add_argument('root')
     inventory.add_argument('--limit', type=int, default=250); inventory.add_argument('--after')
     inventory.add_argument('--restart', action='store_true')
@@ -1010,6 +1154,9 @@ def main(argv=None):
         elif args.command == 'propose': result = collection.proposals()
         elif args.command == 'import-batch': result = collection.ingest(json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
         elif args.command == 'import-graph-page': result = graph_page(collection, json.loads(read_bytes(args.file, 32 * 1024 * 1024)))
+        elif args.command == 'import-browser-download':
+            result = import_browser_download(collection, args.file, args.source_url, args.captured_at,
+                                             optional_python=args.optional_python)
         elif args.command == 'scan': result = scan(collection, args.root, args.observed_at, limit=args.limit, after=args.after, restart=args.restart, optional_python=args.optional_python)
         elif args.command == 'import-eml': result = collection.ingest(new_batch(collection, args.source,
             [eml_record(path, collection.archive_root) for path in args.files], args.observed_at))

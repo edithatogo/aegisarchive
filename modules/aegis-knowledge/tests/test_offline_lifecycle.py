@@ -1,5 +1,6 @@
 """Offline source lifecycle and fail-closed acquisition regressions."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -135,6 +136,106 @@ class OfflineLifecycle(unittest.TestCase):
         before = (self.data/'knowledge'/'test'/'state.sqlite3').read_bytes()
         self.assertEqual(self.cli('search','needle').returncode, 0)
         self.assertEqual((self.data/'knowledge'/'test'/'state.sqlite3').read_bytes(), before)
+
+    def test_browser_download_preserves_exact_bytes_receipt_and_search_reference(self):
+        downloaded = self.files / 'Service guide.txt'
+        content = b'Synthetic service directory, revision one.\r\n'
+        downloaded.write_bytes(content)
+        url = 'https://portal.example.test/document?id=guide'
+        args = ('import-browser-download', str(downloaded), '--source-url', url,
+                '--captured-at', '2026-01-01T10:00:00+10:00')
+        process = self.cli(*args)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        result = json.loads(process.stdout)
+        capture = result['capture']
+        self.assertEqual(capture['source_url'], url)
+        self.assertEqual(capture['captured_at'], '2026-01-01T00:00:00+00:00')
+        self.assertEqual(capture['content_sha256'], hashlib.sha256(content).hexdigest())
+        self.assertEqual(capture['size'], len(content))
+        original = self.c.directory / capture['original_path']
+        receipt = self.c.directory / capture['receipt_path']
+        self.assertEqual(original.read_bytes(), content)
+        self.assertEqual(json.loads(receipt.read_text(encoding='utf-8')), capture)
+        self.assertEqual(downloaded.read_bytes(), content)
+        hit, = self.c.search('directory')['hits']
+        self.assertEqual(hit['id'], result['record_id'])
+        self.assertEqual(hit['uri'], url)
+        self.assertEqual(hit['browser_capture'], capture)
+
+        replay = self.cli(*args)
+        self.assertEqual(replay.returncode, 0, replay.stderr)
+        self.assertTrue(json.loads(replay.stdout)['replayed'])
+        downloaded.write_bytes(b'Synthetic replacement content')
+        conflict = self.cli(*args)
+        self.assertEqual(conflict.returncode, 2)
+        self.assertIn('browser_capture_conflict', conflict.stderr)
+        self.assertEqual(original.read_bytes(), content)
+        self.assertEqual(len(self.c.active()), 1)
+
+        later = self.cli(*args[:-1], '2026-01-02T10:00:00+10:00')
+        self.assertEqual(later.returncode, 0, later.stderr)
+        self.assertNotEqual(json.loads(later.stdout)['record_id'], result['record_id'])
+        self.assertEqual(original.read_bytes(), content)
+
+        downloaded.write_bytes(content)
+        original.write_bytes(b'Intentionally damaged test copy')
+        damaged = self.cli(*args)
+        self.assertEqual(damaged.returncode, 2)
+        self.assertIn('browser_capture_integrity_error', damaged.stderr)
+        self.assertEqual(original.read_bytes(), b'Intentionally damaged test copy')
+
+    def test_browser_download_rejects_links_incomplete_files_and_credential_urls(self):
+        downloaded = self.files / 'complete.txt'
+        downloaded.write_text('Synthetic portal content')
+        link = self.files / 'link.txt'
+        link.symlink_to(downloaded)
+        partial = self.files / 'complete.txt.crdownload'
+        partial.write_text('Synthetic incomplete content')
+        cases = (
+            (link, 'https://portal.example.test/doc', WHEN, 'symlink_source_refused'),
+            (partial, 'https://portal.example.test/doc', WHEN, 'completed_browser_download_required'),
+            (downloaded, 'file:///redirect', WHEN, 'invalid_browser_source_url'),
+            (downloaded, 'https://u:pass@portal.example.test/doc', WHEN, 'invalid_browser_source_url'),
+            (downloaded, 'https://portal.example.test/doc?%73ig=fixture', WHEN, 'invalid_browser_source_url'),
+            (downloaded, 'https://portal.example.test/doc', '2026-01-01T00:00:00', 'timezone_required'),
+        )
+        for path, url, captured_at, reason in cases:
+            with self.subTest(reason=reason, url=url):
+                process = self.cli('import-browser-download', str(path), '--source-url', url,
+                                   '--captured-at', captured_at)
+                self.assertEqual(process.returncode, 2)
+                self.assertIn(reason, process.stderr)
+                self.assertNotIn(url, process.stderr)
+        directory = self.c.directory / 'browser-downloads'
+        self.assertFalse(directory.exists() and any(directory.iterdir()))
+        self.assertEqual(self.c.active(), {})
+
+    def test_browser_download_retains_original_if_extraction_fails_and_can_retry(self):
+        downloaded = self.files / 'Guide.txt'
+        downloaded.write_bytes(b'Synthetic policy procedures.')
+        url = 'https://portal.example.test/document/guide'
+        with patch.object(k, 'extract_file', return_value={'status': 'failed', 'reason': 'synthetic failure'}):
+            failed = k.import_browser_download(self.c, downloaded, url, WHEN)
+        self.assertFalse(failed['ok'])
+        self.assertEqual(failed['extraction_reason'], 'synthetic failure')
+        self.assertEqual((self.c.directory / failed['capture']['original_path']).read_bytes(),
+                         downloaded.read_bytes())
+        self.assertEqual(self.c.active(), {})
+        imported = k.import_browser_download(self.c, downloaded, url, WHEN)
+        self.assertEqual(imported['capture'], failed['capture'])
+        self.assertEqual(imported['extraction'], 'complete')
+        self.assertEqual(self.c.search('procedures')['hits'][0]['uri'], url)
+
+    def test_browser_download_byte_preservation_uses_no_text_extraction_above_limit(self):
+        downloaded = self.files / 'Long guide.txt'
+        downloaded.write_bytes(b'Synthetic content beyond the extraction limit.')
+        with patch.object(k, 'MAX_BYTES', 16):
+            imported = k.import_browser_download(self.c, downloaded, 'https://portal.example.test/doc', WHEN)
+        self.assertEqual(imported['extraction'], 'unsupported')
+        self.assertEqual(imported['extraction_reason'], 'size_limit')
+        self.assertEqual((self.c.directory / imported['capture']['original_path']).read_bytes(),
+                         downloaded.read_bytes())
+        self.assertEqual(self.c.search('guide')['hits'][0]['excerpt'], '')
 
     def test_deferred_live_providers_refused_before_reading_profile_or_creating_state(self):
         for cmd in ['sync-gmail','sync-google-calendar','sync-graph']:
