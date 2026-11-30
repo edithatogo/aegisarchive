@@ -41,5 +41,50 @@
     "initial_receiving_base": "1a99528e835ef44b564b0b359df3c7234deeb29e",
     "ruleset": 22326769,
     "first_push_expected_ref": "absent"
+  },
+  "receiving_disposition": {
+    "observed_date": "2026-11-30",
+    "repository": "edithatogo/aegisworkbench",
+    "repository_id": 1357780061,
+    "pr": 114,
+    "reviewed_head": "835deb1e2d89b8745e4f7fe4201898f3d15643c0",
+    "merge": "487b3eda7d9202eec3db552230309f8c4a55daf1",
+    "parents": [
+      "9ff2e2a4f1fd3a810668535c489c5095c43c9ce3",
+      "835deb1e2d89b8745e4f7fe4201898f3d15643c0"
+    ],
+    "merge_method": "history_preserving_merge_commit",
+    "observed_main": "e35a6ab4320c38996c7008c83b2f4c8babea39b0",
+    "ancestry_verified": {
+      "pr_91": "1891f524f5b9ea05856d84decf7b314339977478",
+      "pr_112": "b156ff35c01a78949f13452c42d47fa15334df4f",
+      "pr_113": "2cdca620a47f4129c414c0a99b5d3edca249f73e",
+      "pr_115": "9ff2e2a4f1fd3a810668535c489c5095c43c9ce3"
+    },
+    "required_contexts": {
+      "ruleset": 22326769,
+      "count": 14,
+      "receiving_head_evidence": "conductor/verification.md"
+    },
+    "receiving_main_workflows": {
+      "module_acceptance": 46266079223,
+      "browser_capture_acceptance": 46266079227,
+      "security_gates": 46266079191,
+      "native_provider_qualification": 46266079192,
+      "windows_portable_noadmin": 46266079188,
+      "offline_ai_security_queued": [
+        46266079613,
+        46266176298
+      ]
+    },
+    "holds": [
+      "offline_ai_enforcement_pr_122",
+      "first_run_parity_pr_123",
+      "actual_managed_device_and_full_native_qualification",
+      "independent_model_quality_and_accessibility_assessment",
+      "release_and_documentation_site_approval"
+    ],
+    "code_scanning_alert_inventory": "not_verified",
+    "release_qualified": false
   }
 }

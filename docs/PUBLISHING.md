@@ -1,5 +1,13 @@
 # One-repository migration and publication
 
+## Current distribution status (30 November 2026)
+
+The canonical repository is now [edithatogo/aegisworkbench](https://github.com/edithatogo/aegisworkbench) (unchanged repository ID 1357780061). [PR #114](https://github.com/edithatogo/aegisworkbench/pull/114) received the preserved histories at `487b3eda7d9202eec3db552230309f8c4a55daf1`; the original migration is complete. Clone the current repository normally. Do not recreate the migration branch, re-import the histories or replay the first-push instructions below. The remaining gates are tracked in [Conductor](../conductor/plan.md) and the [receiving evidence](../conductor/verification.md). Source preview, native provider qualification and target-device acceptance are separate from a published release. No release or documentation-site publication is implied. Historical Archive package names and receipts remain unchanged.
+
+## Historical migration record (superseded instructions)
+
+The following sections preserve the original authorized migration procedure and candidate evidence; they are not current publication instructions.
+
 The owner superseded the former multi-repository topology: one existing hosted repository (`edithatogo/aegisarchive`), four normal module directories. The migration branch retains the existing Archive history and attaches the four other exact R8 histories without squashing. It removes `.gitmodules` and gitlinks from its current tree. Original module commits remain reachable through the migration merge's parents. The preserved initial tree identities are in `conductor/monorepo-import.json`. A regular clone of the migrated branch is sufficient.
 
 ## Publication gate

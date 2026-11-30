@@ -51,7 +51,7 @@
       "SPDX license identifiers"
     ]
   },
-  "status": "local_r11_reconciled_monorepo; exact_history_publication_and_receiving_qualification_held",
+  "status": "r11_monorepo_received; feature_provider_security_and_release_qualification_continue",
   "shared": {
     "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
     "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
