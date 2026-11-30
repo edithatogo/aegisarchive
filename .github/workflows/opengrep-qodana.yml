@@ -66,19 +66,19 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' \
             --proto-redir '=https' --tlsv1.2 --retry 2 --max-time 120 \
             --max-filesize 201326592 \
-            'https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86' \
+            'https://github.com/opengrep/opengrep/releases/download/v2.1.0/opengrep_linux_x86' \
             --output "$RUNNER_TEMP/opengrep-qodana/opengrep"
-          test "$(wc -c < "$RUNNER_TEMP/opengrep-qodana/opengrep")" -eq 161274624
+          test "$(wc -c < "$RUNNER_TEMP/opengrep-qodana/opengrep")" -eq 161695104
           printf '%s  %s\n' \
-            '37e93f4da5fd04a18c5c1febbdd12f7e98dfccd4d0c9cf2593bcb25eeb462da0' \
+            'd6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974' \
             "$RUNNER_TEMP/opengrep-qodana/opengrep" | sha256sum --check --status
           chmod 0500 "$RUNNER_TEMP/opengrep-qodana/opengrep"
-          test "$("$RUNNER_TEMP/opengrep-qodana/opengrep" --version)" = '2.0.0'
+          test "$("$RUNNER_TEMP/opengrep-qodana/opengrep" --version)" = '2.1.0'
       - name: Scan all applicable tracked source with the pinned Qodana profiles
-        uses: edithatogo/repository-standards/.github/actions/opengrep-qodana-profiles@b224309002b8d6ff2e7c5818ac9ec93f9f3aaec4
+        uses: edithatogo/repository-standards/.github/actions/opengrep-qodana-profiles@7189eee3c8197dfada5f13c9e3975806ec3f4b16
         with:
           engine_path: ${{ runner.temp }}/opengrep-qodana/opengrep
-          engine_version: '2.0.0'
-          engine_sha256: 37e93f4da5fd04a18c5c1febbdd12f7e98dfccd4d0c9cf2593bcb25eeb462da0
+          engine_version: '2.1.0'
+          engine_sha256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
           source_path: .
           profiles: auto
