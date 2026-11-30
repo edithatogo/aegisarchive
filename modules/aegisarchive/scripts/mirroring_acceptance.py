@@ -437,7 +437,12 @@ def main(argv=None):
             passed = check(args.output)
         else:
             result = receipt(args.output, args.observations)
-            print('acceptance: ' + result['qualification_status'])
+            if result['qualification_status'] == 'passed':
+                print('acceptance: passed')
+            elif result['qualification_status'] == 'pending':
+                print('acceptance: pending')
+            else:
+                print('acceptance: failed')
             return 0
         print('acceptance: ' + ('passed' if passed else 'pending/failed'))
         return 0 if passed else 1
