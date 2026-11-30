@@ -3,7 +3,7 @@
   "type": "fix",
   "status": "in_progress",
   "created_at": "2026-11-26T14:36:42Z",
-  "updated_at": "2026-11-29T11:56:50Z",
+  "updated_at": "2026-11-29T13:12:23Z",
   "description": "Workflow and dependency reconciliation",
   "dependencies": []
 }
