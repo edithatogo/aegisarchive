@@ -32,6 +32,29 @@ jobs:
         with:
           egress-policy: audit
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the immutable Python builder
+        env:
+          FUZZ_BUILDER: gcr.io/oss-fuzz-base/base-builder-python@sha256:555fd42d9373f7ca4b3dcc1f2f7c7e38b77c614ebe34a127967e08d83d7f6fae
+          FUZZ_BUILDER_CONFIG: sha256:b489f0aae2b515a436c80fe4e5e74729165edf40259ba306b8c97f31e4510151
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dockerfile in .clusterfuzzlite/Dockerfile modules/aegisarchive/.clusterfuzzlite/Dockerfile; do
+            read -r instruction actual < "$dockerfile"
+            test "$instruction" = FROM
+            test "$actual" = "$FUZZ_BUILDER"
+          done
+          cmp .clusterfuzzlite/build.sh modules/aegisarchive/.clusterfuzzlite/build.sh
+          cmp .clusterfuzzlite/project.yaml modules/aegisarchive/.clusterfuzzlite/project.yaml
+          docker pull --platform linux/amd64 "$FUZZ_BUILDER"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$FUZZ_BUILDER")" = linux/amd64
+          test "$(docker image inspect --format '{{.Id}}' "$FUZZ_BUILDER")" = "$FUZZ_BUILDER_CONFIG"
+          docker image inspect --format '{{json .RepoDigests}}' "$FUZZ_BUILDER"
+          docker run --rm --network none --entrypoint python3 "$FUZZ_BUILDER" --version
+
       - name: Build fuzzers
         id: build
         uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
