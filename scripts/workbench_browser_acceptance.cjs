@@ -15,8 +15,8 @@ const configured=process.env.AEGIS_TEST_PYTHON;
 const python=configured?(path.isAbsolute(configured)?configured:path.resolve(archive,configured)):(process.platform==='win32'?'python':'python3');
 let stage='fixture startup';
 // Never print error messages, stacks, URLs, headers or browser page contents.
-// The diagnostic is restricted to fixed categories and numeric response counts.
-const observed={navigation_status:null,script_status:null,api_responses:0,api_non_success:0,failed_requests:0,blocked_requests:0,page_errors:0};
+// The diagnostic is restricted to fixed categories, counts and DOM booleans.
+const observed={navigation_status:null,script_status:null,api_requests:0,api_responses:0,api_non_success:0,failed_requests:0,blocked_requests:0,page_errors:0,page_error_categories:{},dom:null};
 function failureCategory(error){
     const message=String(error?.message||'');
     for(const code of ['ERR_BLOCKED_BY_ADMINISTRATOR','ERR_BLOCKED_BY_CLIENT','ERR_CONNECTION_REFUSED','ERR_CONNECTION_RESET','ERR_ABORTED','ERR_TIMED_OUT','ERR_EMPTY_RESPONSE','ERR_INVALID_URL']){
@@ -26,6 +26,12 @@ function failureCategory(error){
     if(error?.name==='TimeoutError')return 'timeout';
     if(error?.name==='TypeError')return 'type_error';
     if(error?.name==='SyntaxError')return 'syntax_error';
+    if(message.includes('unsafe-eval')||message.includes('Content Security Policy'))return 'csp_evaluation';
+    if(error?.name==='EvalError')return 'eval_error';
+    if(error?.name==='ReferenceError')return 'reference_error';
+    if(error?.name==='SecurityError')return 'security_error';
+    if(error?.name==='DOMException')return 'dom_exception';
+    if(message.includes('Cannot read properties of null'))return 'missing_dom_element';
     return 'other_error';
 }
 
@@ -35,7 +41,7 @@ async function main(){
                       {cwd:root,stdio:['ignore','pipe','pipe']});
     child.stderr.resume();
     const closed=new Promise(resolve=>child.once('close',resolve));
-    let browser;
+    let browser,page;
     try{
         const ready=await new Promise((resolve,reject)=>{
             const lines=readline.createInterface({input:child.stdout});
@@ -60,8 +66,16 @@ async function main(){
             if(new URL(route.request().url()).origin!==origin){blocked++;observed.blocked_requests++;return route.abort();}
             return route.continue();
         });
-        const page=await context.newPage();
-        page.on('pageerror',()=>{errors++;observed.page_errors++;});
+        page=await context.newPage();
+        page.on('pageerror',error=>{
+            errors++;observed.page_errors++;
+            const category=failureCategory(error);
+            observed.page_error_categories[category]=(observed.page_error_categories[category]||0)+1;
+        });
+        page.on('request',request=>{
+            const url=new URL(request.url());
+            if(url.origin===origin&&url.pathname==='/api')observed.api_requests++;
+        });
         page.on('requestfailed',()=>{observed.failed_requests++;});
         page.on('response',response=>{
             const url=new URL(response.url());
@@ -77,12 +91,16 @@ async function main(){
         const button=name=>page.getByRole('button',{name,exact:true});
         const heading=name=>page.getByRole('heading',{name,exact:true});
         const result=page.locator('#result');
-        const done=()=>page.waitForFunction("document.querySelector('#result').getAttribute('aria-busy')==='false'");
+        const done=()=>page.locator('#result[aria-busy="false"]').waitFor({state:'visible'});
         async function click(name){await button(name).click();await done();}
         stage='overview navigation';
         await page.goto(address.href);
-        stage='overview selected-scope readiness';
-        await page.waitForFunction("document.querySelector('#status').textContent.includes('Selected collections: demo') && !document.querySelector('[data-action=search]').disabled");
+        // Wait for the same DOM state using Playwright locators, not a string
+        // expression evaluated in the page under the application's strict CSP.
+        stage='overview selected-scope status';
+        await page.locator('#status').filter({hasText:'Selected collections: demo'}).waitFor({state:'visible'});
+        stage='overview selected-scope search enabled';
+        await page.locator('[data-action="search"]:enabled').waitFor({state:'visible'});
         stage='overview fragment removal';
         assert.equal(new URL(page.url()).hash,'');
         stage='grounded context input';
@@ -145,6 +163,19 @@ async function main(){
             sandbox_requested:true,loopback_only:true,synthetic_fixture:true,
             workflows:['overview','archive','knowledge','calendar','graph','motion','forge','catalogue'],keyboard_navigation:true}));
         await context.close();
+    }catch(error){
+        if(page&&!page.isClosed()){
+            // Count only the expected elements, never emit their text or the token.
+            try{
+                observed.dom={
+                    status_ready:(await page.locator('#status').filter({hasText:'Selected collections: demo'}).count())===1,
+                    search_enabled:(await page.locator('[data-action="search"]:enabled').count())===1,
+                    result_idle:(await page.locator('#result[aria-busy="false"]').count())===1,
+                    fragment_removed:new URL(page.url()).hash===''
+                };
+            }catch{observed.dom=null;}
+        }
+        throw error;
     }finally{
         try{if(browser)await browser.close();}
         finally{
