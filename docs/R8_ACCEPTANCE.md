@@ -26,6 +26,19 @@ Reuse current FTS5 results or explicitly pass `--bundle` and `--expect-manifest`
 
 Optional repeated `--collection`, `--archive-catalogue`, `--review`; reviewed links as above. Open the printed private loopback URL. The per-server token is in its fragment, not an HTTP query; reopen the printed URL after reload. Do not share it. Bind only 127.0.0.1, check exact Host and Origin and bearer token, no request logs or CORS, fixed assets with CSP. Scope selection occurs at startup. Stop with Ctrl-C. This is a single-user local interface, not a sandbox against hostile local processes.
 
+### Search a live intranet portal
+
+Add `--portal-search-url` to `serve` with the approved portal's search page URL. Open the console in the browser you intend to use. Under **Search & evidence**, choose **Open portal search** to open that page in a new tab in the same browser. Sign in and use the portal's search and filters there.
+
+If the portal accepts a search term in its URL, set `--portal-query-param` to the portal's parameter name. This adds a separate **Intranet query** field and **Search intranet** button. Use a stable search URL and keep credentials and signed links out of the startup options. The following destination and parameter are fictional.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data serve --collection selected \
+  --portal-search-url 'https://portal.example.test/search?type=guide' --portal-query-param q
+```
+
+The button sends the typed intranet query directly from the browser to the displayed portal host, preserving the other configured query parameters. Select and download an original on the portal, then use [Knowledge download intake](../modules/aegis-knowledge/README.md#import-one-attended-portal-download). Reviewed browser automation continues through the [Forge terminal workflow](../modules/aegis-forge/README.md#repeatable-browser-workflow).
+
 ### Run console actions from the terminal
 
 Use the same scope flags on `console` and `serve`. Each CLI invocation takes
@@ -61,7 +74,7 @@ use the returned revision for the next observation.
 
 The overview shows the selected workspace; Archive and Knowledge have separate search views, Knowledge has proposal and observed calendar reports, Motion has revision-bound task summaries, and Forge has structured review status. Controls are disabled until the action catalogue confirms a selection; that is not a qualification guarantee. The browser serialises requests and requires a reload of the session after a refused or ambiguous recording. Search uses explicitly selected Knowledge collections and Archive catalogues. Graph explorer and grounded context operate on selected Knowledge collections. Manual Motion form records explicit lifecycle/step events to a selected revision-bound session; stale writes refuse. No automated recording. Review queue validates selected Forge plan/workflow IDs, bindings and receipts. No command execution or approval endpoint; inspect complete plans and execute through existing reviewed terminal workflow.
 
-The unified console has a synthetic browser acceptance harness in `scripts/workbench_browser_acceptance.cjs`, executed by the existing Browser capture acceptance workflow using Archive's lockfile and the qualified interpreter. It covers the four module views, calendar, graph, scope catalogue, keyboard navigation and narrow viewport without weakening the sandbox. It is not a WCAG or assistive-technology conformance assessment.
+The unified console has a synthetic browser acceptance harness in `scripts/workbench_browser_acceptance.cjs`, executed by the existing Browser capture acceptance workflow using Archive's lockfile and the qualified interpreter. It covers the four module views, calendar, graph, scope catalogue, keyboard navigation and narrow viewport without weakening the sandbox. A fictional portal fixture checks the configured destination and encoded query, with the attempted navigation blocked and checked for credential/referrer isolation. It is not a WCAG or assistive-technology conformance assessment.
 
 ## Native process smoke acceptance
 

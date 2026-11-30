@@ -1,6 +1,6 @@
 'use strict';
 // Reuse Archive's existing locked Playwright installation and qualified Python.
-// No external requests, screenshots or traces of real data.
+// External navigation is intercepted and aborted. No screenshots or traces of real data.
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 const fs=require('node:fs/promises');
@@ -37,7 +37,7 @@ function failureCategory(error){
 
 async function main(){
     const folder=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'aegis-console-'));
-    const child=spawn(python,['-I','-B',path.join(root,'scripts','browser_acceptance.py'),'--fixture-dir',folder],
+    const child=spawn(python,['-I','-B',path.join(root,'scripts','browser_acceptance.py'),'--fixture-dir',folder,'--portal-fixture'],
                       {cwd:root,stdio:['ignore','pipe','pipe']});
     child.stderr.resume();
     const closed=new Promise(resolve=>child.once('close',resolve));
@@ -159,9 +159,27 @@ async function main(){
         await page.setViewportSize({width:375,height:812});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
         assert.equal(blocked,0);assert.equal(errors,0);
+        stage='attended portal navigation remains outside the local API';
+        await click('Overview & search');
+        const portalLink=page.locator('#portal-link');
+        assert.equal(await portalLink.getAttribute('href'),'https://portal.example.test/search?type=guide');
+        assert.equal(await portalLink.getAttribute('target'),'_blank');
+        assert.equal(await portalLink.getAttribute('rel'),'noopener noreferrer');
+        await page.locator('#portal-form').waitFor({state:'visible'});
+        await page.locator('#portal-query').fill('water & planning');
+        const refusedNavigation=context.waitForEvent('requestfailed',{
+            predicate:request=>new URL(request.url()).origin!==origin});
+        await button('Search intranet').click();
+        const refusedRequest=await refusedNavigation;
+        assert.equal(refusedRequest.url(),'https://portal.example.test/search?type=guide&q=water+%26+planning');
+        assert.equal(refusedRequest.isNavigationRequest(),true);
+        const sentHeaders=await refusedRequest.allHeaders();
+        for(const header of ['authorization','cookie','referer'])assert.equal(sentHeaders[header],undefined);
+        assert.equal(blocked,1);assert.equal(errors,0);
         console.log(JSON.stringify({status:'passed',platform:process.platform,arch:process.arch,browser:browser.version(),
             sandbox_requested:true,loopback_only:true,synthetic_fixture:true,
-            workflows:['overview','archive','knowledge','calendar','graph','motion','forge','catalogue'],keyboard_navigation:true}));
+            workflows:['overview','archive','knowledge','calendar','graph','motion','forge','catalogue','portal'],
+            keyboard_navigation:true,external_portal_navigation_blocked:true}));
         await context.close();
     }catch(error){
         if(page&&!page.isClosed()){

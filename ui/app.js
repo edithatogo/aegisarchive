@@ -50,6 +50,25 @@ function showCatalogue(){
         list.append(a);
     }
 }
+function configurePortalSearch(portal) {
+  if (!portal) return;
+  const destination = new URL(portal.url);
+  $('portal-link').href = destination.href;
+  $('portal-host').textContent = destination.host;
+  $('portal-search').hidden = false;
+  if (portal.query_param === null) return;
+
+  const form = $('portal-form');
+  form.hidden = false;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const query = $('portal-query').value.trim();
+    const search = new URL(destination);
+    search.searchParams.set(portal.query_param, query);
+    window.open(search.href, '_blank', 'noopener,noreferrer');
+  };
+}
+
 async function refreshWorkspace(){
     workspace=null;catalogue=new Map();revision=null;graph=null;controls();
     $('scope-cards').replaceChildren();$('actionlist').replaceChildren();$('collection').replaceChildren();
@@ -62,6 +81,7 @@ async function refreshWorkspace(){
         scopeCard('Forge',s.queue_files+' review files','Execution disabled'));
     for(const name of s.collections){const option=element('option',name);option.value=name;$('collection').append(option);}
     $('status').textContent='Selected collections: '+(s.collections.join(', ')||'none')+' · archive catalogues: '+s.archive_catalogues+' · session: '+(s.session||'not selected')+' · execution disabled';
+    configurePortalSearch(s.portal_search);
     showCatalogue();
 }
 function evidence(v){

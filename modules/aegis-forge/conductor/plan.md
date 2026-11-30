@@ -60,3 +60,39 @@ communication is authorized by completion of the synthetic gate.
 - [ ] Qualify pinned provider artifacts, native Windows policy and accessibility,
   actual Codex and offline local inference, target toolchains, and external-effect
   compensation. The local Python browser smoke does not close these gates.
+
+## Local browser profile
+
+- [x] Provide a local-first OpenCode profile for the prepared Chromium and
+  llama.cpp runtimes. Forge can pass the terminal through to the reviewed
+  command with the same plan validation and execution receipt.
+- [x] Run 12 Forge tests with repo-local Python 3.15.2. OpenCode 2.4.2 also
+  completed a fictional Playwright action via a loopback inference fixture,
+  refused an alternate provider in the local profile, and reached a provider
+  explicitly selected in a separate fictional profile.
+- [ ] Qualify the GGUF, live browser and intranet session on the standard-user
+  target. Test provider selection independently of model quality and verify
+  the native browser's visible result before accepting the workflow.
+
+## Portable browser bundle
+
+- [x] Add an offline Windows x64 assembler with pinned inputs, licence
+  retention, an embedded Python checker, and a file inventory for relocation.
+- [x] Run the 15 Forge tests on repo-local Python 3.15.2. Fixture verification
+  detects missing and altered components after relocation, rejects linked npm
+  entries and preserves an existing bundle when a second build is requested.
+  The staged Playwright MCP code also reports the explicit browser executable
+  and sandbox options from its pinned JavaScript dependencies.
+- [x] Assemble the actual Windows x64 bundle and check all 2,288 files on
+  macOS arm64 using Python 3.15.2. The package selects Firefox revision 1578
+  from the same Playwright registry as the packaged driver. Its source archive
+  hash was recorded from the pinned publisher CDN response.
+- [ ] Run the copied bundle on a managed Windows x64 standard-user device.
+  Verify the checker, the explicit FOSS browser executable and the real GGUF
+  runtime independently of the portal workflow.
+
+## Windows browser runtime qualification
+
+- [x] Load the exact bundled SmolLM3 GGUF on macOS with the matching llama.cpp build. The embedded template omitted browser tool definitions. The model author's template rendered them, and adding tool-call history let llama.cpp parse the structured call and return the expected title from a fictional tool response.
+- [x] Include the adapted Apache-2.0 template in the portable manifest and document the model launch options.
+- [x] GitHub Actions verified the relocated kit at `c6adda7` under a Windows x64 standard user with medium integrity and no Administrators group membership. The hosted receipt covers 2,289 payload files and matches the corrected transfer ZIP's manifest SHA-256 `f6e175d499cd49d230e6ff4cd35c2627e896a145b53e7cd4a6f2d5b27e28038a`. Bundled Python, Node, OpenCode and llama.cpp started. SmolLM3 emitted a structured navigation call, bundled Playwright MCP launched Firefox with the sandbox option, and the model returned the title from the loopback fixture. [Hosted run and receipt](https://github.com/edithatogo/aegisworkbench/actions/runs/46350046491)

@@ -29,6 +29,7 @@ small{overflow-wrap:anywhere;display:block}output{display:block;padding:8px 0}
 .card{border:1px solid #64748b99;border-radius:8px;padding:12px}.card h3{margin:0}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}caption{text-align:left;font-weight:600;padding:8px 0}th,td{padding:8px;border-bottom:1px solid #64748b66;vertical-align:top}th{font-weight:600}
 details{margin:12px 0}summary{cursor:pointer} .skip{position:absolute;left:-10000px}.skip:focus{position:static}
+#portal-search{border-top:1px solid #64748b66;margin-top:16px;padding-top:12px}#portal-search h3{font-size:1rem;margin:0}
 </style>
 </head>
 <body>
@@ -54,6 +55,14 @@ details{margin:12px 0}summary{cursor:pointer} .skip{position:absolute;left:-1000
 <form id="searchform"><label>Query <input id="query" maxlength="4096" required></label>
 <button type="submit" data-action="search" disabled>Search</button> <button type="button" data-action="grounded" id="grounded" disabled>Grounded context</button></form>
 <p>Grounded context extracts cited passages from Knowledge; it does not merge entities or generate unsupported claims.</p>
+<div id="portal-search" hidden>
+  <h3>Live intranet search</h3>
+  <p><a id="portal-link" target="_blank" rel="noopener noreferrer">Open portal search</a> · <span id="portal-host"></span></p>
+  <form id="portal-form" hidden>
+    <label>Intranet query <input id="portal-query" type="search" required maxlength="1000" pattern=".*\S.*"></label>
+    <button type="submit">Search intranet</button>
+  </form>
+</div>
 </section>
 <section id="archive" hidden>
 <h2>Archive · preserved evidence</h2><p>Search only the catalogues selected at launch, using their current eligibility rules. Source URLs and revisions are evidence, not navigation or capture commands.</p>

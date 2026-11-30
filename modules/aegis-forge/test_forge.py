@@ -87,6 +87,22 @@ class ForgeAcceptance(unittest.TestCase):
                              "running_or_interrupted")
             fake.assert_not_called()
 
+    def test_interactive_run_preserves_review_and_passes_the_terminal(self):
+        plan = forge.make_plan(self.workspace, [sys.executable, "-c", "pass"])
+        plan_file = self.root / "plan.json"
+        plan_file.write_text(json.dumps(plan), encoding="utf-8")
+        argv = ["--data-root", str(self.data), "run", str(plan_file), "--interactive", "--execute"]
+        result = subprocess.CompletedProcess(plan["argv"], 0)
+        with patch.object(forge.subprocess, "run", return_value=result) as launch, redirect_stdout(io.StringIO()):
+            self.assertEqual(forge.main(argv), 2)
+            launch.assert_not_called()
+            self.assertEqual(forge.main([*argv, "--expect-plan", plan["plan_id"]]), 0)
+            launch.assert_called_once()
+            for stream in ("stdin", "stdout", "stderr"):
+                self.assertIsNone(launch.call_args.kwargs[stream])
+            self.assertEqual(forge.main([*argv, "--expect-plan", plan["plan_id"]]), 0)
+            launch.assert_called_once()
+
     def test_recorded_plan_survives_its_own_input_changes(self):
         code = "from pathlib import Path; Path('input.txt').write_text('edited'); Path('count.txt').write_text('1')"
         plan = forge.make_plan(self.workspace, [sys.executable, "-c", code], ["input.txt"])

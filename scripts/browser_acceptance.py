@@ -15,7 +15,7 @@ r8=importlib.util.module_from_spec(spec);spec.loader.exec_module(r8)
 w=r8.w
 
 
-def fixture(base):
+def fixture(base, portal_fixture=False):
     """Only fictional records; preserve the actual module and dispatcher boundaries."""
     base=Path(base).resolve()
     if base==ROOT or ROOT in base.parents or not base.is_dir() or any(base.iterdir()):
@@ -49,8 +49,10 @@ c.close()
     owner=w.module_owner('forge')
     plan=base/'plan.json'
     plan.write_text(json.dumps(owner.make_plan(base,[sys.executable,'-c','pass'])),encoding='utf-8')
+    options = ({'portal_search_url':'https://portal.example.test/search?type=guide',
+                'portal_query_param':'q'} if portal_fixture else {})
     return r8.make_server(data,['demo'],archive_catalogues=[str(catalogue)],
-                          session='manual',queue=[str(plan)])
+                          session='manual',queue=[str(plan)],**options)
 
 
 def smoke(base):
@@ -94,10 +96,12 @@ def smoke(base):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixture-dir',type=Path)
+    parser.add_argument('--portal-fixture',action='store_true',
+                        help='Expose a fictional portal destination for blocked-navigation checks')
     args=parser.parse_args()
     if args.fixture_dir is not None:
         # Test transport is a private subprocess pipe; never emit the URL in CI logs.
-        with fixture(args.fixture_dir) as server:
+        with fixture(args.fixture_dir,portal_fixture=args.portal_fixture) as server:
             print('http://'+server.host+'/#'+server.token,flush=True)
             server.serve_forever()
     else:
