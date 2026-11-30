@@ -1,13 +1,24 @@
 /* Scoped local transport; source response bodies remain inert bytes. */
+function captureRequest(action, options) {
+  if (typeof action !== 'string' || !/^[a-z]+(?:-[a-z]+)*$/.test(action)) {
+    throw new TypeError('Invalid native capture operation');
+  }
+  if (globalThis.location?.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost'].includes(globalThis.location.hostname)) {
+    return globalThis.fetch('/__station/capture/' + action, {...options, mode:'same-origin', redirect:'error'});
+  }
+  throw new TypeError('Native capture requires the local launcher');
+}
+
 class NativeCapture {
   static async archive() {
-    const response = await fetch('/__station/capture/session', {headers: {'X-Aegis-UI': '1'}});
+    const response = await captureRequest('session', {headers: {'X-Aegis-UI': '1'}});
     if (!response.ok) throw Error('Launch AegisArchive from the USB before capturing.');
     const {token} = await response.json();
     return new UsbArchiveStreamer(new NativeCapture(token));
   }
   static async start(profile, archive = null) {
-    const response = await fetch('/__station/capture/session', {headers: {'X-Aegis-UI': '1'}});
+    const response = await captureRequest('session', {headers: {'X-Aegis-UI': '1'}});
     if (!response.ok) throw Error('Start the local launcher to use native capture.');
     const {token} = await response.json();
     const session = new NativeCapture(token);
@@ -31,13 +42,13 @@ class NativeCapture {
     return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
   }
   static async saveReport(report) {
-    const response = await fetch('/__station/capture/session', {headers: {'X-Aegis-UI': '1'}});
+    const response = await captureRequest('session', {headers: {'X-Aegis-UI': '1'}});
     if (!response.ok) throw Error('Local diagnostic storage unavailable; check that the USB launcher is running.');
     const {token} = await response.json();
     return new NativeCapture(token).call('diagnostics', {report});
   }
   static async recover() {
-    const response = await fetch('/__station/capture/session', {headers: {'X-Aegis-UI': '1'}});
+    const response = await captureRequest('session', {headers: {'X-Aegis-UI': '1'}});
     if (!response.ok) throw Error('Local launcher unavailable');
     const {token} = await response.json();
     return new NativeCapture(token).call('recover', {});
@@ -57,7 +68,7 @@ class NativeCapture {
         throw error;
       }
     }
-    const response = await fetch('/__station/capture/' + action, {
+    const response = await captureRequest(action, {
       method: 'POST', keepalive: action === 'stop' || action === 'debug-events', signal: controller?.signal,
       headers: {'Content-Type': 'application/json', 'X-Capture-Token': this.token},
       body

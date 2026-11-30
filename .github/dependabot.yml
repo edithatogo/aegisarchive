@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    # Renovate owns version updates; security updates retain their separate limit.
+    open-pull-requests-limit: 0
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

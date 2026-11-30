@@ -1,6 +1,6 @@
 # Archive module composition
 
-Status: in_progress; local implementation and hosted qualification are separate gates.
+Status: completed on 29 November 2026 after independent review and exact receiving-head qualification.
 
 - [Specification](spec.md)
 - [Plan](plan.md)

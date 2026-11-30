@@ -54,6 +54,20 @@ class Integration(unittest.TestCase):
             hits = call('run', 'knowledge', '--', '--collection', 'acceptance', 'search', 'observation')['hits']
             self.assertEqual(hits[0]['uri'], (source / 'record.txt').as_uri())
             self.assertTrue(hits[0]['revision'])
+            download = source / 'service-guide.txt'
+            download.write_bytes(b'Fictional switchboard extension for the portal pilot.\r\n')
+            portal_url = 'https://portal.example.test/document?id=guide'
+            imported = call('run', 'knowledge', '--', '--collection', 'portal-pilot',
+                            'import-browser-download', str(download), '--source-url', portal_url,
+                            '--captured-at', '2026-01-01T10:00:00+10:00')
+            capture = imported['capture']
+            hit, = call('run', 'knowledge', '--', '--collection', 'portal-pilot',
+                        'search', 'switchboard')['hits']
+            self.assertEqual(hit['uri'], portal_url)
+            self.assertEqual(hit['revision'], imported['revision'])
+            self.assertEqual(hit['browser_capture'], capture)
+            self.assertEqual((data / 'knowledge/portal-pilot' / capture['original_path']).read_bytes(),
+                             download.read_bytes())
             calendar = ROOT / 'modules/aegis-knowledge/examples/calendar-page.json'
             call('run', 'knowledge', '--', '--collection', 'acceptance', 'import-graph-page', str(calendar))
             proposals = call('run', 'knowledge', '--', '--collection', 'acceptance', 'propose')
