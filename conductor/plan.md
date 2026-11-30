@@ -150,22 +150,3 @@ No separate repositories, no security threshold changes, and no hosted merge or 
 - [ ] Complete native mining/conformance, abstention/reranking/model evaluation, bounded desktop and target-device acceptance; keep external providers deferred.
 
 See `docs/R11_RECONCILIATION.md`. The older R4 live acquisition milestone is superseded by the offline-only decision; live REST is not a supported route.
-
-## R12 — product delivery after receiving integration (30 November 2026)
-
-The R11 migration is received in [#114](https://github.com/edithatogo/aegisworkbench/pull/114), merge `487b3eda7d9202eec3db552230309f8c4a55daf1`, with the original histories retained. Observed main `e35a6ab4320c38996c7008c83b2f4c8babea39b0` includes #91, #112, #113, #114, #115 and #116. The older R1–R10 publication and sibling-repository milestones above are historical, superseded by receipt, not instructions to repeat the migration. The original candidate fields in `reconciliation-r11.json` are historical; its appended receiving disposition records current evidence and limits.
-
-Existing owners retain #119 (dependency-manager reconciliation), #121 (homepage/accessibility navigation), #122 (offline AI security), #123 (first-run acceptance) and #117 (residual supply-chain work). Do not duplicate their patches. No gate, provider, repository settings or publication changes are authorized by this plan.
-
-| Phase | Owner boundary and proposed increments | Acceptance gate (not yet complete) |
-| --- | --- | --- |
-| R12.1 Stabilize | Parent: reconcile historical status; existing owners complete #119, #121–123 and #117, native artefact acquisition and receiving checks | Exact-head independent review, required and applicable checks, receiving-main verification; verify actual alert records separately |
-| R12.2 Interface | Parent: shared action catalogue, explicit scope availability, then module navigation, input validation, accessible result/receipt views and CLI parity | CLI/HTTP parity for stable fields, scope refusal, stale revision and no execution route; real browser/keyboard tests; no WCAG claim |
-| R12.3 Knowledge | Knowledge: offline RFC 5545 import using maintained qualified libraries, DST/recurrence/exceptions; reviewed file proposals; source revision/lifecycle links | Frozen synthetic recurrence, duplicate import and withdrawal fixtures; no live account access or personal-file effects |
-| R12.4 Shared intelligence | Archive owns model adapters; parent composes selected search/graph and benchmarks; evaluate reranking, abstention, incremental derivatives and evidence-linked entity candidates | Independent held-out relevance and no-answer labels, provenance/withdrawal tests, resource limits, baseline comparison; no default model promotion without review |
-| R12.5 Process intelligence | Motion: discovery/variants/conformance through existing Rust4PM; Mailweft, Dapane resource-cost and Kairos simulation adapters | Known-answer XES/OCEL and native receipts; observed/assumed/simulated labels and prospective holdouts; no causal claim from description |
-| R12.6 Reviewed automation | Forge: improve review composition, simulation, preconditions, idempotency and destination-specific compensation contracts | Synthetic effect receipts, stale-input refusal, ambiguity holds, no replay or execution from console; actual external actions separately authorized |
-| R12.7 Continuous improvement | Owner modules: use existing maintenance, telemetry and regression guards; bounded proposals and derived-state repair | Frozen comparison and rollback receipts; no autonomous source modification, escalation, scheduler duplication or auto-merge |
-| R12.8 Distribution | Parent: source/portable packaging, canonical references, reproducible checksums, documentation and genuine synthetic demos | Qualified source/native builds, rights/privacy and independent accessibility evidence; release/Pages activation held for separate approval |
-
-Begin with the read-only action discovery increment after checking the active first-run owner. Reuse the existing loopback console, CLI dispatcher and four module boundaries; do not add a GUI framework, second search engine or automation engine. New implementation increments must carry their own regressions and acceptance receipts. Live Graph/Gmail/Google Calendar acquisition remains deferred under the offline-only decision. Do not infer managed-device acceptance from hosted Windows tests or complete security acceptance from one workflow. A successful review or scan is not a verified empty alert inventory.
