@@ -738,6 +738,8 @@ def main(argv=None):
         console.add_argument('--expect-links')
         if name == 'serve':
             console.add_argument('--port', type=int, default=0)
+            console.add_argument('--portal-search-url', help='Open this attended portal search in the browser')
+            console.add_argument('--portal-query-param', help='Portal query parameter for direct searches')
         else:
             console.add_argument('--request', required=True, help='A JSON object with an action and its fields')
     args = parser.parse_args(argv)
@@ -756,7 +758,11 @@ def main(argv=None):
                                        expected=args.expect_links,source='manual-cli')
             result=action(json.loads(args.request))
         else:
-            with ext.make_server(data,args.collection,archive_catalogues=args.archive_catalogue,session=args.session,queue=args.review,links=args.links,expected=args.expect_links,port=args.port) as httpd:
+            with ext.make_server(data,args.collection,archive_catalogues=args.archive_catalogue,
+                                 session=args.session,queue=args.review,links=args.links,
+                                 expected=args.expect_links,port=args.port,
+                                 portal_search_url=args.portal_search_url,
+                                 portal_query_param=args.portal_query_param) as httpd:
                 print('http://'+httpd.host+'/#'+httpd.token,flush=True)
                 try:httpd.serve_forever()
                 except KeyboardInterrupt:pass

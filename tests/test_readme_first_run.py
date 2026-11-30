@@ -1,13 +1,16 @@
 """Exercise the published first-run example against the real local HTTP/CLI boundary."""
 
+from datetime import datetime, timedelta
 import http.client
 import json
+import os
 from pathlib import Path
 import queue
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from urllib.parse import urlsplit
 
@@ -16,6 +19,34 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FirstRunAcceptance(unittest.TestCase):
+    def assert_graph_parity(self, actual, expected):
+        for result in (actual, expected):
+            self.assertIsInstance(result["observed_at"], str)
+            try:
+                stamp = datetime.fromisoformat(result["observed_at"])
+            except ValueError:
+                self.fail("Graph observation timestamp is not ISO 8601")
+            self.assertIsNotNone(stamp.tzinfo)
+            self.assertEqual(stamp.utcoffset(), timedelta(0))
+        self.assertEqual(
+            {key: value for key, value in actual.items() if key != "observed_at"},
+            {key: value for key, value in expected.items() if key != "observed_at"},
+        )
+
+    def test_graph_timestamp_oracle_retains_stable_evidence_checks(self):
+        actual = {"nodes": [{"id": "fictional", "revision": "r1"}],
+                  "links": [], "observed_at": "2026-11-29T13:37:47.783730+00:00"}
+        expected = {**actual, "observed_at": "2026-11-29T13:37:48.015489+00:00"}
+        with self.assertRaises(AssertionError):
+            self.assertEqual(actual, expected)
+        self.assert_graph_parity(actual, expected)
+        for changed in ({**expected, "nodes": []},
+                        {**expected, "observed_at": "2026-11-29T13:37:48"},
+                        {**expected, "observed_at": "not-a-date"},
+                        {**expected, "observed_at": "2026-11-29T13:37:48+01:00"}):
+            with self.subTest(changed=changed), self.assertRaises(AssertionError):
+                self.assert_graph_parity(actual, changed)
+
     def test_readme_calendar_demo_and_read_only_console_parity(self):
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory).resolve() / "demo-data"
@@ -38,9 +69,10 @@ class FirstRunAcceptance(unittest.TestCase):
             )
             # Use the actual documented server command and its allocated port.
             # The ephemeral token must never enter assertion output or test logs.
-            with subprocess.Popen(
+            started = time.monotonic()
+            with tempfile.TemporaryFile() as startup_errors, subprocess.Popen(
                 [*command, "serve", "--collection", "demo", "--session", "demo-work"],
-                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=startup_errors,
                 text=True,
             ) as process:
                 startup = queue.Queue(maxsize=1)
@@ -49,11 +81,20 @@ class FirstRunAcceptance(unittest.TestCase):
                     daemon=True,
                 )
                 worker.start()
+
+                def startup_diagnostic():
+                    # Only fixed metadata; never include the URL, stderr or fragment.
+                    return (f"platform={sys.platform} elapsed_s={time.monotonic() - started:.2f} "
+                            f"exit_code={process.poll()} "
+                            f"stderr_bytes={os.fstat(startup_errors.fileno()).st_size}")
+
                 try:
                     try:
                         line = startup.get(timeout=30)
                     except queue.Empty:
-                        self.fail("First-run server did not announce a loopback URL")
+                        self.fail("First-run server startup timeout; " + startup_diagnostic())
+                    if not line:
+                        self.fail("First-run server stdout closed before readiness; " + startup_diagnostic())
                     url = urlsplit(line.strip())
                     self.assertTrue(
                         url.scheme == "http" and url.hostname == "127.0.0.1"
@@ -89,7 +130,10 @@ class FirstRunAcceptance(unittest.TestCase):
                             "console", "--collection", "demo", "--session", "demo-work",
                             "--request", json.dumps({"action": action, **(fields or {})}),
                         )
-                        self.assertEqual(actual, expected)
+                        if action == "graph":
+                            self.assert_graph_parity(actual, expected)
+                        else:
+                            self.assertEqual(actual, expected)
                         return actual
 
                     status = parity("status")

@@ -56,7 +56,7 @@
     "models": "Archive-owned reviewed bundle, one GGUF process per selected batch",
     "graph": "scoped revision-bound evidence, extractive context, reviewed links and non-promoted URI candidates",
     "evaluation": "frozen-cohort classical baseline, per-case longitudinal guard, prospective intervention",
-    "interface": "static dashboard and scoped loopback console (manual recording, review-only queue)",
+    "interface": "static dashboard and scoped loopback console (attended portal search, manual recording, review-only queue)",
     "release": "deterministic source archive; hosted and native qualification held"
   }
 }

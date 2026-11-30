@@ -53,3 +53,11 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - [x] Defer live external provider acquisition; synthetic protocol helpers remain for regression only. No direct REST or provider credentials exposed.
 - [x] Equal-budget synthetic retrieval evaluation and 29 passing module tests. Retain explicit no-answer error and do not promote graph retrieval as generally superior.
 - [ ] Native model and RFC 5545 provider acceptance; representative independent relevance labels and target-device acceptance remain open.
+
+## Attended portal download — 30 November 2026
+
+- [x] Preserve one completed browser download with its stable source URL, supplied capture time and SHA-256 under the selected private collection. Link Knowledge search results to the original and receipt through the existing batch and FTS5 contracts.
+- [x] Verify exact bytes, UTC normalisation, repeat and conflict handling, corrupt retained-copy refusal, and recovery after a failed extraction. Retain larger originals with explicit filename-only search. The four focused tests failed before the command existed and passed after implementation.
+- [x] Pass 33 Knowledge and 15 Forge tests on the repo-local Python 3.15.2 interpreter. A concurrent fixture produced one saved capture, one committed tranche and one replay.
+- [x] Pass all 25 Workbench checks. On macOS, use the internal browser to search a fictional loopback portal, apply the Guide filter, select the expected edition and download the original. Verify the 88 saved bytes, SHA-256, capture time and source URL against the Knowledge search hit and receipt.
+- [ ] Select the portal and sample document. Capture the sign-in, search and filter controls and verify the attended download and Knowledge readback on the selected device.
