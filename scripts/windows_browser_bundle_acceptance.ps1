@@ -20,15 +20,30 @@ if ($Child) {
         }
         $env:TEMP = $env:TMP = Join-Path $scratch 'temp'
         $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-        Set-Location -LiteralPath $bundle
-        $checkJson = & "$env:SystemRoot\System32\cmd.exe" /d /c call CHECK_BROWSER_BUNDLE.cmd
-        if ($LASTEXITCODE -ne 0) { throw ($checkJson -join [Environment]::NewLine) }
-        $check = $checkJson | ConvertFrom-Json
+        $runtime = Join-Path $bundle 'runtime\python\python.exe'
+        $version = & $runtime -I -B -c 'import platform; print(platform.python_version())' 2>&1
+        if ($LASTEXITCODE -ne 0 -or $version -ne '3.15.2') {
+            throw "Bundled Python version probe exited $($LASTEXITCODE) with $version"
+        }
+        $checkOutput = Join-Path $scratch 'checker.json'
+        $checkError = Join-Path $scratch 'checker.stderr.log'
+        $checker = Join-Path $bundle 'CHECK_BROWSER_BUNDLE.cmd'
+        $launch = @{
+            FilePath = "$env:SystemRoot\System32\cmd.exe"
+            ArgumentList = '/d /s /c ""{0}""' -f $checker
+            WorkingDirectory = $bundle
+            RedirectStandardOutput = $checkOutput
+            RedirectStandardError = $checkError
+            Wait = $true
+            PassThru = $true
+        }
+        $checkProcess = Start-Process @launch
+        if ($checkProcess.ExitCode -ne 0) { throw "Bundle checker exited $($checkProcess.ExitCode)" }
+        $check = Get-Content -Raw -LiteralPath $checkOutput | ConvertFrom-Json
         if (-not $check.ok -or $check.manifest_sha256 -ne $ManifestHash -or $check.host.python -ne '3.15.2') {
             throw 'The relocated bundle checker did not match the prepared manifest and runtime'
         }
 
-        $runtime = Join-Path $bundle 'runtime\python\python.exe'
         $smokeJson = & $runtime -I -B (Join-Path $Stage 'windows_browser_bundle_smoke.py') $bundle $scratch
         if ($LASTEXITCODE -ne 0) { throw 'Browser and model runtime smoke test failed' }
         $smoke = $smokeJson | ConvertFrom-Json
@@ -46,7 +61,7 @@ if ($Child) {
             runner = 'github-hosted'
         } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $scratch 'receipt.json') -Encoding utf8
     } catch {
-        $_ | Out-String | Set-Content -LiteralPath (Join-Path $scratch 'failure.log') -Encoding utf8
+        $_.Exception.ToString() | Set-Content -LiteralPath (Join-Path $scratch 'failure.log') -Encoding utf8
         exit 1
     }
     exit 0
@@ -116,7 +131,7 @@ try {
     $process = Start-Process @parameters
     if (-not $process.WaitForExit(600000)) { throw 'Standard-user browser test timed out' }
     if ($process.ExitCode -ne 0) {
-        foreach ($name in ('failure.log', 'llama.log', 'playwright.log')) {
+        foreach ($name in ('failure.log', 'checker.stderr.log', 'checker.json', 'llama.log', 'playwright.log')) {
             $log = Join-Path $scratch $name
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 30 | Write-Host }
         }
