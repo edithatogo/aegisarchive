@@ -44,6 +44,7 @@ class BrowserBundleTests(unittest.TestCase):
             "playwright-core": "runtime/mcp/browsers.json",
             "profile": "browser-local.opencode.json",
             "model": "models/model.gguf",
+            "model-template": "models/smollm3-tools.jinja",
         })
         archives = {}
         for name, filename, kind, target in (
@@ -72,9 +73,11 @@ class BrowserBundleTests(unittest.TestCase):
         model = target / report["components"]["model"]
         model.write_bytes(b"GGUFchanged")
         (target / report["components"]["browser"]).unlink()
+        (target / report["components"]["model-template"]).unlink()
         issues = bundle.verify(target, inventory_hash)["issues"]
         self.assertIn({"path": report["components"]["model"], "reason": "file bytes differ"}, issues)
         self.assertIn({"path": report["components"]["browser"], "reason": "missing file"}, issues)
+        self.assertIn({"path": report["components"]["model-template"], "reason": "missing file"}, issues)
         self.assertFalse(bundle.verify(target, "0" * 64)["ok"])
 
     def test_hash_failure_cannot_create_or_replace_a_bundle(self):

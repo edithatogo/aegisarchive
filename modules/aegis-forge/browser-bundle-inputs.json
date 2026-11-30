@@ -120,6 +120,7 @@
     "playwright": "runtime/browser-tools/node_modules/playwright/package.json",
     "playwright-core": "runtime/browser-tools/node_modules/playwright-core/browsers.json",
     "model": "models/SmolLM3-Q4_K_M.gguf",
+    "model-template": "models/smollm3-tools.jinja",
     "profile": "browser-local.opencode.json"
   }
 }

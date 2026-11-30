@@ -56,6 +56,10 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def copy_source_text(source, destination):
+    destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+
+
 def inventory(root):
     entries = {}
     for directory, subdirectories, names in root.walk(follow_symlinks=False):
@@ -117,7 +121,7 @@ def verify(bundle, expected_manifest=None):
         result["manifest_sha256"] = checksum
         if expected_manifest is not None and checksum != expected_manifest:
             raise ValueError("manifest SHA-256 differs from the expected value")
-        if manifest["schema_version"] != 1 or manifest["platform"] != "windows-x64":
+        if manifest["schema_version"] not in (1, 2) or manifest["platform"] != "windows-x64":
             raise ValueError("unsupported bundle manifest")
         files = manifest["files"]
         components = manifest["components"]
@@ -129,8 +133,9 @@ def verify(bundle, expected_manifest=None):
             raise ValueError("invalid component path")
         if len({name.casefold() for name in files}) != len(files):
             raise ValueError("case-insensitive path collision in the manifest")
+        required = (*REQUIRED, "model-template") if manifest["schema_version"] == 2 else REQUIRED
         issues = [{"component": name, "reason": "missing component in manifest"}
-                  for name in REQUIRED if components.get(name) not in files]
+                  for name in required if components.get(name) not in files]
         actual = inventory(root)
         valid = set()
         for name, record in sorted(files.items()):
@@ -197,22 +202,25 @@ def prepare_bundle(downloads, destination, inputs=INPUTS):
             else:
                 raise ValueError(f"unsupported input format for {name}")
         for name in ("browser_bundle.py", "forge.py", "providers.json", "LICENSE"):
-            shutil.copyfile(SOURCE / name, destination / name)
-        shutil.copyfile(inputs, destination / INPUTS.name)
+            copy_source_text(SOURCE / name, destination / name)
+        copy_source_text(inputs, destination / INPUTS.name)
+        template = destination / relative(catalog["components"]["model-template"])
+        copy_source_text(SOURCE / "examples/smollm3-tools.jinja", template)
         profile = read_json(SOURCE / "examples/browser-local.opencode.json")
         command = profile["mcp"]["servers"]["playwright"]["command"]
         executable = relative(catalog["components"]["browser"]).name
         command[command.index("--executable-path") + 1] = f"/prepared/{executable}"
         command.extend(["--browser", catalog["browser_name"]])
         (destination / "browser-local.opencode.json").write_text(
-            json.dumps(profile, indent=2) + "\n", encoding="utf-8")
-        shutil.copyfile(SOURCE / "examples/portable-browser-check.txt", destination / "README.txt")
+            json.dumps(profile, indent=2) + "\n", encoding="utf-8", newline="\n")
+        copy_source_text(SOURCE / "examples/portable-browser-check.txt", destination / "README.txt")
         (destination / "CHECK_BROWSER_BUNDLE.cmd").write_text(CHECK_CMD, encoding="ascii", newline="\r\n")
         files = {name: file_record(path) for name, path in sorted(inventory(destination).items())}
-        manifest = {"schema_version": 1, "platform": "windows-x64",
+        manifest = {"schema_version": 2, "platform": "windows-x64",
                     "browser_name": catalog["browser_name"],
                     "components": catalog["components"], "files": files}
-        (destination / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        (destination / MANIFEST).write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
         report = verify(destination)
         if not report["ok"]:
             raise ValueError(f"bundle verification failed: {report['issues']}")

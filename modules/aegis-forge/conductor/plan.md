@@ -90,3 +90,9 @@ communication is authorized by completion of the synthetic gate.
 - [ ] Run the copied bundle on a managed Windows x64 standard-user device.
   Verify the checker, the explicit FOSS browser executable and the real GGUF
   runtime independently of the portal workflow.
+
+## Windows browser runtime qualification
+
+- [x] Load the exact bundled SmolLM3 GGUF on macOS with the matching llama.cpp build. The embedded template omitted browser tool definitions. The model author's template rendered them, and adding tool-call history let llama.cpp parse the structured call and return the expected title from a fictional tool response.
+- [x] Include the adapted Apache-2.0 template in the portable manifest and document the model launch options.
+- [ ] Run the browser bundle job in GitHub Actions and retain the receipt for the relocated bundle, Windows standard-user token and model-driven Firefox navigation.
