@@ -14,6 +14,20 @@ const {chromium}=createRequire(path.join(archive,'package.json'))('playwright');
 const configured=process.env.AEGIS_TEST_PYTHON;
 const python=configured?(path.isAbsolute(configured)?configured:path.resolve(archive,configured)):(process.platform==='win32'?'python':'python3');
 let stage='fixture startup';
+// Never print error messages, stacks, URLs, headers or browser page contents.
+// The diagnostic is restricted to fixed categories and numeric response counts.
+const observed={navigation_status:null,script_status:null,api_responses:0,api_non_success:0,failed_requests:0,blocked_requests:0,page_errors:0};
+function failureCategory(error){
+    const message=String(error?.message||'');
+    for(const code of ['ERR_BLOCKED_BY_ADMINISTRATOR','ERR_BLOCKED_BY_CLIENT','ERR_CONNECTION_REFUSED','ERR_CONNECTION_RESET','ERR_ABORTED','ERR_TIMED_OUT','ERR_EMPTY_RESPONSE','ERR_INVALID_URL']){
+        if(message.includes('net::'+code)||message===code)return code;
+    }
+    if(error?.name==='AssertionError')return 'assertion';
+    if(error?.name==='TimeoutError')return 'timeout';
+    if(error?.name==='TypeError')return 'type_error';
+    if(error?.name==='SyntaxError')return 'syntax_error';
+    return 'other_error';
+}
 
 async function main(){
     const folder=await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()),'aegis-console-'));
@@ -43,22 +57,39 @@ async function main(){
         const context=await browser.newContext({viewport:{width:1024,height:760},serviceWorkers:'block'});
         let blocked=0,errors=0;
         await context.route('**/*',route=>{
-            if(new URL(route.request().url()).origin!==origin){blocked++;return route.abort();}
+            if(new URL(route.request().url()).origin!==origin){blocked++;observed.blocked_requests++;return route.abort();}
             return route.continue();
         });
         const page=await context.newPage();
-        page.on('pageerror',()=>{errors++;});
+        page.on('pageerror',()=>{errors++;observed.page_errors++;});
+        page.on('requestfailed',()=>{observed.failed_requests++;});
+        page.on('response',response=>{
+            const url=new URL(response.url());
+            if(url.origin!==origin)return;
+            if(url.pathname==='/')observed.navigation_status=response.status();
+            else if(url.pathname==='/app.js')observed.script_status=response.status();
+            else if(url.pathname==='/api'){
+                observed.api_responses++;
+                if(response.status()<200||response.status()>=300)observed.api_non_success++;
+            }
+        });
         page.setDefaultTimeout(30000);
         const button=name=>page.getByRole('button',{name,exact:true});
         const heading=name=>page.getByRole('heading',{name,exact:true});
         const result=page.locator('#result');
         const done=()=>page.waitForFunction("document.querySelector('#result').getAttribute('aria-busy')==='false'");
         async function click(name){await button(name).click();await done();}
-        stage='overview and scope';
+        stage='overview navigation';
         await page.goto(address.href);
+        stage='overview selected-scope readiness';
         await page.waitForFunction("document.querySelector('#status').textContent.includes('Selected collections: demo') && !document.querySelector('[data-action=search]').disabled");
+        stage='overview fragment removal';
         assert.equal(new URL(page.url()).hash,'');
-        await page.locator('#query').fill('water');await click('Grounded context');
+        stage='grounded context input';
+        await page.locator('#query').fill('water');
+        stage='grounded context submission';
+        await click('Grounded context');
+        stage='grounded context result';
         await heading('Water report').waitFor();
         stage='Archive search and keyboard navigation';
         await button('Archive').focus();await page.keyboard.press('Enter');
@@ -123,4 +154,4 @@ async function main(){
         }
     }
 }
-main().catch(()=>{console.error('Workbench browser acceptance failed at '+stage);process.exitCode=1;});
+main().catch(error=>{console.error(JSON.stringify({status:'failed',stage,category:failureCategory(error),...observed}));process.exitCode=1;});
