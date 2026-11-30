@@ -60,3 +60,16 @@ communication is authorized by completion of the synthetic gate.
 - [ ] Qualify pinned provider artifacts, native Windows policy and accessibility,
   actual Codex and offline local inference, target toolchains, and external-effect
   compensation. The local Python browser smoke does not close these gates.
+
+## Local browser profile
+
+- [x] Provide a local-first OpenCode profile for the prepared Chromium and
+  llama.cpp runtimes. Forge can pass the terminal through to the reviewed
+  command with the same plan validation and execution receipt.
+- [x] Run 12 Forge tests with repo-local Python 3.15.2. OpenCode 2.4.2 also
+  completed a fictional Playwright action via a loopback inference fixture,
+  refused an alternate provider in the local profile, and reached a provider
+  explicitly selected in a separate fictional profile.
+- [ ] Qualify the GGUF, live browser and intranet session on the standard-user
+  target. Test provider selection independently of model quality and verify
+  the native browser's visible result before accepting the workflow.
