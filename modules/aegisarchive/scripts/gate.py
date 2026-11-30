@@ -52,7 +52,9 @@ def check_leak():
                 continue
             if b"\0" in raw:
                 continue
-            for lineno, line in enumerate(raw.decode("utf-8", "replace").splitlines(), 1):
+            lineno = 0
+            for line in raw.decode("utf-8", "replace").splitlines():
+                lineno += 1
                 if pattern.search(line):
                     hits.append("%s:%d" % (os.path.relpath(path, ROOT), lineno))
     if hits:

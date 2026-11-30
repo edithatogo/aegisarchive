@@ -130,7 +130,7 @@ def verify_warc(warc_path, cdx_path=None, _spans_out=None):
     try:
         content = read_container(warc_path)
     except (OSError, EOFError, ValueError) as exc:
-        print(f"  [Warning] Cannot read container: {exc}")
+        print(f"  [Warning] Cannot read container ({type(exc).__name__})")
         return False
     if not content:
         print('  [Warning] Empty container')
@@ -148,8 +148,8 @@ def verify_warc(warc_path, cdx_path=None, _spans_out=None):
 
         try:
             headers, body_len = parse_warc_header(content[pos:header_end])
-        except ValueError as exc:
-            print(f"  [Warning] {exc} at offset {pos}; stopping scan.")
+        except ValueError:
+            print(f"  [Warning] Malformed WARC header at record {total_records + 1}; stopping scan.")
             corrupt_count += 1
             break
 
@@ -169,7 +169,7 @@ def verify_warc(warc_path, cdx_path=None, _spans_out=None):
         rec_body_start = header_end + 4
         rec_body_end = rec_body_start + body_len
         if rec_body_end > content_len or content[rec_body_end:rec_body_end+4] != RECORD_SEPARATOR:
-            print(f"  [Warning] Truncated record or missing terminator at offset {pos}")
+            print(f"  [Warning] Truncated record or missing terminator at record {total_records}")
             corrupt_count += 1
             break
         rec_body = content[rec_body_start:rec_body_end]
@@ -186,7 +186,7 @@ def verify_warc(warc_path, cdx_path=None, _spans_out=None):
                     actual_payload = rec_body[http_sep+4:]
                     actual_hex = hashlib.sha256(actual_payload).hexdigest()
                     if actual_hex != expected_hex:
-                        print(f"  [Warning] Digest mismatch for {target_uri}: expected {expected_hex[:12]}..., got {actual_hex[:12]}...")
+                        print(f"  [Warning] Payload digest mismatch at record {total_records}")
                         corrupt_count += 1
 
         pos = rec_body_end
