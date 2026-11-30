@@ -131,9 +131,35 @@ async function main(){
         assert.match(await result.innerText(),/not confirmed availability/);
         stage='Graph and Motion';
         await click('Graph explorer');await click('Load current graph');
-        await button('document · Water report').waitFor();
-        await click('document · Water report');
+        const graphNode=button('document · Water report');
+        await graphNode.waitFor();
+        stage='graph keyboard detail focus';
+        await graphNode.focus();await page.keyboard.press('Enter');await done();
+        const graphDetail=heading('Water report');
+        await graphDetail.waitFor();
         await page.getByRole('table',{name:'Evidence-linked relationships'}).waitFor();
+        assert.equal(await graphDetail.evaluate(node=>node===document.activeElement),true);
+        stage='graph keyboard detail controls';
+        await page.keyboard.press('Tab');
+        const graphJson=result.locator('summary');
+        assert.equal(await graphJson.innerText(),'Inspect response JSON');
+        assert.equal(await graphJson.evaluate(node=>node===document.activeElement),true);
+        await page.keyboard.press('Enter');
+        assert.equal(await result.locator('details').evaluate(node=>node.open),true);
+        await page.keyboard.press('Enter');
+        assert.equal(await result.locator('details').evaluate(node=>node.open),false);
+        await page.keyboard.press('Tab');
+        assert.equal(await button('Back to graph results').evaluate(node=>node===document.activeElement),true);
+        stage='graph keyboard return focus';
+        await page.keyboard.press('Enter');await done();
+        assert.equal(await graphNode.evaluate(node=>node===document.activeElement),true);
+        stage='graph filter keyboard focus';
+        const graphFilter=page.locator('#graphfilter');
+        await graphFilter.focus();await page.keyboard.type('water');
+        assert.equal(await graphFilter.inputValue(),'water');
+        assert.equal(await graphFilter.evaluate(node=>node===document.activeElement),true);
+        await graphNode.waitFor();
+        stage='Graph and Motion';
         await click('Task recording');
         assert.equal(await button('Record explicit event').isDisabled(),true);
         await click('Load session');await result.getByText('Revision: none',{exact:true}).waitFor();
@@ -179,7 +205,7 @@ async function main(){
         console.log(JSON.stringify({status:'passed',platform:process.platform,arch:process.arch,browser:browser.version(),
             sandbox_requested:true,loopback_only:true,synthetic_fixture:true,
             workflows:['overview','archive','knowledge','calendar','graph','motion','forge','catalogue','portal'],
-            keyboard_navigation:true,external_portal_navigation_blocked:true}));
+            keyboard_navigation:true,graph_keyboard_navigation:true,external_portal_navigation_blocked:true}));
         await context.close();
     }catch(error){
         if(page&&!page.isClosed()){

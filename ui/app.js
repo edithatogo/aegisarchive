@@ -100,7 +100,7 @@ function evidence(v){
     if(v.ranking)output('p',v.ranking);
     raw(v);
 }
-function renderGraph(){
+function renderGraph(focusId=null){
     if(!graph||busy&&view!=='graph')return;
     $('result').replaceChildren();
     const q=$('graphfilter').value.toLowerCase();
@@ -109,13 +109,17 @@ function renderGraph(){
     for(const node of matches.slice(0,100)){
         const b=element('button',node.type+' · '+node.title),a=document.createElement('article');
         b.type='button';b.onclick=()=>{
-            $('result').replaceChildren();output('h3',node.title);output('p',node.uri+' · revision '+node.revision);
+            $('result').replaceChildren();
+            const title=element('h3',node.title);title.tabIndex=-1;$('result').append(title);
+            output('p',node.uri+' · revision '+node.revision);
             const relationships=graph.links.filter(e=>[e.source,e.target,e.evidence].includes(node.id));
             table('Evidence-linked relationships',['Relation','Source','Target','Evidence'],relationships.map(e=>[e.relation,e.source,e.target,e.evidence]));
             raw({node,relationships});
-            const back=element('button','Back to graph results');back.onclick=renderGraph;$('result').append(back);
+            const back=element('button','Back to graph results');back.onclick=()=>renderGraph(node.id);$('result').append(back);
+            title.focus();
         };
         a.append(b,element('small',node.scope+' · revision '+node.revision));$('result').append(a);
+        if(node.id===focusId)b.focus();
     }
     output('p','Showing '+Math.min(matches.length,100)+' of '+matches.length+' matching nodes.');
 }
