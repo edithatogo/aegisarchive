@@ -105,6 +105,29 @@ selection to that provider and permits a small set of Playwright actions.
 Confirm navigation and actions in the terminal. Sign in directly in the
 visible browser when the portal requires it. [Model card](https://huggingface.co/HuggingFaceTB/SmolLM3-3B) · [GGUF edition](https://huggingface.co/ggml-org/SmolLM3-3B-GGUF) · [OpenCode policies](https://opencode.ai/docs/policies/)
 
+For Windows x64, Forge can assemble a copyable folder containing Playwright's
+Firefox build, OpenCode, CPU-only llama.cpp, Node, Playwright MCP, the GGUF and
+Python 3.15.2. Stage the filenames in the [input catalogue](browser-bundle-inputs.json)
+on the connected preparation computer. The assembler verifies the inputs,
+keeps the licences, writes a full file inventory and selects Firefox in the
+bundled example profile.
+
+```sh
+python -B browser_bundle.py prepare --downloads /private/downloads --destination /private/aegis-browser-win-x64
+python -I -B browser_bundle.py verify --bundle /private/aegis-browser-win-x64 --expected-manifest-sha256 MANIFEST_SHA256
+```
+
+Run these commands from the Forge source directory using the repo-local Python.
+Record the manifest SHA-256 from the prepare receipt. Copy the whole folder to
+a user-writable location. On Windows run `CHECK_BROWSER_BUNDLE.cmd` from a
+terminal to check the copied files and see the relative component paths. The
+included Python runs the check without installation. A file check does not
+start the browser or model. Target-device execution, sandbox and portal
+sign-in have their own acceptance tests.
+
+For other platforms or individually prepared tools, use the same profile with
+the appropriate native binaries.
+
 1. Prepare and verify the native OpenCode, llama.cpp and Node executables, the
    Playwright MCP package with its dependencies and matching Chromium build,
    and the selected GGUF on a connected staging machine. Extract them to

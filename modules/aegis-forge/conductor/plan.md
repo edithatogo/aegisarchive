@@ -73,3 +73,20 @@ communication is authorized by completion of the synthetic gate.
 - [ ] Qualify the GGUF, live browser and intranet session on the standard-user
   target. Test provider selection independently of model quality and verify
   the native browser's visible result before accepting the workflow.
+
+## Portable browser bundle
+
+- [x] Add an offline Windows x64 assembler with pinned inputs, licence
+  retention, an embedded Python checker, and a file inventory for relocation.
+- [x] Run the 15 Forge tests on repo-local Python 3.15.2. Fixture verification
+  detects missing and altered components after relocation, rejects linked npm
+  entries and preserves an existing bundle when a second build is requested.
+  The staged Playwright MCP code also reports the explicit browser executable
+  and sandbox options from its pinned JavaScript dependencies.
+- [x] Assemble the actual Windows x64 bundle and check all 2,288 files on
+  macOS arm64 using Python 3.15.2. The package selects Firefox revision 1578
+  from the same Playwright registry as the packaged driver. Its source archive
+  hash was recorded from the pinned publisher CDN response.
+- [ ] Run the copied bundle on a managed Windows x64 standard-user device.
+  Verify the checker, the explicit FOSS browser executable and the real GGUF
+  runtime independently of the portal workflow.

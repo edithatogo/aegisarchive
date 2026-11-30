@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "platform": "windows-x64",
+  "browser_name": "firefox",
+  "artifacts": {
+    "firefox": {
+      "filename": "playwright-firefox-1578-win64.zip",
+      "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1578/firefox-win64.zip",
+      "source": "https://github.com/microsoft/playwright/blob/8124fc39233c4c349b9dbebd4abc4103738eae81/packages/playwright-core/browsers.json",
+      "build_source": "https://github.com/microsoft/playwright/tree/8124fc39233c4c349b9dbebd4abc4103738eae81/browser_patches/firefox",
+      "sha256_source": "recorded from the pinned Playwright CDN response",
+      "sha256": "43e32f98462d92f61985e047f4311b00b375446649d62961538e35ce8d0bbb97",
+      "format": "zip",
+      "destination": "runtime/firefox"
+    },
+    "llama.cpp": {
+      "filename": "llama-b12774-bin-win-cpu-x64.zip",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama-b12774-bin-win-cpu-x64.zip",
+      "source": "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12774",
+      "sha256": "44b70b20f3374eec3d16a002beceefef33cc3565678caeb3eea5f6cacba61836",
+      "format": "zip",
+      "destination": "runtime/llama"
+    },
+    "node": {
+      "filename": "node-v26.13.1-win-x64.zip",
+      "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip",
+      "source": "https://nodejs.org/dist/v26.13.1/SHASUMS256.txt",
+      "sha256": "e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7",
+      "format": "zip",
+      "destination": "runtime/node"
+    },
+    "opencode": {
+      "filename": "opencode-windows-x64.zip",
+      "url": "https://opencode.ai/files/bin/2.4.2/opencode-windows-x64.zip",
+      "source": "https://api.github.com/repos/anomalyco/opencode/releases/tags/v2.4.2",
+      "sha256": "a8ab3034ca5b3ec8476e9ee73b1dc334b6d8e93edaaf224b3d2a5205e2cbfb99",
+      "format": "zip",
+      "destination": "runtime/opencode"
+    },
+    "python": {
+      "filename": "python-3.15.2-embed-amd64.zip",
+      "url": "https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip",
+      "source": "https://www.python.org/downloads/release/python-3152/",
+      "sha256": "d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62",
+      "format": "zip",
+      "destination": "runtime/python"
+    },
+    "playwright-mcp": {
+      "filename": "mcp-0.0.86.tgz",
+      "url": "https://registry.npmjs.org/@playwright/mcp/-/mcp-0.0.86.tgz",
+      "source": "https://registry.npmjs.org/@playwright%2fmcp/0.0.86",
+      "publisher_integrity": "sha512-4SL9OSINmik3+EObCYJIxH8BkhcqqGU6CM8XIgztW015iBVR9WR6Q0xF180Ery+xuEVyyK5r6nC2bOg3zjgCoA==",
+      "sha256": "a72b824664ebf803f3ae57ad9500a50ede12af44203482e74bcc64f9149d6ea1",
+      "format": "npm",
+      "destination": "runtime/browser-tools/node_modules/@playwright/mcp"
+    },
+    "playwright": {
+      "filename": "playwright-1.66.0-alpha-2026-11-18.tgz",
+      "url": "https://registry.npmjs.org/playwright/-/playwright-1.66.0-alpha-2026-11-18.tgz",
+      "source": "https://registry.npmjs.org/playwright/1.66.0-alpha-2026-11-18",
+      "publisher_integrity": "sha512-otQ+PFujQwUSpcLjoZ1zocwpEEF/5WhsBKaOuZeRhJ3ifjyRJJskKeosaw55WYdJzwlmfugK7OMX/tey1ExhWQ==",
+      "sha256": "af8c477fc3d525d9940f501ae7ad74af9850066bcac3e11b812a3b24ccbc1f6c",
+      "format": "npm",
+      "destination": "runtime/browser-tools/node_modules/playwright"
+    },
+    "playwright-core": {
+      "filename": "playwright-core-1.66.0-alpha-2026-11-18.tgz",
+      "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0-alpha-2026-11-18.tgz",
+      "source": "https://registry.npmjs.org/playwright-core/1.66.0-alpha-2026-11-18",
+      "publisher_integrity": "sha512-VQ60tKPjqhf/3tHJGKuQ8Qn6e28Ziorhpmh4DGBZThgQp5geZeyKmuoJF2o/OwQBs5K7LNkhxNbOclBoAicqPg==",
+      "sha256": "b2225299c14479f069a523adf141ea2bb890dc974c28fbce13d35134d61a86c0",
+      "format": "npm",
+      "destination": "runtime/browser-tools/node_modules/playwright-core"
+    },
+    "model": {
+      "filename": "SmolLM3-Q4_K_M.gguf",
+      "url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/4965cb60b150737b68a0408c36aeefb65078f894/SmolLM3-Q4_K_M.gguf",
+      "source": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/blob/4965cb60b150737b68a0408c36aeefb65078f894/SmolLM3-Q4_K_M.gguf",
+      "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+      "format": "file",
+      "destination": "models/SmolLM3-Q4_K_M.gguf"
+    },
+    "opencode-license": {
+      "filename": "OpenCode-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/anomalyco/opencode/v2.4.2/LICENSE",
+      "sha256": "625f0f619133f89bbbb2abe37369613dfa1885eba1e50d02170deb62bb42cb6b",
+      "format": "file",
+      "destination": "notices/OpenCode-LICENSE.txt"
+    },
+    "llama-license": {
+      "filename": "llama.cpp-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b12774/LICENSE",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+      "format": "file",
+      "destination": "notices/llama.cpp-LICENSE.txt"
+    },
+    "firefox-license": {
+      "filename": "Firefox-MPL-2.0.txt",
+      "url": "https://www.mozilla.org/MPL/2.0/index.txt",
+      "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "format": "file",
+      "destination": "notices/Firefox-MPL-2.0.txt"
+    },
+    "model-license": {
+      "filename": "SmolLM3-APACHE-2.0.txt",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "source": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "format": "file",
+      "destination": "notices/SmolLM3-APACHE-2.0.txt"
+    }
+  },
+  "components": {
+    "browser": "runtime/firefox/firefox/firefox.exe",
+    "llama-server": "runtime/llama/llama-server.exe",
+    "node": "runtime/node/node-v26.13.1-win-x64/node.exe",
+    "opencode": "runtime/opencode/opencode.exe",
+    "python": "runtime/python/python.exe",
+    "playwright-mcp": "runtime/browser-tools/node_modules/@playwright/mcp/cli.js",
+    "playwright": "runtime/browser-tools/node_modules/playwright/package.json",
+    "playwright-core": "runtime/browser-tools/node_modules/playwright-core/browsers.json",
+    "model": "models/SmolLM3-Q4_K_M.gguf",
+    "profile": "browser-local.opencode.json"
+  }
+}
