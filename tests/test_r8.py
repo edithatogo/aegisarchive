@@ -78,6 +78,7 @@ class R8(unittest.TestCase):
         self.assertEqual(request('status',{},token='wrong')[0],403)
         self.assertEqual(request('status',{},origin='http://evil.invalid')[0],403)
         self.assertEqual(request('status',{},host_header='evil.invalid')[0],403)
+        self.assertNotIn('portal_search', request('status', {})[1])
         self.assertEqual(request('execute',{})[0],400)
         self.assertEqual(request('search',{'query':'secret','collections':['unselected']})[0],400)
         status,head=request('session',{});self.assertEqual(status,200);self.assertEqual(head['revision'],'none')
@@ -105,6 +106,59 @@ class R8(unittest.TestCase):
         status, complete = request('record', {**event, 'kind':'task_complete', 'expected':second['revision']})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(terminal('session').stdout)['revision'], complete['revision'])
+
+    def test_live_portal_search_exposes_only_the_selected_destination(self):
+        import http.client
+        import threading
+
+        url = 'https://portal.example.test/search?type=guide'
+        server = r8.make_server(self.data, [], portal_search_url=url, portal_query_param='q')
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        connection = http.client.HTTPConnection(server.host, timeout=5)
+        self.addCleanup(connection.close)
+        headers = {'Content-Type': 'application/json', 'Origin': 'http://' + server.host,
+                   'Authorization': 'Bearer ' + server.token}
+
+        def request(body, credentials=headers):
+            connection.request('POST', '/api', json.dumps(body), headers=credentials)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read())
+
+        status, configuration = request({'action': 'status'})
+        self.assertEqual(status, 200)
+        self.assertEqual(configuration['portal_search'], {'url': url, 'query_param': 'q'})
+        self.assertFalse(configuration['execution_enabled'])
+        status, refused = request({'action': 'status'}, {**headers, 'Authorization': 'Bearer wrong'})
+        self.assertEqual(status, 403)
+        self.assertNotIn(url, json.dumps(refused))
+        self.assertEqual(request({'action': 'status', 'portal_search': 'https://other.example.test'})[0], 400)
+        self.assertEqual(request({'action': 'portal_search', 'query': 'guide'})[0], 400)
+
+        connection.request('GET', '/')
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.getheader('Referrer-Policy'), 'no-referrer')
+        self.assertIn("form-action 'none'", response.getheader('Content-Security-Policy'))
+        self.assertNotIn(url.encode(), response.read())
+
+    def test_live_portal_search_checks_startup_options(self):
+        url = 'https://portal.example.test/search'
+        userinfo = ":".join(("fixture-user", "fixture-pass"))
+        credential_url = f"https://{userinfo}@portal.example.test/search"
+        options = (
+            (None, 'q', 'portal_search_url_required'),
+            (url, '', 'invalid_portal_query_param'),
+            ('javascript:alert(1)', None, 'invalid_browser_source_url'),
+            (credential_url, None, 'invalid_browser_source_url'),
+            (url + '?sig=example', None, 'invalid_browser_source_url'),
+        )
+        for destination, parameter, error in options:
+            with self.subTest(destination=destination, parameter=parameter):
+                with self.assertRaisesRegex(ValueError, error):
+                    r8.make_server(self.data, [], portal_search_url=destination, portal_query_param=parameter)
 
     def test_native_oracles_reject_changed_output(self):
         spec=importlib.util.spec_from_file_location('native',ROOT/'scripts/qualify_providers.py')

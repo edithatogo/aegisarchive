@@ -147,9 +147,12 @@ def main(argv=None):
             findings.append(f"`{t['id']}`: missing or empty evidence.jsonl")
 
     known = {t['id'] for t in tracks}
+    unknown_rows = 0
     for tid in backlog_track_ids():
         if tid not in known and tid != 'new':
-            findings.append(f"backlog row references unknown track `{tid}`")
+            unknown_rows += 1
+    if unknown_rows:
+        findings.append(f"{unknown_rows} backlog row(s) reference unknown tracks")
 
     print("\n## Findings\n")
     if findings:

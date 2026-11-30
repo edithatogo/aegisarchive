@@ -8,6 +8,7 @@
   ],
   "implemented": [
     "bounded_read_only_file_inventory",
+    "attended_browser_download_import_with_original_and_provenance",
     "eml_import",
     "exported_graph_delta_page_import",
     "transactional_tranches",
@@ -57,6 +58,7 @@
     "vector_records_per_collection": 2000
   },
   "native_acceptance": {
+    "live_portal": "not_run",
     "windows_no_admin": "not_run",
     "macos": "not_run",
     "linux_standard_library": "synthetic_acceptance"

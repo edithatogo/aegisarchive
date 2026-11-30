@@ -1,8 +1,8 @@
 # Aegis Forge
 
 A small standard-library launcher for an existing coding agent and explicitly
-reviewed commands. Python 3.11 or newer is required. No provider is installed or
-started by importing the module or checking capabilities.
+reviewed commands. Use the repository-local Python 3.15 interpreter at the
+qualified patch release. Capability checks inspect the installed environment.
 
 ## Usage
 
@@ -72,6 +72,144 @@ workflows. Forge does not implement their automation engines or claim that a
 package discovery check proves runtime operation. Selectors, browser binaries,
 UIA permissions and side effects need acceptance on the target machine.
 
+### Browser and model selection for intranet search
+
+#### Attended portal pilot
+
+Choose one portal, search phrase, filter set and expected document. Use its
+normal sign-in in the approved visible browser. Apply the agreed filters and
+verify the result's title and edition before choosing the portal's original
+download. Save the completed file in a private folder that the operator can
+write to. Record the selected document's stable permalink and the time the
+download completed.
+
+Run the [Knowledge download intake](../aegis-knowledge/README.md#import-one-attended-portal-download).
+Verify its receipt against the saved original and find the document again in
+the selected collection. The attended pilot can use manual browser actions
+and local intake without model inference. Capture the verified control labels
+and result identity in the private workflow before preparing a repeatable
+browser script.
+
+#### Repeatable browser workflow
+
+For repeatable searches, use `script-plan` with a Playwright script that opens
+the authorised portal, uses its search controls, and selects the expected
+results. Keep site selectors and inputs in the reviewed script or a private
+file declared with `--input`. Choose the browser in the script's launch options.
+
+| Browser | JavaScript options for `chromium.launch(...)` |
+| --- | --- |
+| Playwright Chromium | `{ headless: false }` |
+| Installed Google Chrome | `{ channel: 'chrome', headless: false }` |
+| Installed Microsoft Edge | `{ channel: 'msedge', headless: false }` |
+
+Playwright uses the installed executable for either branded channel and opens
+a fresh context. In visible mode, the operator can sign in where the portal and
+device policy permit it. For work that requires the operator's existing tab,
+the Playwright MCP browser extension offers an attended connection where the
+organisation allows it. [Playwright browser channels](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge) · [Playwright MCP browser connections](https://playwright.dev/mcp/configuration/browser-extension)
+
+A reviewed Playwright script uses selectors and needs no model. For ad hoc
+browser work, the local profile below uses OpenCode, Playwright MCP, Chromium
+and llama.cpp. The browser exposes accessibility snapshots and actions to the
+model. Archive's retrieval models search saved material.
+
+#### Run a local model as a standard user
+
+The [OpenCode 2 starter profile](examples/browser-local.opencode.json) selects
+SmolLM3-3B, which has Apache-2.0 weights, public training details and tool
+calling. Inference goes to llama.cpp on loopback. The profile limits model
+selection to that provider and permits a small set of Playwright actions.
+Confirm navigation and actions in the terminal. Sign in directly in the
+visible browser when the portal requires it. [Model card](https://huggingface.co/HuggingFaceTB/SmolLM3-3B) · [GGUF edition](https://huggingface.co/ggml-org/SmolLM3-3B-GGUF) · [OpenCode policies](https://opencode.ai/docs/policies/)
+
+For Windows x64, Forge can assemble a copyable folder containing Playwright's
+Firefox build, OpenCode, CPU-only llama.cpp, Node, Playwright MCP, the GGUF and
+Python 3.15.2. It includes a [SmolLM3 tool template](examples/smollm3-tools.jinja)
+adapted from the model author's Apache-2.0 template. Stage the filenames in the [input catalogue](browser-bundle-inputs.json)
+on the connected preparation computer. The assembler verifies the inputs,
+keeps the licences, writes a full file inventory and selects Firefox in the
+bundled example profile.
+
+```sh
+python -B browser_bundle.py prepare --downloads /private/downloads --destination /private/aegis-browser-win-x64
+python -I -B browser_bundle.py verify --bundle /private/aegis-browser-win-x64 --expected-manifest-sha256 MANIFEST_SHA256
+```
+
+Run these commands from the Forge source directory using the repo-local Python.
+Record the manifest SHA-256 from the prepare receipt. Copy the whole folder to
+a user-writable location. On Windows run `CHECK_BROWSER_BUNDLE.cmd` from a
+terminal to check the copied files and see the relative component paths. The
+included Python runs the check without installation. A file check does not
+start the browser or model. Target-device execution, sandbox and portal
+sign-in have their own acceptance tests.
+
+The manual **Windows portable no-admin acceptance** workflow accepts
+`browser_bundle=true` on a branch containing the browser bundle test. It
+rebuilds from the pinned inputs, relocates the folder and runs the bundled
+Python checker and a model-driven Firefox tool call as a disposable Windows
+standard user. The receipt identifies the source revision and bundle manifest.
+
+For other platforms or individually prepared tools, use the same profile with
+the appropriate native binaries.
+
+1. Prepare and verify the native OpenCode, llama.cpp and Node executables, the
+   Playwright MCP package with its dependencies and matching Chromium build,
+   and the selected GGUF on a connected staging machine. Extract them to
+   user-writable folders. On Windows use the portable archives and their native
+   `.exe` files. This route uses ordinary user permissions. Managed-device
+   execution, browser sandbox and portal access still need a target-machine
+   check. [OpenCode releases](https://github.com/anomalyco/opencode/releases/tag/v2.4.2) · [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) · [Node distributions](https://nodejs.org/en/download/)
+2. Copy the starter profile to `opencode.json` in a private workspace outside
+   application source. Replace the prepared executable and package paths and
+   the example portal origin. Use the prepared Chromium executable in the
+   starter profile. To use installed Chrome or Edge, replace the executable-path
+   option and its value with `--browser chrome` or `--browser msedge`. Add
+   exact sign-in origins only as required by the selected portal. Device policy
+   controls access. [Playwright MCP options](https://playwright.dev/mcp/configuration/options)
+3. Start the approved model from its local file. For SmolLM3, use the supplied
+   tool template to render browser definitions and tool-call history. Use the packaged OpenCode
+   executable in standalone mode, then review the exact browser plan before
+   executing it. Use the repository-local interpreter for `python`.
+
+```sh
+/prepared/llama-server --offline --host 127.0.0.1 --port 9931 --jinja --no-webui \
+  --model /prepared/SmolLM3-Q4_K_M.gguf --chat-template-file /prepared/smollm3-tools.jinja \
+  --reasoning off --alias smollm3-3b --ctx-size 8192
+```
+
+```sh
+python -I -B forge.py plan --workspace /private/browser-workspace --input opencode.json \
+  --timeout 900 --output /private/browser-plan.json -- \
+  /prepared/opencode --standalone --model llama-cpp/smollm3-3b
+python -I -B forge.py --data-root /private/aegis-data run /private/browser-plan.json
+python -I -B forge.py --data-root /private/aegis-data run /private/browser-plan.json \
+  --execute --interactive --expect-plan REVIEWED_PLAN_SHA256
+```
+
+Use a prepared GGUF with a compatible tool-call template when selecting a
+different local model. Match the llama.cpp alias to the OpenCode model ID and
+retain the model edition and hash with the runtime evidence. The Forge plan
+binds the executable, model selection and declared profile file. Native
+inference acceptance includes checking the model file actually loaded by
+llama.cpp. [llama.cpp function calling](https://github.com/ggml-org/llama.cpp/blob/master/docs/function-calling.md)
+
+Olmo 3 7B Instruct is a larger fully open candidate for accessibility-based
+browser control. Ai2's MolmoWeb 4B and 8B target visual web interaction and use
+a separate browser harness. Qualify the chosen model and browser workflow on
+the target hardware. [Olmo 3](https://allenai.org/blog/olmo3) · [MolmoWeb](https://allenai.org/blog/MolmoWeb)
+
+#### Select a hosted frontier model explicitly
+
+Use a separate private workspace and profile. Set its model to the selected
+provider and model ID, and replace the local provider exception in its policy
+with that single hosted provider. Review a new plan for that profile. Keep the
+browser action limits and select a service approved to receive the relevant
+page content. Use that provider's supported connection settings. The local
+profile refuses hosted providers, including when the local model server is
+unavailable. BrowserOS Neo is another optional MCP browser for a compatible
+agent host. [OpenCode model selection](https://opencode.ai/docs/models/) · [BrowserOS Neo MCP setup](https://www.browseros.com/mcp/)
+
 ## Receipts and recovery
 
 The suite data root comes from `--data-root`, then `AEGIS_DATA_ROOT`, then
@@ -86,11 +224,10 @@ reset. Review effects before creating a genuinely revised plan. Idempotency
 applies within that data root, not across independent copies of its database.
 
 Only status and exit codes are stored, not stdout, stderr or credentials. For
-ordinary commands output is discarded. `agent --execute` may show provider
-output in the terminal. The timeout bounds the immediate child process; it is
-not a cross-platform process-tree containment guarantee. This first version
-assumes a trusted single-user workspace: hashing and path checks do not defeat
-a hostile concurrent local process or provide OS isolation.
+ordinary commands output is discarded. `run --interactive` and
+`agent --execute` pass the terminal through. The timeout bounds the immediate
+child process. Forge assumes a trusted single-user workspace and relies on the
+host for process isolation.
 
 ## Development and validation
 
