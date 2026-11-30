@@ -54,6 +54,14 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - [x] Equal-budget synthetic retrieval evaluation and 29 passing module tests. Retain explicit no-answer error and do not promote graph retrieval as generally superior.
 - [ ] Native model and RFC 5545 provider acceptance; representative independent relevance labels and target-device acceptance remain open.
 
+## Attended portal download — 30 November 2026
+
+- [x] Preserve one completed browser download with its stable source URL, supplied capture time and SHA-256 under the selected private collection. Link Knowledge search results to the original and receipt through the existing batch and FTS5 contracts.
+- [x] Verify exact bytes, UTC normalisation, repeat and conflict handling, corrupt retained-copy refusal, and recovery after a failed extraction. Retain larger originals with explicit filename-only search. The four focused tests failed before the command existed and passed after implementation.
+- [x] Pass 33 Knowledge and 15 Forge tests on the repo-local Python 3.15.2 interpreter. A concurrent fixture produced one saved capture, one committed tranche and one replay.
+- [x] Pass all 25 Workbench checks. On macOS, use the internal browser to search a fictional loopback portal, apply the Guide filter, select the expected edition and download the original. Verify the 88 saved bytes, SHA-256, capture time and source URL against the Knowledge search hit and receipt.
+- [ ] Select the portal and sample document. Capture the sign-in, search and filter controls and verify the attended download and Knowledge readback on the selected device.
+
 
 ## R12 calendar coverage and provenance increment
 
@@ -62,3 +70,10 @@ Tests: preimplementation 5 new cases failed; after local additions 18 total test
 - Regression cases: offsets, overlapping intervals, buffer union, free/cancelled records, floating/all-day/series-master unknowns, explicit revision-bound withdrawal, revised intervals and empty collections. Reuse the existing transactional state rather than a second calendar store.
 - Local focused check: extracted exact baseline `calendar_window` and `active` methods with synthetic SQLite rows, Python 3.13.5/Linux. Two new tests failed for absent interval/snapshot fields before the change and passed after. Repository integration tests using real Collection.ingest/withdraw are added; the qualified interpreter and whole checkout are unavailable locally, so full hosted module matrix is mandatory. No claim of recurrence or native qualification.
 - Next calendar increment remains the independently hash-locked optional `icalendar`/`recurring-ical-events` provider with actual DST and recurrence/exception tests. Neither provider is installed locally; no bespoke recurrence implementation or dependency promotion in this increment.
+
+
+### R12 receiving reconciliation — 1 December 2026
+
+Merged receiving main `d3f42fcc4bed264e72b340294e0cb6bbd3986726` into the original calendar history `7f96801e01403929f8065e15cf117a08842357fd`. All 12 three-way source blobs were checked against their Git object hashes. The code merged without conflict; the Conductor append conflict retains both the attended-download and calendar records above. An AST comparison verifies every receiving function and method is unchanged except `Collection.calendar_window`, whose AST exactly matches the independently reviewed calendar candidate. The receiving intake implementation, source URL/capture-time/digest handling, transactional and refusal behavior are preserved.
+
+Actual focused module tests passed on local Python 3.12.14/Linux: all three calendar cases (existing interval semantics, revision-bound uncertainty and empty collection) and all four receiving browser-download cases (exact original/receipt/search, link/credential/incomplete refusal, extraction-failure recovery and over-limit preservation). The tests use real Collection state and synthetic files. This is supplemental evidence, not the declared Python 3.15.2 or full three-platform receiving qualification. Require current-head hosted module checks, parent acceptance, independent review and applicable security checks before merge. Shared offline/Qodana repairs remain separately owned. Rollback: revert this reconciliation without discarding either parent history.

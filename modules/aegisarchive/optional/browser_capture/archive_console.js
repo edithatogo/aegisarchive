@@ -263,7 +263,10 @@ class ArchiveConsole {
     this.python = options.python || join(root, '.venv', ...(process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python']));
     this.state = 'idle';
     this.suspended = false;
-    if (this.station) globalThis.fetch = stationTransport(this.station);
+    if (this.station) {
+      globalThis.location = this.station;
+      globalThis.fetch = stationTransport(this.station);
+    }
   }
 
   requireStation() {
