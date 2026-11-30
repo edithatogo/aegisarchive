@@ -131,7 +131,8 @@ def review_queue(data,paths):
     return result
 
 
-def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,source='manual-ui'):
+def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,
+                    source='manual-ui',portal_search=None):
     """Share selected scopes and manual actions between the CLI and web console."""
     import uuid
     from datetime import datetime,timezone
@@ -174,7 +175,13 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
             return {'schema_version':1,'execution_enabled':False,'actions':[
                 {'name':key,'fields':list(fields),'module':module,'effect':effect,'scope':scope,'scope_selected':selected}
                 for key,(fields,module,effect,scope,selected) in catalogue.items()]}
-        if name=='status':return {'collections':list(collections),'archive_catalogues':len(archive_catalogues),'session':session,'queue_files':len(queue),'modules':list(w.config()['modules']),'execution_enabled':False}
+        if name=='status':
+            status = {'collections':list(collections),'archive_catalogues':len(archive_catalogues),
+                      'session':session,'queue_files':len(queue),'modules':list(w.config()['modules']),
+                      'execution_enabled':False}
+            if portal_search is not None:
+                status['portal_search'] = portal_search
+            return status
         if name=='search':return w.selected_search(data,args['query'],collections,archive_catalogues,10)
         if name=='grounded':return grounded(data,args['query'],collections,links=links,expected=expected)
         if name=='graph':return w.graph(data,collections,links=links,expected=expected)
@@ -184,14 +191,25 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
     return action
 
 
-def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,port=0):
+def make_server(data,collections,*,archive_catalogues=(),session=None,queue=(),links=None,expected=None,
+                port=0,portal_search_url=None,portal_query_param=None):
     """Loopback interface. Fixed scopes, explicit manual event entry, no execution route."""
     import secrets
     import hmac
     from http.server import HTTPServer,BaseHTTPRequestHandler
     if type(port) is not int or not 0<=port<=65535:raise ValueError('invalid_port')
+    portal_search = None
+    if portal_query_param is not None:
+        if portal_search_url is None:
+            raise ValueError('portal_search_url_required')
+        if (not isinstance(portal_query_param, str) or not 1 <= len(portal_query_param) <= 128
+                or not portal_query_param.isprintable() or any(c.isspace() for c in portal_query_param)):
+            raise ValueError('invalid_portal_query_param')
+    if portal_search_url is not None:
+        w.module_owner('knowledge').check_browser_source_url(portal_search_url)
+        portal_search = {'url': portal_search_url, 'query_param': portal_query_param}
     action=console_actions(data,collections,archive_catalogues=archive_catalogues,session=session,
-                           queue=queue,links=links,expected=expected)
+                           queue=queue,links=links,expected=expected,portal_search=portal_search)
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup();self.connection.settimeout(15)

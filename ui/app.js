@@ -10,6 +10,7 @@ $('searchform').onsubmit=e=>{e.preventDefault();perform(async()=>evidence(await 
 function renderGraph(){if(!graph)return;clear();const q=$('graphfilter').value.toLowerCase();for(const node of graph.nodes.filter(n=>(n.type+' '+n.title).toLowerCase().includes(q)).slice(0,100)){const b=document.createElement('button');b.textContent=node.type+' · '+node.title;b.onclick=()=>show({node,relationships:graph.links.filter(e=>[e.source,e.target,e.evidence].includes(node.id))});const a=document.createElement('article');a.append(b);$('result').append(a);}$('message').textContent='Showing up to 100 matching nodes; click a node to inspect links.';}
 $('loadgraph').onclick=()=>perform(async()=>{graph=await call('graph');renderGraph();});$('graphfilter').oninput=renderGraph;
 $('session').onclick=()=>perform(async()=>{const s=await call('session');revision=s.revision;show(s);});$('record').onsubmit=e=>{e.preventDefault();perform(async()=>{if(revision===null)throw Error('Load the selected session first.');const args={expected:revision};for(const k of ['kind','actor','case','task','label'])args[k]=$(k).value;const r=await call('record',args);revision=r.revision;show(r);});};$('loadqueue').onclick=()=>perform(async()=>show(await call('queue')));
+
 async function loadActions(){
     $('actionlist').replaceChildren();
     const catalogue=await call('actions');
@@ -23,4 +24,29 @@ async function loadActions(){
     $('message').textContent='Action catalogue loaded. Execution disabled.';
 }
 $('loadactions').onclick=()=>perform(loadActions);
-perform(async()=>{const s=await call('status');$('status').textContent='Selected collections: '+(s.collections.join(', ')||'none')+' · archive catalogues: '+s.archive_catalogues+' · session: '+(s.session||'not selected')+' · execution disabled';$('message').textContent='';});
+
+function configurePortalSearch(portal) {
+  if (!portal) return;
+  const destination = new URL(portal.url);
+  $('portal-link').href = destination.href;
+  $('portal-host').textContent = destination.host;
+  $('portal-search').hidden = false;
+  if (portal.query_param === null) return;
+
+  const form = $('portal-form');
+  form.hidden = false;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const query = $('portal-query').value.trim();
+    const search = new URL(destination);
+    search.searchParams.set(portal.query_param, query);
+    window.open(search.href, '_blank', 'noopener,noreferrer');
+  };
+}
+
+perform(async()=>{
+  const status=await call('status');
+  $('status').textContent='Selected collections: '+(status.collections.join(', ')||'none')+' · archive catalogues: '+status.archive_catalogues+' · session: '+(status.session||'not selected')+' · execution disabled';
+  configurePortalSearch(status.portal_search);
+  $('message').textContent='';
+});

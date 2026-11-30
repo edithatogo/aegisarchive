@@ -18,6 +18,27 @@ The scan records paths, sizes, SHA-256 and text-extraction status. It skips `.gi
 
 Proposals include identical-content review and file-type saved views. They retain record revisions; they never move, rename or delete files. Existing originals and metadata should be revalidated before any future executable organisation plan is approved.
 
+## Import one attended portal download
+
+Download the selected document's original bytes and record its stable portal permalink and the time the download completed. Use a link that opens the same document for an already authorised account. Keep signed download links and session links out of the intake. Use a private, user-writable download folder and data root outside the checkout.
+
+From a clean Workbench checkout, run the following with the repo-local Python 3.15 interpreter. The example values are fictional.
+
+```sh
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- \
+  --collection portal-pilot import-browser-download "/private/downloads/Service guide.txt" \
+  --source-url 'https://portal.example.test/document?id=guide' \
+  --captured-at '2026-11-30T14:25:00+10:00'
+python -I -B workbench.py --data-root /private/aegis-data run knowledge -- \
+  --collection portal-pilot search "Service guide"
+```
+
+With a copied Windows folder, use the bundled `python.exe` and invoke `modules/aegis-knowledge/knowledge.py` from the Workbench source copy with `-I -B`, `--data-root`, `--collection` and the same subcommand and options. The sibling Archive source supplies the extractor.
+
+Intake saves the original and `capture.json` together under the collection's `browser-downloads` directory. The receipt contains the portal URL, supplied capture time in UTC, original filename, byte count and SHA-256. Check the saved original against the receipt with `shasum -a 256` on macOS or `Get-FileHash -Algorithm SHA256` in PowerShell. A Knowledge search hit cites the portal URL and includes the receipt, with paths relative to the collection directory. An exact replay reuses the immutable saved copy and tranche. Conflicting bytes for the same URL and capture time are refused. A later download with a new capture time is a separate observation.
+
+Text extraction follows the file tranche options. Unsupported formats and downloads above the 8 MiB extraction limit retain the full original and a searchable filename. Use `--optional-python` for the prepared Archive PDF/DOCX/XLSX worker. If extraction fails, intake reports the failure and retains the original and receipt. After resolving the failure, replay with the same download, URL and time.
+
 ## Incremental email and calendar
 
 ```sh
