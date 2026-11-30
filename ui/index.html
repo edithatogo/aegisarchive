@@ -1,3 +1,91 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AegisWorkbench · local console</title><style>
-:root{color-scheme:light dark;font-family:system-ui,sans-serif;--ink:#475569}body{margin:0;line-height:1.5}main{max-width:1100px;margin:auto;padding:24px}header{border-bottom:1px solid #64748b66;margin-bottom:20px}h1{font-size:1.7rem;margin:0}h2{font-size:1.15rem}p{margin:.5rem 0 1rem}nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}button,input,select{font:inherit;padding:8px;border:1px solid #64748b88;border-radius:6px}button{cursor:pointer}button[aria-pressed=true]{background:#0e7490;color:#fff}section{border:1px solid #64748b66;border-radius:10px;padding:16px;margin:12px 0}label{display:block;margin:8px 0}input{box-sizing:border-box;max-width:100%;width:24rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.87rem;padding:12px;background:#64748b13;max-height:34rem;overflow:auto}article{padding:12px 0;border-bottom:1px solid #64748b55}article h3{font-size:1rem;margin:0}small{overflow-wrap:anywhere;display:block}output{display:block;padding:8px 0}#result{min-height:50px} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-</style><main><header><h1>AegisWorkbench</h1><p>Scoped local evidence · manual observation · reviewed execution</p></header><p id="status" role="status">Connecting to the local workbench…</p><nav aria-label="Workbench views"><button type="button" data-view="search" aria-pressed="true">Search & evidence</button><button type="button" data-view="graph" aria-pressed="false">Graph explorer</button><button type="button" data-view="motion" aria-pressed="false">Task recording</button><button type="button" data-view="queue" aria-pressed="false">Review queue</button><button type="button" data-view="actions" aria-pressed="false">Actions & scope</button></nav><section id="search"><h2>Search selected sources</h2><form id="searchform"><label>Query <input id="query" maxlength="4096" required></label><button type="submit">Search</button> <button type="button" id="grounded">Grounded context</button></form><p>Grounded context extracts verbatim passages and proposes links; it does not merge entities or generate unsupported claims.</p></section><section id="graph" hidden><h2>Graph explorer</h2><label>Filter node type or title <input id="graphfilter"></label><button id="loadgraph">Load current graph</button></section><section id="motion" hidden><h2>Manual task observation</h2><p>Recording uses the selected session and expected revision. No screen capture or inferred completion.</p><button id="session">Load session</button><form id="record"><div class="row"><label>Actor <input id="actor" value="local-user" required></label><label>Case <input id="case" required></label><label>Task <input id="task" required></label></div><label>Activity label <input id="label" maxlength="256" required></label><label>Event <select id="kind"><option>task_start</option><option>task_pause</option><option>task_resume</option><option>task_complete</option><option>step</option></select></label><button type="submit">Record explicit event</button></form></section><section id="queue" hidden><h2>Selected plans and workflows</h2><button id="loadqueue">Refresh review status</button><p>Inspect full plans separately in the trusted terminal. The console cannot approve or execute commands.</p></section><section id="actions" hidden><h2>Available console actions</h2><p>See the same action names and required fields as the terminal console. Scope selection is not a readiness or provider qualification guarantee. Only explicit manual task recording changes local observations; command execution remains disabled.</p><button type="button" id="loadactions">Refresh action catalogue</button><div id="actionlist" aria-live="polite"></div></section><output id="message" role="status"></output><div id="result" aria-live="polite"></div></main><script src="/app.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegis Workbench · local console</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;line-height:1.55}
+main{max-width:1200px;margin:auto;padding:clamp(16px,4vw,32px)}
+header{border-bottom:1px solid #64748b99;padding-bottom:12px}
+h1{font-size:1.8rem;margin:0}h2{font-size:1.25rem}h3{font-size:1rem}
+p{margin:.5rem 0 1rem}nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+button,input,select{font:inherit;padding:9px;border:1px solid #64748b;border-radius:6px;max-width:100%}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.65}
+button[aria-pressed=true]{background:#0e7490;color:white}
+:focus-visible{outline:3px solid #0891b2;outline-offset:3px}
+section{border:1px solid #64748b99;border-radius:10px;padding:16px;margin:12px 0}
+section[hidden]{display:none}
+label{display:block;margin:8px 0}input{width:24rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.87rem;padding:12px;background:#64748b20;max-height:30rem;overflow:auto}
+article{padding:12px 0;border-bottom:1px solid #64748b66}article h3{margin:0}
+small{overflow-wrap:anywhere;display:block}output{display:block;padding:8px 0}
+#result{min-height:50px;overflow-wrap:anywhere}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:12px 0}
+.card{border:1px solid #64748b99;border-radius:8px;padding:12px}.card h3{margin:0}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}caption{text-align:left;font-weight:600;padding:8px 0}th,td{padding:8px;border-bottom:1px solid #64748b66;vertical-align:top}th{font-weight:600}
+details{margin:12px 0}summary{cursor:pointer} .skip{position:absolute;left:-10000px}.skip:focus{position:static}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workbench</a>
+<main id="main" tabindex="-1">
+<header><h1>Aegis Workbench</h1><p>Local evidence · process understanding · reviewed workflows</p></header>
+<p id="status" role="status">Connecting to the local workbench…</p>
+<nav aria-label="Workbench views">
+<button type="button" data-view="search" aria-controls="search" aria-pressed="true">Overview & search</button>
+<button type="button" data-view="archive" aria-controls="archive" aria-pressed="false">Archive</button>
+<button type="button" data-view="knowledge" aria-controls="knowledge" aria-pressed="false">Knowledge</button>
+<button type="button" data-view="graph" aria-controls="graph" aria-pressed="false">Graph explorer</button>
+<button type="button" data-view="motion" aria-controls="motion" aria-pressed="false">Task recording</button>
+<button type="button" data-view="queue" aria-controls="queue" aria-pressed="false">Review queue</button>
+<button type="button" data-view="actions" aria-controls="actions" aria-pressed="false">Actions & scope</button>
+</nav>
+<section id="search">
+<h2>Selected workspace</h2>
+<div id="scope-cards" class="cards"></div>
+<p>Sources and sessions are selected when the server starts. Restart with different scope flags to change them. Selection is not qualification.</p>
+<button type="button" id="refreshstatus">Refresh workspace</button>
+<h2>Search selected sources</h2>
+<form id="searchform"><label>Query <input id="query" maxlength="4096" required></label>
+<button type="submit" data-action="search" disabled>Search</button> <button type="button" data-action="grounded" id="grounded" disabled>Grounded context</button></form>
+<p>Grounded context extracts cited passages from Knowledge; it does not merge entities or generate unsupported claims.</p>
+</section>
+<section id="archive" hidden>
+<h2>Archive · preserved evidence</h2><p>Search only the catalogues selected at launch, using their current eligibility rules. Source URLs and revisions are evidence, not navigation or capture commands.</p>
+<form id="archiveform"><label>Archive query <input id="archivequery" maxlength="4096" required></label><button type="submit" data-action="archive-search" disabled>Search Archive</button></form>
+<p>Capture, verification and replay remain in Archive's existing interfaces.</p>
+</section>
+<section id="knowledge" hidden>
+<h2>Knowledge · selected collections</h2>
+<form id="knowledgeform"><label>Knowledge query <input id="knowledgequery" maxlength="4096" required></label><button type="submit" data-action="knowledge-search" disabled>Search Knowledge</button></form>
+<h3>Organisation proposals and calendar</h3>
+<label>Selected collection <select id="collection" disabled></select></label>
+<button type="button" id="proposals" data-action="proposals" disabled>Review organisation proposals</button>
+<form id="calendarform">
+<fieldset><legend>Observed calendar window</legend>
+<p>Enter timestamps including UTC offset or Z. Candidate gaps are not confirmed availability.</p>
+<label>Start <input id="calendarstart" placeholder="2026-01-01T08:00:00+10:00" required></label>
+<label>End <input id="calendarend" placeholder="2026-01-01T17:00:00+10:00" required></label>
+<label>Buffer minutes <input id="calendarbuffer" type="number" min="0" max="120" step="1" value="0" required></label>
+<button type="submit" data-action="calendar-window" disabled>Analyse calendar window</button></fieldset>
+</form>
+</section>
+<section id="graph" hidden><h2>Graph explorer</h2><p>Inspect selected current evidence and its relationships. No automatic entity merge.</p>
+<label>Filter node type or title <input id="graphfilter"></label><button id="loadgraph" data-action="graph" disabled>Load current graph</button></section>
+<section id="motion" hidden><h2>Motion · manual task observation</h2><p>Recording uses the selected session and expected revision. No screen capture or inferred completion.</p>
+<button id="session" data-action="session" disabled>Load session</button> <button id="motionsummary" data-action="motion-summary" disabled>Analyse selected session</button>
+<form id="record"><div class="row"><label>Actor <input id="actor" value="local-user" required></label><label>Case <input id="case" required></label><label>Task <input id="task" required></label></div>
+<label>Activity label <input id="label" maxlength="256" required></label><label>Event <select id="kind"><option>task_start</option><option>task_pause</option><option>task_resume</option><option>task_complete</option><option>step</option></select></label>
+<button type="submit" data-action="record" disabled>Record explicit event</button></form>
+</section>
+<section id="queue" hidden><h2>Forge · selected plans and workflows</h2><button id="loadqueue" data-action="queue" disabled>Refresh review status</button><p>Inspect full plans separately in the trusted terminal. The console cannot approve or execute commands.</p></section>
+<section id="actions" hidden><h2>Available console actions</h2><p>Same action names and required fields as the terminal console. Scope selection is not a readiness guarantee. Manual observation is the only mutation.</p><button type="button" id="loadactions">Refresh action catalogue</button><div id="actionlist"></div></section>
+<output id="message" role="status"></output>
+<div id="result" aria-live="polite" aria-busy="false"></div>
+</main><script src="/app.js"></script>
+</body></html>

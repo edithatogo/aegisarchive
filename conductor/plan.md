@@ -174,3 +174,12 @@ The owner has accepted the following sequence. Preserve the historical R1–R11 
 - Add regression tests for the catalogue, scope, malformed requests, integrity failure and actual HTTP/CLI parity. Browser rendering and full hosted qualification remain required.
 - Existing #123 retains its first-run test and startup investigation; this change does not edit its test or server binding. No workflow, security controls, module code, release, provider or scheduler changes.
 - Local focused reproduction: extracted current dispatcher with synthetic owner boundaries on Python 3.13.5; two tests failed before implementation and passed after. This is not full-suite or Python 3.15.2 evidence. Local GitHub DNS resolution and the qualified interpreter are unavailable; exact-head hosted matrix is mandatory.
+
+
+### R12.2 — unified module workflows (dependent on R12.1)
+
+- Parent console: workspace overview, separate Archive and Knowledge search, selected-collection proposals and calendar window, revision-bound Motion descriptive analysis, structured Forge review queue and action catalogue.
+- Keep all actions on the existing shared CLI/HTTP dispatcher; scope partitioning is server enforced. Reuse module reports, not a new search, calendar, process or execution engine. Keep the original action responses unchanged.
+- Use semantic tables, labelled inputs, focus indication and pressed-state navigation. Display source/revision evidence and optional response JSON; never use source text as HTML. Serialize GUI requests and require an explicit session reload after ambiguous recording. No execution, capture, live acquisition or automatic source changes through this console.
+- Focused RED/GREEN: four tests on the extracted R12.1 dispatcher with synthetic owner boundaries on local Python 3.13.5 (one failure and three errors before; four passes after). Local Chromium sandbox startup is unavailable. Full 3.15.2 tests, actual sandboxed browser acceptance, independent review and receiving-main checks remain gates.
+- This is a dependent successor to #124; do not merge it into an unaccepted base. #123 retains first-run startup investigation and #126 owns the calendar report extension. No module changes.

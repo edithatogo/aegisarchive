@@ -159,6 +159,11 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
         'actions': ((), 'workbench', 'read_only', 'none', True),
         'status': ((), 'workbench', 'read_only', 'none', True),
         'search': (('query',), 'archive / knowledge', 'read_only', 'collection or archive catalogue', bool(collections or archive_catalogues)),
+        'archive-search': (('query',), 'archive', 'read_only', 'archive catalogue', bool(archive_catalogues)),
+        'knowledge-search': (('query',), 'knowledge', 'read_only', 'collection', bool(collections)),
+        'proposals': (('collection',), 'knowledge', 'read_only', 'collection', bool(collections)),
+        'calendar-window': (('collection', 'start', 'end', 'buffer_minutes'), 'knowledge', 'read_only', 'collection', bool(collections)),
+        'motion-summary': ((), 'motion', 'read_only', 'session', bool(session)),
         'grounded': (('query',), 'knowledge', 'read_only', 'collection', bool(collections)),
         'graph': ((), 'knowledge', 'read_only', 'collection', bool(collections)),
         'session': ((), 'motion', 'read_only', 'session', bool(session)),
@@ -176,6 +181,25 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
                 for key,(fields,module,effect,scope,selected) in catalogue.items()]}
         if name=='status':return {'collections':list(collections),'archive_catalogues':len(archive_catalogues),'session':session,'queue_files':len(queue),'modules':list(w.config()['modules']),'execution_enabled':False}
         if name=='search':return w.selected_search(data,args['query'],collections,archive_catalogues,10)
+        if name in ('archive-search', 'knowledge-search'):
+            if not catalogue[name][4]:raise ValueError('scope_not_selected')
+            return w.selected_search(data,args['query'],collections if name=='knowledge-search' else [],
+                                     archive_catalogues if name=='archive-search' else [],10)
+        if name in ('proposals', 'calendar-window'):
+            collection=args['collection']
+            if not isinstance(collection,str) or collection not in collections:raise ValueError('collection_not_selected')
+            with w.selected_collections(data,[collection]) as selected:
+                owner=selected[0][1]
+                report=owner.proposals() if name=='proposals' else owner.calendar_window(args['start'],args['end'],args['buffer_minutes'])
+            return {'collection':collection,'report':report,'external_effects':False}
+        if name=='motion-summary':
+            state=current_session()
+            doc=state['document']
+            report=None
+            if doc is not None:
+                events,_=motion.prepare(doc)
+                report=motion.analyse(events,doc.get('snapshot_at'))
+            return {'session':state['session'],'revision':state['revision'],'report':report,'external_effects':False}
         if name=='grounded':return grounded(data,args['query'],collections,links=links,expected=expected)
         if name=='graph':return w.graph(data,collections,links=links,expected=expected)
         if name=='session':return current_session()

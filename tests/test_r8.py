@@ -65,7 +65,8 @@ class R8(unittest.TestCase):
         self.assertEqual(result['schema_version'],1)
         self.assertFalse(result['execution_enabled'])
         entries={a['name']:a for a in result['actions']}
-        self.assertEqual(set(entries),{'actions','status','search','grounded','graph','session','record','queue'})
+        self.assertEqual(set(entries),{'actions','status','search','grounded','graph','session','record','queue',
+                                       'archive-search','knowledge-search','proposals','calendar-window','motion-summary'})
         self.assertEqual(entries['record']['fields'],['expected','kind','actor','case','task','label'])
         self.assertEqual(entries['record']['effect'],'manual_observation')
         self.assertFalse(entries['record']['scope_selected'])
@@ -79,14 +80,91 @@ class R8(unittest.TestCase):
         self.put('selected',[{'id':'a','kind':'note','uri':'urn:fixture:a','title':'Example','text':'Synthetic evidence.'}])
         selected=r8.console_actions(self.data,['selected'],session='study')({'action':'actions'})
         entries={a['name']:a for a in selected['actions']}
-        for name in ('search','grounded','graph','session','record'):
+        for name in ('search','grounded','graph','session','record','knowledge-search','proposals','calendar-window','motion-summary'):
             self.assertTrue(entries[name]['scope_selected'])
         self.assertFalse(entries['queue']['scope_selected'])
+        self.assertFalse(entries['archive-search']['scope_selected'])
         self.assertNotIn(str(self.data),json.dumps(selected))
         from unittest.mock import patch
         with patch.object(w,'verify',return_value={'ok':False}):
             with self.assertRaisesRegex(ValueError,'suite_integrity_failed'):
                 action({'action':'actions'})
+
+    def test_module_workflow_scopes_and_cli_http_parity(self):
+        import http.client
+        import subprocess
+        import sys
+        import threading
+
+        calendar={'id':'meeting','kind':'calendar','uri':'urn:fixture:meeting','title':'Planning meeting',
+                  'text':'Fictional planning meeting','metadata':{'start':'2026-01-01T09:00:00Z',
+                  'end':'2026-01-01T10:00:00Z'}}
+        self.put('selected',[calendar])
+        self.put('unselected',[{**calendar,'title':'UNSELECTED_MARKER','text':'UNSELECTED_MARKER'}])
+        archive=self.data/'aegisarchive'
+        archive.mkdir(parents=True)
+        db=archive/'catalogue.sqlite'
+        script="""from portable.document_catalogue import Catalogue
+from portable.document_search import SearchIndex
+from portable.document_extract import extract
+import sys
+c=Catalogue(sys.argv[1])
+r=c.register('https://example.invalid/source',b'archiveneedle','text/plain',handling='public')
+SearchIndex(c).add(extract(b'archiveneedle'),r['source_id'],r['revision_id'])
+c.close()
+"""
+        proc=subprocess.run([sys.executable,'-B','-c',script,str(db)],cwd=ROOT/'modules/aegisarchive',
+                            capture_output=True,text=True,timeout=30)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        server=r8.make_server(self.data,['selected'],archive_catalogues=[str(db)],session='study')
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        host='127.0.0.1:'+str(server.server_port)
+        def request(doc):
+            connection=http.client.HTTPConnection(host,timeout=30)
+            try:
+                connection.request('POST','/api',json.dumps(doc),{
+                    'Content-Type':'application/json','Origin':'http://'+host,
+                    'Authorization':'Bearer '+server.token})
+                response=connection.getresponse()
+                return response.status,json.loads(response.read())
+            finally:connection.close()
+        cases=[
+            {'action':'archive-search','query':'archiveneedle'},
+            {'action':'knowledge-search','query':'planning'},
+            {'action':'proposals','collection':'selected'},
+            {'action':'calendar-window','collection':'selected','start':'2026-01-01T08:00:00Z',
+             'end':'2026-01-01T11:00:00Z','buffer_minutes':15},
+            {'action':'motion-summary'},
+        ]
+        results={}
+        for doc in cases:
+            status,result=request(doc)
+            self.assertEqual(status,200)
+            command=[sys.executable,'-I','-B',str(ROOT/'workbench.py'),'--data-root',str(self.data),
+                     'console','--collection','selected','--archive-catalogue',str(db),'--session','study',
+                     '--request',json.dumps(doc)]
+            proc=subprocess.run(command,capture_output=True,text=True,timeout=60)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertEqual(result,json.loads(proc.stdout))
+            self.assertNotIn('UNSELECTED_MARKER',json.dumps(result))
+            results[doc['action']]=result
+        self.assertEqual(len(results['archive-search']['scopes']),1)
+        self.assertEqual(len(results['archive-search']['scopes'][0]['hits']),1)
+        self.assertTrue(results['archive-search']['scopes'][0]['scope'].startswith('archive:'))
+        self.assertEqual([s['scope'] for s in results['knowledge-search']['scopes']],['knowledge:selected'])
+        self.assertEqual(results['calendar-window']['report']['busy_seconds'],3600)
+        self.assertEqual(results['calendar-window']['report']['free_candidate_seconds'],5400)
+        self.assertIsNone(results['motion-summary']['report'])
+        for name in ('proposals','calendar-window'):
+            doc=next(c for c in cases if c['action']==name)
+            status,result=request({**doc,'collection':'unselected'})
+            self.assertEqual(status,400)
+            self.assertEqual(result['detail'],'collection_not_selected')
+        self.assertEqual(request({'action':'archive-search','query':'a','archive_catalogue':str(db)})[0],400)
+        self.assertEqual(request({'action':'execute'})[0],400)
 
     def test_interactive_api_scope_and_manual_record(self):
         import http.client
@@ -115,13 +193,19 @@ class R8(unittest.TestCase):
         event={'expected':'none','kind':'task_start','actor':'test','case':'case1','task':'task1','label':'Review'}
         status,first=request('record',event);self.assertEqual(status,200)
         self.assertEqual(request('record',event)[0],400)
+        status,summary=request('motion-summary',{})
+        self.assertEqual(status,200)
+        self.assertEqual(summary['revision'],first['revision'])
+        self.assertFalse(summary['external_effects'])
+        self.assertEqual(summary['report']['event_count'],1)
+        self.assertEqual(summary['report']['tasks'][0]['status'],'right_censored')
         def terminal(action, fields=None):
             body = json.dumps({'action': action, **(fields or {})})
             return subprocess.run([sys.executable, '-I', '-B', str(ROOT/'workbench.py'),
                                    '--data-root', str(self.data), 'console', '--session',
                                    'manual', '--request', body], capture_output=True, text=True, timeout=30)
 
-        for action in ('status', 'session', 'queue', 'actions'):
+        for action in ('status', 'session', 'queue', 'actions', 'motion-summary'):
             result = terminal(action)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), request(action, {})[1])
