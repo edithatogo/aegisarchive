@@ -72,6 +72,33 @@ workflows. Forge does not implement their automation engines or claim that a
 package discovery check proves runtime operation. Selectors, browser binaries,
 UIA permissions and side effects need acceptance on the target machine.
 
+### Browser and model selection for intranet search
+
+For repeatable searches, use `script-plan` with a Playwright script that opens
+the authorised portal, uses its search controls, and selects the expected
+results. Keep site selectors and inputs in the reviewed script or a private
+file declared with `--input`. Choose the browser in the script's launch options.
+
+| Browser | JavaScript options for `chromium.launch(...)` |
+| --- | --- |
+| Playwright Chromium | `{ headless: false }` |
+| Installed Google Chrome | `{ channel: 'chrome', headless: false }` |
+| Installed Microsoft Edge | `{ channel: 'msedge', headless: false }` |
+
+Playwright uses the installed executable for either branded channel and opens
+a fresh context. In visible mode, the operator can sign in where the portal and
+device policy permit it. For work that requires the operator's existing tab,
+the Playwright MCP browser extension offers an attended connection where the
+organisation allows it. [Playwright browser channels](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge) · [Playwright MCP browser connections](https://playwright.dev/mcp/configuration/browser-extension)
+
+For ad hoc UI work, use the Codex internal browser or pair BrowserOS Neo with
+an approved MCP host. Neo has its own Chromium session, with sign-in and tab
+control in that session. These tools expose browser actions to the model
+selected by the agent host. Forge's `agent` plan invokes Codex using its
+existing model and tool configuration. A reviewed Playwright script runs its
+selectors directly and needs no model. Archive's retrieval models search
+saved material. [BrowserOS Neo MCP setup](https://www.browseros.com/mcp/)
+
 ## Receipts and recovery
 
 The suite data root comes from `--data-root`, then `AEGIS_DATA_ROOT`, then
