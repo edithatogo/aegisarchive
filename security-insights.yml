@@ -1,66 +1,87 @@
 header:
   schema-version: 2.2.0
-  last-updated: '2026-11-27'
-  last-reviewed: '2026-11-27'
-  url: https://github.com/edithatogo/aegisarchive/blob/main/security-insights.yml
+  last-updated: '2026-12-01'
+  last-reviewed: '2026-12-01'
+  url: https://raw.githubusercontent.com/edithatogo/aegisworkbench/main/security-insights.yml
   comment: |
-    Machine-readable security posture for AegisArchive. Runtime is browser
-    Web APIs plus the Python standard library; no third-party runtime
-    dependencies exist. Development checks run in CI and local Git hooks.
+    Security configuration for Aegis Workbench and its four tracked modules.
+    The core uses browser Web APIs and the Python standard library. Optional
+    runtimes, models and providers have third-party dependencies and separate
+    qualification gates. Development checks run in CI and local Git hooks.
 
 project:
-  name: AegisArchive
+  name: Aegis Workbench
   administrators:
     - name: Dylan Mordaunt
       primary: true
   repositories:
-    - name: aegisarchive
-      url: https://github.com/edithatogo/aegisarchive
-      comment: Zero-install web archiver, WARC/1.1 forensic engine, CLI and MCP server.
+    - name: aegisworkbench
+      url: https://github.com/edithatogo/aegisworkbench
+      comment: Local evidence, knowledge, process analysis and reviewed automation through Archive, Knowledge, Motion and Forge.
   vulnerability-reporting:
     reports-accepted: true
     bug-bounty-available: false
-    security-policy: https://github.com/edithatogo/aegisarchive/blob/main/SECURITY.md
+    policy: https://github.com/edithatogo/aegisworkbench/blob/main/SECURITY.md
     comment: |
       Report privately through GitHub Security Advisories (see SECURITY.md).
       Acknowledgement target is 48 hours.
 
 repository:
-  url: https://github.com/edithatogo/aegisarchive
+  url: https://github.com/edithatogo/aegisworkbench
   status: active
   accepts-change-request: true
   accepts-automated-change-request: true
+  no-third-party-packages: false
   core-team:
     - name: Dylan Mordaunt
+      primary: true
   license:
-    url: https://github.com/edithatogo/aegisarchive/blob/main/LICENSE
+    url: https://github.com/edithatogo/aegisworkbench/blob/main/LICENSE
     expression: Apache-2.0
   security:
     assessments:
       self:
+        evidence: https://github.com/edithatogo/aegisworkbench/issues/117
         comment: |
-          Automated evidence: CI validation and leak-prevention gate, secret
-          scanning with Gitleaks and TruffleHog, Presidio identifier checks,
-          CodeQL, OpenGrep, Bandit, workflow linting, fuzzing, OpenSSF
-          Scorecard, SBOM and release provenance. Repository health runs
-          alint and reports an advisory RepoHealth score. GitHub dependency
-          alerts and secret push protection are enabled.
+          Workflow configuration includes validation and leak-prevention gates,
+          Gitleaks and TruffleHog secret scans, Presidio identifier checks,
+          CodeQL, OpenGrep, Bandit, workflow linting, fuzzing and Scorecard.
+          The required Bandit job targets Archive cli and mcp; the required
+          OpenGrep job targets Archive cli, mcp, web, scripts and tests with
+          explicit exclusions. Supplemental Qodana and offline security
+          workflows have separate Workbench target inventories and receipts.
+          Repository health runs alint and an advisory RepoHealth score.
+          SBOM and provenance workflows do not establish release qualification.
+          Successful workflows do not prove that code-scanning alerts are
+          closed or image vulnerabilities are reviewed. Actual alert status,
+          hosting settings and distribution qualification require separate
+          evidence; this metadata does not attest to their completion.
     tools:
       - name: CodeQL
-        type: SCA
-        version: latest
+        type: SAST
+        comment: |
+          Python and JavaScript/TypeScript analysis uses github/codeql-action
+          at 915412ff23e8b7659517e607487dbeae018f2934. The action revision is
+          not a scanner binary version. SARIF is gated and uploaded; no
+          in-toto scan attestation is recorded in this file.
         rulesets:
-          - built-in
-        integration:
-          adhoc: false
-          ci: true
-          release: false
-      - name: gitleaks
-        type: secret
-        version: latest
-        rulesets:
-          - built-in
+          - .github/codeql/codeql-config.yml
         integration:
           adhoc: true
           ci: true
           release: false
+        results: {}
+      - name: gitleaks
+        type: secret
+        comment: |
+          CI uses gitleaks/gitleaks-action at
+          e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e; local hooks use the
+          installed gitleaks executable. These do not establish one pinned
+          scanner binary version. No in-toto scan attestation is recorded here.
+        rulesets:
+          - .gitleaks.toml
+        integration:
+          adhoc: true
+          ci: true
+          release: false
+        results: {}
