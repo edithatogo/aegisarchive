@@ -145,7 +145,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.2'
-      - run: python -m pip install --quiet "$(grep '^bandit==' modules/aegisarchive/tests/requirements-dev.txt)"
+      - name: Install hash-locked bandit and dependency closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/bandit-venv"
+          python -m venv "$RUNNER_TEMP/bandit-venv"
+          "$RUNNER_TEMP/bandit-venv/bin/python" -m pip --isolated --disable-pip-version-check install \
+            --require-hashes --only-binary=:all: --no-cache-dir -r modules/aegisarchive/tests/requirements-bandit.txt
+          "$RUNNER_TEMP/bandit-venv/bin/python" -m pip --isolated check
+          echo "$RUNNER_TEMP/bandit-venv/bin" >> "$GITHUB_PATH"
+      - name: Qualify bandit positive and negative controls
+        run: '"$RUNNER_TEMP/bandit-venv/bin/python" -I -B modules/aegisarchive/tests/qualify_security_tools.py bandit'
       # -ll = medium+ severity, -ii = medium+ confidence. Baseline holds one finding in a file
       # owned by another track (see handoff.md); nothing else may be added to it.
       - working-directory: modules/aegisarchive
@@ -167,7 +178,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15.2'
-      - run: python -m pip install --quiet "$(grep '^zizmor==' modules/aegisarchive/tests/requirements-dev.txt)"
+      - name: Install hash-locked zizmor and dependency closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$RUNNER_TEMP/zizmor-venv"
+          python -m venv "$RUNNER_TEMP/zizmor-venv"
+          "$RUNNER_TEMP/zizmor-venv/bin/python" -m pip --isolated --disable-pip-version-check install \
+            --require-hashes --only-binary=:all: --no-cache-dir -r modules/aegisarchive/tests/requirements-zizmor.txt
+          "$RUNNER_TEMP/zizmor-venv/bin/python" -m pip --isolated check
+          echo "$RUNNER_TEMP/zizmor-venv/bin" >> "$GITHUB_PATH"
+      - name: Qualify zizmor positive and negative controls
+        run: '"$RUNNER_TEMP/zizmor-venv/bin/python" -I -B modules/aegisarchive/tests/qualify_security_tools.py zizmor'
       - run: zizmor --min-severity medium --min-confidence medium --offline .github/workflows
 
   fuzz:
