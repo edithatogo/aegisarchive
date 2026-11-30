@@ -68,7 +68,7 @@ async function get(name, target) {
   const url = new URL(name, location.href);
   if (target) url.searchParams.set('url', target);
   if (globalThis.location?.protocol === 'http:' &&
-      ['127.0.0.1', 'localhost'].includes(globalThis.location.hostname)) {
+      /^[0-9a-f]{32}\.localhost$/.test(globalThis.location.hostname)) {
     return globalThis.fetch(url, {mode:'same-origin', cache:'no-store', credentials:'omit', redirect:'error'});
   }
   throw new TypeError('Replay requires the local viewer');
