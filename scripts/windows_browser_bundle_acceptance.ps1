@@ -84,6 +84,7 @@ $stage = Join-Path $env:ProgramData $userName
 $scratch = Join-Path $stage 'scratch'
 $downloads = Join-Path $stage 'downloads'
 $prepared = Join-Path $stage 'prepared'
+$relocated = Join-Path $scratch 'Relocated Browser Kit'
 $account = $null
 $process = $null
 try {
@@ -102,7 +103,8 @@ try {
     $build = $buildJson | ConvertFrom-Json
     $hash = $build.manifest_sha256
     if (-not $build.ok -or $hash -notmatch '^[a-f0-9]{64}$') { throw 'Bundle assembly did not return a verified manifest hash' }
-    Move-Item -LiteralPath $prepared -Destination (Join-Path $scratch 'Relocated Browser Kit')
+    Write-Host "Prepared bundle manifest $hash"
+    Move-Item -LiteralPath $prepared -Destination $relocated
     $childScript = Join-Path $stage 'windows_browser_bundle_acceptance.ps1'
     Copy-Item -LiteralPath $PSCommandPath -Destination $childScript
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows_browser_bundle_smoke.py') -Destination $stage
@@ -117,6 +119,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot protect the staged inputs' }
     & icacls.exe $scratch /grant:r "*$($sid):(OI)(CI)M" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Cannot grant access to the user-writable runtime workspace' }
+    # The assembler creates private directories with mode 0700, which Windows
+    # preserves on relocation. Grant the test account access to that exact tree.
+    & icacls.exe $relocated /grant:r "*$($sid):(OI)(CI)RX" /T /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot grant the standard user access to the relocated bundle' }
 
     $argumentList = '-NoProfile -NonInteractive -File "{0}" -Child -Stage "{1}" -Sid {2} -Revision {3} -ManifestHash {4}' -f $childScript, $stage, $sid, $Revision, $hash
     $parameters = @{
