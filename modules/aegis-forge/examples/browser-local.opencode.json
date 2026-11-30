@@ -1,0 +1,54 @@
+{
+  "model": "llama-cpp/smollm3-3b",
+  "share": "disabled",
+  "providers": {
+    "llama-cpp": {
+      "name": "Local llama.cpp",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://127.0.0.1:9931/v1" },
+      "models": {
+        "smollm3-3b": {
+          "name": "SmolLM3-3B",
+          "capabilities": { "tools": true },
+          "limit": { "context": 8192, "output": 1024 }
+        }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "codemode": false,
+        "command": [
+          "/prepared/node",
+          "/prepared/playwright-mcp/node_modules/@playwright/mcp/cli.js",
+          "--executable-path", "/prepared/chromium/chrome",
+          "--sandbox", "--isolated", "--image-responses", "omit",
+          "--allowed-origins", "https://portal.example.test"
+        ]
+      }
+    }
+  },
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "llama-cpp", "effect": "allow" },
+    { "action": "mcp.use", "resource": "*", "effect": "deny" },
+    { "action": "mcp.use", "resource": "playwright", "effect": "allow" },
+    { "action": "plugin.use", "resource": "*", "effect": "deny" },
+    { "action": "skill.use", "resource": "*", "effect": "deny" },
+    { "action": "tool.use", "resource": "*", "effect": "deny" },
+    { "action": "tool.use", "resource": "playwright_browser_snapshot:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_navigate:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_click:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_type:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_press_key:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_select_option:*", "effect": "allow" },
+    { "action": "tool.use", "resource": "playwright_browser_wait_for:*", "effect": "allow" }
+  ],
+  "permissions": [
+    { "action": "playwright_*", "resource": "*", "effect": "ask" },
+    { "action": "playwright_browser_snapshot", "resource": "*", "effect": "allow" },
+    { "action": "playwright_browser_wait_for", "resource": "*", "effect": "allow" }
+  ]
+}

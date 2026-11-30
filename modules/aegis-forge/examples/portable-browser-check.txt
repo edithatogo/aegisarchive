@@ -1,0 +1,34 @@
+Aegis local browser bundle for Windows x64
+
+Copy the whole folder to a user-writable location on the target computer.
+Keep the contents together. Run CHECK_BROWSER_BUNDLE.cmd from a terminal.
+The report identifies missing, altered and unexpected files and lists the
+relative paths of the browser, model, and runtime components.
+
+For an independent integrity check, run browser_bundle.py from your trusted
+Forge source checkout with a trusted Python 3.15 interpreter and the manifest
+SHA-256 from the staging receipt. Run this from the bundle directory.
+
+  python -I -B PATH_TO_TRUSTED_CHECKER verify --bundle "." --expected-manifest-sha256 MANIFEST_SHA256
+
+Use browser-local.opencode.json as the template for a private workspace outside
+the bundle. Substitute the absolute paths for the reported node, playwright-mcp
+and Firefox browser components. Enter the approved portal origin in that
+private copy. The check prints paths and hashes without starting the browser
+or model.
+
+When the device is ready for runtime acceptance, the prepared model command is
+
+  runtime\llama\llama-server.exe --offline --host 127.0.0.1 --port 9931 --jinja --no-webui --model models\SmolLM3-Q4_K_M.gguf --chat-template-file models\smollm3-tools.jinja --reasoning off --alias smollm3-3b --ctx-size 8192
+
+Use the included tool template to pass the browser tool definitions and
+tool-call history to SmolLM3.
+
+Use runtime\python\python.exe to run forge.py, and select
+runtime\opencode\opencode.exe --standalone --model llama-cpp/smollm3-3b
+in the reviewed plan that uses the private opencode.json.
+
+The input catalogue identifies each download and its publisher's source.
+Licence files are included with the published packages and under notices.
+Managed Windows application control, sandbox, browser compatibility and
+portal sign-in require a standard-user runtime check.
