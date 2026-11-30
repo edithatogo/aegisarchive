@@ -50,9 +50,12 @@ jobs:
           cmp .clusterfuzzlite/build.sh modules/aegisarchive/.clusterfuzzlite/build.sh
           cmp .clusterfuzzlite/project.yaml modules/aegisarchive/.clusterfuzzlite/project.yaml
           docker pull --platform linux/amd64 "$FUZZ_BUILDER"
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$FUZZ_BUILDER")" = linux/amd64
-          test "$(docker image inspect --format '{{.Id}}' "$FUZZ_BUILDER")" = "$FUZZ_BUILDER_CONFIG"
+          observed_platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$FUZZ_BUILDER")
+          observed_config=$(docker image inspect --format '{{.Id}}' "$FUZZ_BUILDER")
+          printf 'Builder platform: %s\nBuilder config: %s\n' "$observed_platform" "$observed_config"
           docker image inspect --format '{{json .RepoDigests}}' "$FUZZ_BUILDER"
+          test "$observed_platform" = linux/amd64
+          test "$observed_config" = "$FUZZ_BUILDER_CONFIG"
           docker run --rm --network none --entrypoint python3 "$FUZZ_BUILDER" --version
 
       - name: Build fuzzers
