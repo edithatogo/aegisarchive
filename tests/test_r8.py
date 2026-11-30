@@ -59,6 +59,35 @@ class R8(unittest.TestCase):
         path.write_text(json.dumps({**plan,'argv':[sys.executable,'-c','pass']}))
         with self.assertRaises(ValueError):r8.review_queue(self.data,[path])
 
+    def test_action_catalogue_scope_and_fields(self):
+        action=r8.console_actions(self.data,[])
+        result=action({'action':'actions'})
+        self.assertEqual(result['schema_version'],1)
+        self.assertFalse(result['execution_enabled'])
+        entries={a['name']:a for a in result['actions']}
+        self.assertEqual(set(entries),{'actions','status','search','grounded','graph','session','record','queue'})
+        self.assertEqual(entries['record']['fields'],['expected','kind','actor','case','task','label'])
+        self.assertEqual(entries['record']['effect'],'manual_observation')
+        self.assertFalse(entries['record']['scope_selected'])
+        self.assertFalse(entries['search']['scope_selected'])
+        self.assertTrue(entries['actions']['scope_selected'])
+        for name in set(entries)-{'record'}:
+            self.assertEqual(entries[name]['effect'],'read_only')
+        for body in ({'action':'actions','extra':True},{'action':'execute'},{'action':'record'}):
+            with self.assertRaisesRegex(ValueError,'unsupported_action_or_fields'):
+                action(body)
+        self.put('selected',[{'id':'a','kind':'note','uri':'urn:fixture:a','title':'Example','text':'Synthetic evidence.'}])
+        selected=r8.console_actions(self.data,['selected'],session='study')({'action':'actions'})
+        entries={a['name']:a for a in selected['actions']}
+        for name in ('search','grounded','graph','session','record'):
+            self.assertTrue(entries[name]['scope_selected'])
+        self.assertFalse(entries['queue']['scope_selected'])
+        self.assertNotIn(str(self.data),json.dumps(selected))
+        from unittest.mock import patch
+        with patch.object(w,'verify',return_value={'ok':False}):
+            with self.assertRaisesRegex(ValueError,'suite_integrity_failed'):
+                action({'action':'actions'})
+
     def test_interactive_api_scope_and_manual_record(self):
         import http.client
         import subprocess
@@ -76,6 +105,8 @@ class R8(unittest.TestCase):
                 response=c.getresponse();return response.status,json.loads(response.read())
             finally:c.close()
         self.assertEqual(request('status',{},token='wrong')[0],403)
+        self.assertEqual(request('actions',{},token='wrong')[0],403)
+        self.assertEqual(request('actions',{'extra':True})[0],400)
         self.assertEqual(request('status',{},origin='http://evil.invalid')[0],403)
         self.assertEqual(request('status',{},host_header='evil.invalid')[0],403)
         self.assertEqual(request('execute',{})[0],400)
@@ -90,7 +121,7 @@ class R8(unittest.TestCase):
                                    '--data-root', str(self.data), 'console', '--session',
                                    'manual', '--request', body], capture_output=True, text=True, timeout=30)
 
-        for action in ('status', 'session', 'queue'):
+        for action in ('status', 'session', 'queue', 'actions'):
             result = terminal(action)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), request(action, {})[1])

@@ -44,6 +44,7 @@ with status 2 and an error on stderr.
 | Action | Request and result |
 | --- | --- |
 | `status` | Returns the selected collections, archive count, session, queue count and execution status. |
+| `actions` | Lists exact accepted action names and fields, owner module, effect and scope selection. The same catalogue is visible under Actions & scope. Selection is not qualification or a guarantee that an action will succeed. |
 | `search`, `grounded` | Send `query` for matches or cited evidence in the selected scopes. |
 | `graph` | Returns nodes and links for the selected collections. Use the node ID and the links' `source`, `target` and `evidence` fields to inspect one item. |
 | `session` | Returns the selected session and its current `revision`. A new session has revision `none`. |

@@ -150,3 +150,27 @@ No separate repositories, no security threshold changes, and no hosted merge or 
 - [ ] Complete native mining/conformance, abstention/reranking/model evaluation, bounded desktop and target-device acceptance; keep external providers deferred.
 
 See `docs/R11_RECONCILIATION.md`. The older R4 live acquisition milestone is superseded by the offline-only decision; live REST is not a supported route.
+
+
+## R12 — post-integration delivery roadmap (30 November 2026)
+
+The owner has accepted the following sequence. Preserve the historical R1–R11 records above; superseded publication and live-provider milestones are not current instructions. The history-preserving integration #114 and homepage/accessibility integration #115/#116 were received at main `e35a6ab4320c38996c7008c83b2f4c8babea39b0`. Acceptance of later revisions is separate. Do not claim a release or provider promotion. The original Archive name and histories remain intact.
+
+| Phase | Work and ownership | Acceptance / dependency |
+| --- | --- | --- |
+| 1. Stabilise foundation | Existing owners: #121 accessibility/docs, #123 first-run tests, #122 and repository-standards #229 offline security, #119 dependency configuration, #117 residual supply-chain work. Reconcile stale status records after owner coordination. | Exact-head independent review, required contexts and applicable receiving-main gates; actual alert inventory and vulnerability dispositions. Offline qualification has passed on a candidate, not accepted main. |
+| 2. Unified interface | Parent: shared console action catalogue, scoped dashboard, matching GUI/CLI inputs and results, keyboard/accessibility tests; reuse the existing authenticated loopback console. | Action-by-action acceptance with fictional data on all target platforms, actual rendered browser evidence. Manual observation is the only current mutation; no command execution route. |
+| 3. Knowledge and provenance | Knowledge: offline ICS recurrence/exceptions/DST using qualified packages, file intelligence and reviewed organisation proposals. Parent: revision-bound cross-module provenance and withdrawal propagation. | Transactional rollback, recurrence and scope tests, no live provider or personal-source modification. |
+| 4. Shared intelligence | Archive owns local models, embeddings, rerankers and inference; Knowledge owns collection state. Parent: retrieval/abstention evaluation, reviewed entity resolution, evidence-linked graph summaries and hardware-aware model selection. | Independent held-out labels, immutable model assets, source/revision eligibility, resource and quality budgets; no default promotion without actual evaluation. |
+| 5. Process intelligence | Motion: variants, descriptive bottlenecks, Rust4PM/Mailweft and optional Dapane costing and Kairos simulation adapters. | Exact native provider/fixture receipts; keep observed, assumed and simulated facts separate. No causal claim from descriptive evidence. |
+| 6. Reviewed automation | Forge: bounded composition, simulation, idempotency, destination preconditions, recovery and compensation contracts. | Synthetic non-destructive effects first; reviewed exact intents, ambiguous effects held, external writes separately authorised. |
+| 7. Continuous improvement | Parent and owners: common telemetry, frozen benchmark comparison, regression detection and bounded repair proposals. | Read-only by default, no automatic source changes, permissions escalation, repair promotion or merge. |
+| 8. Distribution | Parent: reproducible source and portable distributions, truthful release metadata, genuine synthetic screenshots, documentation readiness. | Actual three-platform relocation/runtime receipts, rights/privacy review, independent exact-head checks, explicit release/Pages permission and actual accessibility assessment. |
+
+### R12.1 — action catalogue
+
+- Implement a read-only `actions` request through the existing shared dispatcher; derive accepted field names and advertised schema from one definition. Preserve the other responses and existing scope/integrity/authentication checks.
+- Add an accessible, text-only Actions & scope view. It lists selection state, never declares native readiness or invokes any action from the catalogue.
+- Add regression tests for the catalogue, scope, malformed requests, integrity failure and actual HTTP/CLI parity. Browser rendering and full hosted qualification remain required.
+- Existing #123 retains its first-run test and startup investigation; this change does not edit its test or server binding. No workflow, security controls, module code, release, provider or scheduler changes.
+- Local focused reproduction: extracted current dispatcher with synthetic owner boundaries on Python 3.13.5; two tests failed before implementation and passed after. This is not full-suite or Python 3.15.2 evidence. Local GitHub DNS resolution and the qualified interpreter are unavailable; exact-head hosted matrix is mandatory.

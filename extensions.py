@@ -154,12 +154,26 @@ def console_actions(data,collections,*,archive_catalogues=(),session=None,queue=
         event={key:args[key] for key in ('kind','actor','case','task','label')};event.update(id=uuid.uuid4().hex,at=now,source=source)
         doc={**doc,'events':[*doc['events'],event],'snapshot_at':now}
         return motion.record(data,session,args['expected'],doc)
+    # One catalogue defines the exact argument names accepted by both interfaces.
+    catalogue = {
+        'actions': ((), 'workbench', 'read_only', 'none', True),
+        'status': ((), 'workbench', 'read_only', 'none', True),
+        'search': (('query',), 'archive / knowledge', 'read_only', 'collection or archive catalogue', bool(collections or archive_catalogues)),
+        'grounded': (('query',), 'knowledge', 'read_only', 'collection', bool(collections)),
+        'graph': ((), 'knowledge', 'read_only', 'collection', bool(collections)),
+        'session': ((), 'motion', 'read_only', 'session', bool(session)),
+        'record': (('expected', 'kind', 'actor', 'case', 'task', 'label'), 'motion', 'manual_observation', 'session', bool(session)),
+        'queue': ((), 'forge', 'read_only', 'review plan', bool(queue)),
+    }
     def action(doc):
         if not isinstance(doc,dict):raise ValueError('object_required')
         name=doc.get('action');args={k:v for k,v in doc.items() if k!='action'}
-        fields={'status':set(),'search':{'query'},'grounded':{'query'},'graph':set(),'session':set(),'record':{'expected','kind','actor','case','task','label'},'queue':set()}
-        if not isinstance(name,str) or name not in fields or args.keys()!=fields[name]:raise ValueError('unsupported_action_or_fields')
+        if not isinstance(name,str) or name not in catalogue or args.keys()!=set(catalogue[name][0]):raise ValueError('unsupported_action_or_fields')
         if not w.verify()['ok']:raise ValueError('suite_integrity_failed')
+        if name=='actions':
+            return {'schema_version':1,'execution_enabled':False,'actions':[
+                {'name':key,'fields':list(fields),'module':module,'effect':effect,'scope':scope,'scope_selected':selected}
+                for key,(fields,module,effect,scope,selected) in catalogue.items()]}
         if name=='status':return {'collections':list(collections),'archive_catalogues':len(archive_catalogues),'session':session,'queue_files':len(queue),'modules':list(w.config()['modules']),'execution_enabled':False}
         if name=='search':return w.selected_search(data,args['query'],collections,archive_catalogues,10)
         if name=='grounded':return grounded(data,args['query'],collections,links=links,expected=expected)
