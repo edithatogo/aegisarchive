@@ -1,4 +1,6 @@
+from contextlib import redirect_stdout
 import gzip
+from io import StringIO
 import os
 import re
 import shutil
@@ -16,6 +18,17 @@ import warc_verify as v
 
 
 class TestWarcPython(unittest.TestCase):
+    def test_invalid_gzip_warning_omits_container_bytes(self):
+        with tempfile.TemporaryDirectory() as td:
+            warc_path = os.path.join(td, 'invalid.warc.gz')
+            with open(warc_path, 'wb') as stream:
+                stream.write(b'QZ fixture contents')
+            output = StringIO()
+            with redirect_stdout(output):
+                self.assertFalse(v.verify_warc(warc_path))
+        self.assertIn('Cannot read container (BadGzipFile)', output.getvalue())
+        self.assertNotIn('QZ', output.getvalue())
+
     def test_warc_writer_header_hygiene(self):
         with tempfile.TemporaryDirectory() as td:
             warc_path = os.path.join(td, 'test.warc')

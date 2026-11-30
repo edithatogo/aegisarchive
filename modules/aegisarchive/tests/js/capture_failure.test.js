@@ -1,6 +1,40 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {captureFailureReport, UsbArchiveStreamer} = require('../../web/lib/native_capture.js');
+const {captureFailureReport, NativeCapture, UsbArchiveStreamer} = require('../../web/lib/native_capture.js');
+const loopback = new URL('http://127.0.0.1:37001/');
+
+
+test('native capture pins bootstrap and authenticated requests to the current origin', async () => {
+  const original = global.fetch;
+  const originalLocation = global.location;
+  global.location = loopback;
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push([url, options]);
+    return new Response(JSON.stringify(calls.length === 1 ? {token:'fixture'} : {archives:[]}));
+  };
+  try {
+    assert.deepEqual(await NativeCapture.recover(), {archives:[]});
+    assert.deepEqual(calls.map(([url, options]) => [url, options.mode, options.redirect]), [
+      ['/__station/capture/session', 'same-origin', 'error'],
+      ['/__station/capture/recover', 'same-origin', 'error']
+    ]);
+    assert.equal(calls[0][1].headers['X-Aegis-UI'], '1');
+    assert.equal(calls[1][1].headers['X-Capture-Token'], 'fixture');
+    await assert.rejects(
+      new NativeCapture('fixture').call('invalid operation', {}),
+      {message:'Invalid native capture operation'}
+    );
+    global.location = new URL('https://archive.example');
+    await assert.rejects(NativeCapture.recover(), {message:'Native capture requires the local launcher'});
+    assert.equal(calls.length, 2);
+  } finally {
+    global.fetch = original;
+    if (originalLocation === undefined) delete global.location;
+    else global.location = originalLocation;
+  }
+});
+
 test('checkpoint failure preserves reason and truthful partial counts without private text', () => {
   const error = Error('password=secret https://user:secret@fixture.invalid/?token=secret');
   error.diagnostic = {stage:'checkpoint',error_type:'CheckpointLimitError',reason_code:'state_limit',bytes:1100000,limit_bytes:1048576};
@@ -50,6 +84,8 @@ test('checkpoint failure retains its Windows error code in the saved report',asy
    winerror:32,code_file:'usb_archive.py',code_function:'publish_checkpoint',code_line:315};
  const {NativeCapture}=require('../../web/lib/native_capture.js');
  const original=global.fetch;
+ const originalLocation=global.location;
+ global.location=loopback;
  global.fetch=async()=>new Response(JSON.stringify({error:'PermissionError during archive-checkpoint (Windows error 32)',diagnostic}),
    {status:507,headers:{'content-type':'application/json'}});
  const streamer=new UsbArchiveStreamer(new NativeCapture('synthetic'));
@@ -65,7 +101,11 @@ test('checkpoint failure retains its Windows error code in the saved report',asy
    assert.equal(JSON.stringify(event).includes('private'),false);
    return true;
   });
- } finally {global.fetch=original;}
+ } finally {
+  global.fetch=original;
+  if (originalLocation === undefined) delete global.location;
+  else global.location=originalLocation;
+ }
  assert.equal(streamer.generation,7);
 });
 test('oversized checkpoint is rejected locally before a request can lose its error response',async()=>{
