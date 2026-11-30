@@ -1,0 +1,84 @@
+name: Qodana OpenGrep supplement
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qodana-opengrep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qodana:
+    name: Qodana tracked-source profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SEMGREP_SEND_METRICS: 'off'
+      OPENGREP_SEND_METRICS: 'off'
+      SEMGREP_ENABLE_VERSION_CHECK: '0'
+      OPENGREP_ENABLE_VERSION_CHECK: '0'
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - name: Create and verify the repository-local interpreter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -L .venv || { test -e .venv && ! test -d .venv; }; then
+            echo 'Refusing a linked or non-directory environment parent' >&2
+            exit 1
+          fi
+          if test -e .venv/qodana || test -L .venv/qodana; then
+            echo 'Refusing an existing Python environment' >&2
+            exit 1
+          fi
+          python -I -m venv --without-pip .venv/qodana
+          .venv/qodana/bin/python -I - <<'PYTHON'
+          import platform
+          import sys
+          from pathlib import Path
+          if platform.python_implementation() != "CPython" or sys.version_info[:3] != (3, 15, 2):
+              raise SystemExit("Expected CPython 3.15.2")
+          if sys.prefix == sys.base_prefix or Path(sys.prefix).resolve() != Path(".venv/qodana").resolve():
+              raise SystemExit("Expected repository-local .venv/qodana")
+          PYTHON
+          printf '%s\n' "$GITHUB_WORKSPACE/.venv/qodana/bin" >> "$GITHUB_PATH"
+      - name: Acquire the digest-pinned standalone OpenGrep CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/opengrep-qodana"
+          curl --fail --silent --show-error --location --proto '=https' \
+            --proto-redir '=https' --tlsv1.2 --retry 2 --max-time 120 \
+            --max-filesize 201326592 \
+            'https://github.com/opengrep/opengrep/releases/download/v2.0.0/opengrep_linux_x86' \
+            --output "$RUNNER_TEMP/opengrep-qodana/opengrep"
+          test "$(wc -c < "$RUNNER_TEMP/opengrep-qodana/opengrep")" -eq 161274624
+          printf '%s  %s\n' \
+            '37e93f4da5fd04a18c5c1febbdd12f7e98dfccd4d0c9cf2593bcb25eeb462da0' \
+            "$RUNNER_TEMP/opengrep-qodana/opengrep" | sha256sum --check --status
+          chmod 0500 "$RUNNER_TEMP/opengrep-qodana/opengrep"
+          test "$("$RUNNER_TEMP/opengrep-qodana/opengrep" --version)" = '2.0.0'
+      - name: Scan all applicable tracked source with the pinned Qodana profiles
+        uses: edithatogo/repository-standards/.github/actions/opengrep-qodana-profiles@4057d1a05f862b62abba308c4eced9e0018ac180
+        with:
+          engine_path: ${{ runner.temp }}/opengrep-qodana/opengrep
+          engine_version: '2.0.0'
+          engine_sha256: 37e93f4da5fd04a18c5c1febbdd12f7e98dfccd4d0c9cf2593bcb25eeb462da0
+          source_path: .
+          profiles: auto

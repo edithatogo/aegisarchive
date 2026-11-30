@@ -31,11 +31,12 @@ Chat `01a21b17-8509-7a02-9771-497afe5860b7` prepared the T5 consumer pin on `cod
   - The checksum-pinned source candidate from [Atheris PR #115](https://github.com/google/atheris/pull/115) passed the upstream instrumentation checks on macOS and Ubuntu 26.04 x86-64 with Python 3.15.2. Ubuntu ran the committed workflow commands with the published Actions runtime. All three harnesses completed 500,000 runs each with positive coverage, and all 96 JavaScript property tests passed. The earlier 19 failures reproduced when generic unittest skipped Atheris's mock libFuzzer setup. The workflow calls the upstream module entrypoints. The [hosted Fuzz smoke job](https://github.com/edithatogo/aegisarchive/actions/runs/46256934352/job/141327551492) ran on Python 3.15.2 at `ef361b86`. Each of the three harnesses completed 500,000 runs with positive coverage, and all 101 JavaScript tests passed. PR #112 merged at `b156ff35`.
 
 - [ ] T4 Qualify the offline AI caller. (AC3)
-  - **Files**: .github/workflows/offline-ai-security.yml and this plan and evidence.
+  - **Files**: the root `.github/workflows/offline-ai-security.yml`, Archive's `security/agent_security_adapter.py` and `tests/test_security_agent_adapter.py`, and this plan and evidence.
   - **Change**: Revisit PR #91 after repository-standards PR #126 qualifies. Pin the verified upstream commit and execute the isolated scanner and agent behavioral checks.
   - **Verify**: Upstream exact-head policy, image and behavioral checks succeed, followed by successful controls in the AegisArchive caller run at that pin.
   - **Done when**: The qualified caller succeeds with the current required security coverage retained.
   - **Do not**: Adopt an unqualified upstream image or infer scanner success from a wrapper status.
+  - On the R11 tree, the adapter ran the saved-archive search using the pinned Scout model on network-disabled Linux x64. It returned the public control, exercised a local model rewrite and kept the restricted markers out of the results. Shared image and GitHub caller qualification are tracked separately.
 
 - [x] T5 Qualify the shared privacy scanner on Python 3.15. (AC3) — `ac8c9c7` in [draft PR #105](https://github.com/edithatogo/aegisarchive/pull/105).
   - **Files**: .github/workflows/privacy-secrets.yml.

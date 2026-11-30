@@ -520,6 +520,7 @@ def main(argv=None):
     run.add_argument("plan", type=Path)
     run.add_argument("--execute", action="store_true")
     run.add_argument("--expect-plan")
+    run.add_argument("--interactive", action="store_true", help="Pass the terminal through to the reviewed command")
     for name in ("worktree-plan", "environment-plan", "script-plan"):
         item = commands.add_parser(name)
         item.add_argument("--workspace", required=True)
@@ -558,7 +559,8 @@ def main(argv=None):
             result = prepare(args.archive, args.artifact, args.destination, execute=args.execute)
         elif args.command == "run":
             result = execute_plan(read_json(args.plan),
-                                  execute=args.execute, expected=args.expect_plan, data_root=args.data_root)
+                                  execute=args.execute, expected=args.expect_plan,
+                                  interactive=args.interactive, data_root=args.data_root)
         elif args.command == "run-workflow":
             result = execute_workflow(read_json(args.workflow), execute=args.execute,
                                       expected=args.expect_workflow, data_root=args.data_root)

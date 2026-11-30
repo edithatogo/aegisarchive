@@ -684,8 +684,12 @@ def main():
         receipt = args.receipt or (args.acquire.resolve() / 'acquisition.json')
         report = acquire_locked_assets(args.acquire, receipt, max_bytes=args.max_bytes,
                                        wheels=not args.no_wheels)
-        print(json.dumps({key: report[key] for key in
-                          ('complete', 'runtimes_complete', 'models_complete', 'inference_claimed')}))
+        flags = dict.fromkeys(('complete', 'runtimes_complete', 'models_complete',
+                               'inference_claimed'), False)
+        for key in flags:
+            if report[key] is True:
+                flags[key] = True
+        print(json.dumps(flags))
         raise SystemExit(1 if acquisition_failed(report, require_complete=args.require_complete) else 0)
     if args.verify_bundle or args.smoke_bundle:
         bundle = args.smoke_bundle or args.verify_bundle

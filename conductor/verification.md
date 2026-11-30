@@ -230,3 +230,17 @@ The receiving Mac full-native attempt reached the Deep model's 300-second
 deadline while the other 13 checks passed. A Mac-only retry was dispatched
 on the identical merged source tree. This is separate from the three-OS
 module and browser checks. [Mac native retry](https://github.com/edithatogo/aegisworkbench/actions/runs/46264249484)
+
+## Archive diagnostics and local transport
+
+OpenGrep 2.0.0 reproduced 21 findings on the 99 original Workbench scan targets.
+The repair limits WARC warnings to failure types and record numbers, reports
+fixed or typed status fields, and binds authenticated station requests and
+offline replay to the local origin without following redirects. The
+Node capture console retains its existing validated numeric station URL.
+
+Python 3.15.2 ran 398 Archive tests with 12 capability skips and passed the 19
+station checks. Node 24.22.3 passed all 102 Archive JavaScript tests, including
+native capture, checkpoint recovery, and the off-origin rejection control. CLI
+help, profile and leak checks passed. The source parent remains the rollback
+point for this repair.
